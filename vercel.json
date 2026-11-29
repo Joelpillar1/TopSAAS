@@ -556,23 +556,23 @@
     },
     {
       "src": "/profile",
-      "dest": "/index.html"
+      "dest": "/"
     },
     {
       "src": "/payment-success",
-      "dest": "/index.html"
+      "dest": "/"
     },
     {
       "src": "/payment/success",
-      "dest": "/index.html"
+      "dest": "/"
     },
     {
       "src": "/accept",
-      "dest": "/index.html"
+      "dest": "/"
     },
     {
       "src": "/accept/(.*)",
-      "dest": "/index.html"
+      "dest": "/"
     },
     {
       "src": "/opensource",
