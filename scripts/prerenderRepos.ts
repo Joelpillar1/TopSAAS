@@ -157,7 +157,9 @@ const formatInlineMarkdown = (text: string): string =>
       const targetAttr = isExternal ? ' target="_blank" rel="noopener"' : '';
       return `<a href="${href}" style="${linkStyle}"${targetAttr}>${label}</a>`;
     })
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
 
 /** Static footer for crawlers and no-JS visitors; React renders the full footer. */
 const staticFooter = `

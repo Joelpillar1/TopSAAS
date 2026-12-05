@@ -3,6 +3,7 @@ import { Check, X, ShieldCheck, ChevronDown, ChevronUp, Award, Clock, ArrowUpRig
 import { VerifiedBadge } from './VerifiedBadge';
 import { BorderBeam } from './BorderBeam';
 import { SponsorShowcaseSection } from './SponsorShowcaseSection';
+import { AdPlacementPreview } from './AdPlacementPreview';
 import { playSound } from '../utils/sound';
 import { WHOP_LINKS } from '../utils/whop';
 import { appendTrackkitParams } from '../utils/trackkit';
@@ -476,6 +477,9 @@ export const PricingPage: React.FC<PricingPageProps> = ({
             Take over the guaranteed #1 spot of the main product feed for maximum visibility, founder reach, and community upvotes.
           </p>
         </div>
+
+        {/* Desktop & Mobile Placement Wireframes */}
+        <AdPlacementPreview variant="featured" />
 
         {/* Availability Bar (2 Featured Slots) */}
         {(() => {

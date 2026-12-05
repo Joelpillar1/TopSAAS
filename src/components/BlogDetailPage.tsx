@@ -28,7 +28,7 @@ interface BlogDetailPageProps {
 
 const renderFormattedText = (text: string): React.ReactNode => {
   if (!text) return text;
-  const regex = /(\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*)/g;
+  const regex = /(\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`)/g;
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -76,6 +76,21 @@ const renderFormattedText = (text: string): React.ReactNode => {
         <strong key={match.index} className="font-bold text-neutral-900">
           {renderFormattedText(match[4])}
         </strong>
+      );
+    } else if (match[5]) {
+      parts.push(
+        <em key={match.index} className="italic">
+          {renderFormattedText(match[5])}
+        </em>
+      );
+    } else if (match[6]) {
+      parts.push(
+        <code
+          key={match.index}
+          className="rounded bg-neutral-100 border border-neutral-200/80 px-1.5 py-0.5 font-mono text-[0.85em] text-neutral-800"
+        >
+          {match[6]}
+        </code>
       );
     }
 
@@ -404,7 +419,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
               <h2 className="text-xs font-black uppercase tracking-wider text-neutral-800">
                 Direct Answer & Core Definition (TL;DR)
               </h2>
-              <p className="direct-answer-text text-sm sm:text-base text-neutral-800 font-medium leading-relaxed">
+              <p className="direct-answer-text text-sm sm:text-base text-neutral-700 font-normal leading-relaxed">
                 {renderFormattedText(post.directAnswer)}
               </p>
             </div>

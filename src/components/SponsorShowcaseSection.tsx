@@ -3,6 +3,7 @@ import { Check, ArrowUpRight, Clock } from 'lucide-react';
 import { playSound } from '../utils/sound';
 import { WHOP_LINKS } from '../utils/whop';
 import { appendTrackkitParams } from '../utils/trackkit';
+import { AdPlacementPreview } from './AdPlacementPreview';
 
 interface SponsorShowcaseSectionProps {
   onOpenSponsor?: (tier?: '1wk' | '1mo') => void;
@@ -33,6 +34,9 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
           Take over 24/7 sticky desktop side rails and mobile hero sponsor cards across every page to capture continuous founder traffic.
         </p>
       </div>
+
+      {/* Desktop & Mobile Placement Wireframes */}
+      <AdPlacementPreview variant="sponsored" />
 
       {/* Availability Bar (5 Sponsor Slots) */}
       {(() => {

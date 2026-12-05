@@ -1813,15 +1813,18 @@ export default function App() {
     [monthlyCommentCounts]
   );
 
-  // Monthly ranking: highest monthly upvotes first, tie-broken by total upvotes, comments, then oldest first.
+  // Monthly ranking: highest upvotes first (matching displayed counts), tie-broken by monthly engagement, then oldest first.
   const compareProductsForMonth = useCallback(
     (monthKey: string) => (a: Product, b: Product) => {
+      const totalUpDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
+      if (totalUpDiff !== 0) return totalUpDiff;
+
       const aUp = getMonthlyUpvotes(a.id, monthKey);
       const bUp = getMonthlyUpvotes(b.id, monthKey);
       if (bUp !== aUp) return bUp - aUp;
 
-      const totalUpDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
-      if (totalUpDiff !== 0) return totalUpDiff;
+      const totalCommentDiff = (commentCounts[b.id] ?? 0) - (commentCounts[a.id] ?? 0);
+      if (totalCommentDiff !== 0) return totalCommentDiff;
 
       const aComments = getMonthlyComments(a.id, monthKey);
       const bComments = getMonthlyComments(b.id, monthKey);
@@ -1831,7 +1834,7 @@ export default function App() {
       if (createdDiff !== 0) return createdDiff;
       return a.name.localeCompare(b.name);
     },
-    [getMonthlyUpvotes, getMonthlyComments]
+    [getMonthlyUpvotes, getMonthlyComments, commentCounts]
   );
 
   // Upvote a product (requires an account)
@@ -4784,7 +4787,7 @@ export default function App() {
                   <BestOfSection
                     id="last-month-best"
                     title="Last Month's Best"
-                    subtitle={`${lastMonthLabel} · ranked by that month's upvotes and comments`}
+                    subtitle={`${lastMonthLabel} · ranked by upvotes`}
                     products={lastMonthBest}
                     emptyMessage="No launches were ranked last month."
                     soundEnabled={soundEnabled}
