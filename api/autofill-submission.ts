@@ -37,7 +37,7 @@ const ALLOWED_CATEGORIES = [
 
 const ALLOWED_PRICING = ['Free', 'Freemium', 'Paid', 'Open Source'] as const;
 
-function isBlockedHost(hostname: string): boolean {
+export function isBlockedHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (host === 'localhost' || host.endsWith('.localhost')) return true;
   if (host === '::1' || host.endsWith('.local') || host.endsWith('.internal')) return true;
@@ -54,7 +54,7 @@ function isBlockedHost(hostname: string): boolean {
   return false;
 }
 
-const BROWSER_HEADERS: Record<string, string> = {
+export const BROWSER_HEADERS: Record<string, string> = {
   'User-Agent':
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
   'Accept':

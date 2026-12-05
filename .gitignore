@@ -17,3 +17,5 @@ scripts/*
 scratch/
 supabase/.temp/
 topsaas-ca694e38fd23.json
+.wrangler/
+.dev.vars*

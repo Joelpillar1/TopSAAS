@@ -1,0 +1,465 @@
+import { createClient } from '@supabase/supabase-js';
+import {
+  BROWSER_HEADERS,
+  extractPageInfo,
+  isBlockedHost,
+  processAutofillWithOpenAI,
+} from '../api/autofill-submission';
+import { verifyBadgeUrl } from '../api/verify-badge';
+import {
+  BadgeStyle,
+  BadgeTheme,
+  fetchBadgeRank,
+  generateBadgeSvg,
+} from '../api/badge/[...slug]';
+import { recordReferralClick, resolveReferralRedirect } from '../api/r';
+import { resolveVercelRedirect } from './redirects';
+
+interface WorkerAssetsBinding {
+  fetch(input: Request | string, init?: RequestInit): Promise<Response>;
+}
+
+export interface Env {
+  ASSETS: WorkerAssetsBinding;
+  OPENAI_API_KEY?: string;
+  SUPABASE_URL?: string;
+  VITE_SUPABASE_URL?: string;
+  NEXT_PUBLIC_SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?: string;
+}
+
+interface WorkerExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+const AI_BOT_RE =
+  /chatgpt-user|gptbot|claudebot|claude-web|perplexitybot|google-extended|deepseek|bytespider|applebot/i;
+
+const NOINDEX_PATH_RE =
+  /^\/(accept(\/.*)?|profile|payment-success|payment\/success|badge(\/.*)?)$/;
+
+const SPA_REWRITE_PATHS = new Set([
+  '/profile',
+  '/payment-success',
+  '/payment/success',
+  '/accept',
+]);
+
+function getSupabaseConfig(env: Env): {
+  url: string;
+  anonKey: string;
+  serviceOrAnonKey: string;
+} {
+  const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || '';
+  const anonKey =
+    env.SUPABASE_ANON_KEY ||
+    env.VITE_SUPABASE_ANON_KEY ||
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    '';
+  const serviceOrAnonKey = env.SUPABASE_SERVICE_ROLE_KEY || anonKey;
+  return { url, anonKey, serviceOrAnonKey };
+}
+
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  extraHeaders: Record<string, string> = {}
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...extraHeaders,
+    },
+  });
+}
+
+function applySecurityAndSeoHeaders(res: Response, pathname: string): Response {
+  const headers = new Headers(res.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'SAMEORIGIN');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set(
+    'Permissions-Policy',
+    'camera=(), microphone=(), geolocation=(), browsing-topics=()'
+  );
+  headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  headers.set('Content-Security-Policy', "frame-ancestors 'self';");
+
+  if (NOINDEX_PATH_RE.test(pathname)) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+  }
+
+  if (pathname.startsWith('/assets/')) {
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (!headers.has('Cache-Control')) {
+    headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  }
+
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
+}
+
+async function handleVerifyBadge(request: Request): Promise<Response> {
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  };
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  let rawUrl = '';
+  if (request.method === 'POST') {
+    try {
+      const body = (await request.json()) as { url?: string };
+      rawUrl = (body?.url || '').trim();
+    } catch {
+      rawUrl = '';
+    }
+  } else if (request.method === 'GET') {
+    rawUrl = (new URL(request.url).searchParams.get('url') || '').trim();
+  }
+
+  const result = await verifyBadgeUrl(rawUrl);
+  return jsonResponse(result.body, result.status, corsHeaders);
+}
+
+async function handleAutofill(request: Request, env: Env): Promise<Response> {
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-openai-key',
+  };
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  if (request.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method Not Allowed' }, 405, corsHeaders);
+  }
+
+  let rawUrl = '';
+  try {
+    const body = (await request.json()) as { url?: string };
+    rawUrl = (body?.url || '').trim();
+  } catch {
+    rawUrl = '';
+  }
+
+  if (!rawUrl) {
+    return jsonResponse({ ok: false, error: 'Missing website URL' }, 400, corsHeaders);
+  }
+
+  if (!/^https?:\/\//i.test(rawUrl)) {
+    rawUrl = `https://${rawUrl}`;
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid URL format' }, 400, corsHeaders);
+  }
+
+  if (
+    parsedUrl.hostname.includes('..') ||
+    parsedUrl.hostname.startsWith('.') ||
+    parsedUrl.hostname.endsWith('.')
+  ) {
+    return jsonResponse(
+      {
+        ok: false,
+        error:
+          'The website address contains an invalid domain or extra dots. Please check the URL for typos and try again.',
+      },
+      200,
+      corsHeaders
+    );
+  }
+
+  if (isBlockedHost(parsedUrl.hostname)) {
+    return jsonResponse({ ok: false, error: 'Private or local IP not allowed' }, 400, corsHeaders);
+  }
+
+  let effectiveApiKey = env.OPENAI_API_KEY || '';
+  if (!effectiveApiKey) {
+    const { url: supabaseUrl, serviceOrAnonKey } = getSupabaseConfig(env);
+    if (supabaseUrl && serviceOrAnonKey) {
+      try {
+        const supabase = createClient(supabaseUrl, serviceOrAnonKey);
+        const { data } = await supabase
+          .from('app_secrets')
+          .select('value')
+          .eq('key', 'openai_api_key')
+          .maybeSingle();
+        if (data?.value && data.value.trim().length > 0) {
+          effectiveApiKey = data.value.trim();
+        }
+      } catch (err) {
+        console.error('Failed to query Supabase app_secrets:', err);
+      }
+    }
+  }
+
+  if (!effectiveApiKey) {
+    return jsonResponse(
+      {
+        ok: false,
+        code: 'NO_API_KEY',
+        error:
+          'OpenAI API key is not configured in Supabase. Please set OPENAI_API_KEY in Worker secrets or in the app_secrets table.',
+      },
+      200,
+      corsHeaders
+    );
+  }
+
+  let html = '';
+  let finalUrl = parsedUrl.href;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    const response = await fetch(parsedUrl.href, {
+      method: 'GET',
+      headers: BROWSER_HEADERS,
+      redirect: 'follow',
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    finalUrl = response.url || parsedUrl.href;
+    if (!response.ok && response.status >= 500) {
+      return jsonResponse(
+        { ok: false, error: `Target website returned server error: HTTP ${response.status}` },
+        200,
+        corsHeaders
+      );
+    }
+    html = await response.text();
+  } catch (err: unknown) {
+    const rawMsg = err instanceof Error ? err.message : 'Connection timed out';
+    const lower = String(rawMsg).toLowerCase();
+    let cleanMsg = 'Could not connect to the website server. The site may be unreachable.';
+    if (lower.includes('fqdn') || lower.includes('empty label') || lower.includes('invalid host')) {
+      cleanMsg =
+        'The website address contains an invalid domain or extra dots. Please check the URL for typos and try again.';
+    } else if (
+      lower.includes('dns') ||
+      lower.includes('name not resolved') ||
+      lower.includes('getaddrinfo') ||
+      lower.includes('not found')
+    ) {
+      cleanMsg =
+        'Could not locate this domain. Please verify that the domain name is active and spelled correctly.';
+    } else if (
+      lower.includes('timeout') ||
+      lower.includes('timed out') ||
+      lower.includes('aborterror')
+    ) {
+      cleanMsg = 'The website took too long to respond. The server might be slow or temporarily down.';
+    } else if (
+      lower.includes('refused') ||
+      lower.includes('reset') ||
+      lower.includes('failed to connect')
+    ) {
+      cleanMsg = 'The website server refused the connection or is currently unreachable.';
+    } else if (lower.includes('ssl') || lower.includes('cert')) {
+      cleanMsg = 'Could not establish a secure connection (SSL/TLS certificate error) to this website.';
+    }
+    return jsonResponse({ ok: false, error: cleanMsg }, 200, corsHeaders);
+  }
+
+  const pageInfo = extractPageInfo(html, finalUrl);
+  try {
+    const result = await processAutofillWithOpenAI(pageInfo, effectiveApiKey);
+    return jsonResponse({ ok: true, data: result }, 200, corsHeaders);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Unknown error';
+    return jsonResponse({ ok: false, error: `OpenAI auto-fill failed: ${msg}` }, 500, corsHeaders);
+  }
+}
+
+async function handleBadge(request: Request, env: Env, slugParam: string): Promise<Response> {
+  const baseHeaders: Record<string, string> = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet',
+  };
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: baseHeaders });
+  }
+
+  const url = new URL(request.url);
+  const rawSlug = slugParam || url.searchParams.get('slug') || '';
+  const productId = decodeURIComponent(rawSlug.replace(/^\/+|\/+$/g, ''));
+
+  if (!productId) {
+    return new Response(generateBadgeSvg(1, 'featured', 'light'), {
+      status: 200,
+      headers: {
+        ...baseHeaders,
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
+      },
+    });
+  }
+
+  const style = (url.searchParams.get('style') || 'featured') as BadgeStyle;
+  const theme = (url.searchParams.get('theme') || 'light') as BadgeTheme;
+  const { url: supabaseUrl, anonKey } = getSupabaseConfig(env);
+  const rank = await fetchBadgeRank(productId, supabaseUrl, anonKey);
+
+  return new Response(generateBadgeSvg(rank, style, theme), {
+    status: 200,
+    headers: {
+      ...baseHeaders,
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+async function handleReferral(
+  request: Request,
+  env: Env,
+  ctx: WorkerExecutionContext,
+  slugParam: string
+): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204 });
+  }
+
+  const url = new URL(request.url);
+  const { url: supabaseUrl, anonKey } = getSupabaseConfig(env);
+  const resolved = await resolveReferralRedirect({
+    rawUrl: url.searchParams.get('url') || '',
+    slug: slugParam || url.searchParams.get('slug') || '',
+    productId: url.searchParams.get('id') || url.searchParams.get('productId') || '',
+    campaign: url.searchParams.get('campaign') || 'topsaas_listing',
+    refTag: url.searchParams.get('ref') || 'topsaas',
+    supabaseUrl,
+    supabaseKey: anonKey,
+  });
+
+  if (resolved.isFallback) {
+    return Response.redirect(resolved.location, 302);
+  }
+
+  if (resolved.resolvedProductId) {
+    ctx.waitUntil(recordReferralClick(resolved.resolvedProductId, supabaseUrl, anonKey));
+  }
+
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: resolved.location,
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Cache-Control': 'no-cache, no-store, must-revalidate, max-age=0',
+      Pragma: 'no-cache',
+    },
+  });
+}
+
+export default {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: WorkerExecutionContext
+  ): Promise<Response> {
+    const url = new URL(request.url);
+
+    // Canonicalize apex topsaas.space -> www.topsaas.space (matching Vercel primary domain)
+    if (url.hostname === 'topsaas.space') {
+      const canonical = new URL(request.url);
+      canonical.hostname = 'www.topsaas.space';
+      return Response.redirect(canonical.toString(), 308);
+    }
+
+    const ua = request.headers.get('user-agent') || '';
+    if (AI_BOT_RE.test(ua)) {
+      ctx.waitUntil(
+        fetch('https://minilytics.trackkit.workers.dev/api/sites/5y6c5l0e536b6o6v/bot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'User-Agent': ua },
+          body: JSON.stringify({ path: url.pathname }),
+        }).catch(() => {})
+      );
+    }
+
+    const { pathname } = url;
+
+    // 1. Exact & prefix 308 redirects preserved from vercel.json
+    const redirectTarget = resolveVercelRedirect(pathname);
+    if (redirectTarget) {
+      const targetUrl = new URL(redirectTarget, url.origin);
+      return Response.redirect(targetUrl.toString(), 308);
+    }
+
+    // 2. API & dynamic endpoints
+    if (pathname === '/api/verify-badge') {
+      return handleVerifyBadge(request);
+    }
+    if (pathname === '/api/autofill-submission') {
+      return handleAutofill(request, env);
+    }
+    if (pathname === '/api/badge' || pathname === '/badge') {
+      return handleBadge(request, env, '');
+    }
+    if (pathname.startsWith('/api/badge/')) {
+      return handleBadge(request, env, pathname.slice('/api/badge/'.length));
+    }
+    if (pathname.startsWith('/badge/')) {
+      return handleBadge(request, env, pathname.slice('/badge/'.length));
+    }
+    if (pathname === '/r' || pathname === '/api/r') {
+      return handleReferral(request, env, ctx, '');
+    }
+    if (pathname.startsWith('/r/')) {
+      return handleReferral(request, env, ctx, pathname.slice('/r/'.length));
+    }
+
+    // Unknown /api/* paths should return 404 directly
+    if (pathname.startsWith('/api/')) {
+      return applySecurityAndSeoHeaders(
+        new Response('Not Found', { status: 404 }),
+        pathname
+      );
+    }
+
+    // 3. SPA client-only routes rewritten to root index.html (200 OK, noindex)
+    if (SPA_REWRITE_PATHS.has(pathname) || pathname.startsWith('/accept/')) {
+      const rootReq = new Request(new URL('/', url.origin), request);
+      const assetRes = await env.ASSETS.fetch(rootReq);
+      return applySecurityAndSeoHeaders(assetRes, pathname);
+    }
+
+    // 4. /opensource root alias
+    if (pathname === '/opensource') {
+      const openSourceReq = new Request(
+        new URL('/opensource/bentopdf', url.origin),
+        request
+      );
+      const assetRes = await env.ASSETS.fetch(openSourceReq);
+      return applySecurityAndSeoHeaders(assetRes, pathname);
+    }
+
+    // 5. Static assets & prerendered pages (drop-trailing-slash + 404.html)
+    const assetRes = await env.ASSETS.fetch(request);
+    return applySecurityAndSeoHeaders(assetRes, pathname);
+  },
+};

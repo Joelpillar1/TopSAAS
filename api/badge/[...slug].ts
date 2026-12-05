@@ -4,10 +4,10 @@ import { createClient } from '@supabase/supabase-js';
 // Inline badge-SVG generation — zero client / Node.js dependencies
 // ---------------------------------------------------------------------------
 
-type BadgeStyle = 'featured' | 'classic' | 'rank';
-type BadgeTheme = 'light' | 'dark';
+export type BadgeStyle = 'featured' | 'classic' | 'rank';
+export type BadgeTheme = 'light' | 'dark';
 
-function generateBadgeSvg(rank: number, style: BadgeStyle, theme: BadgeTheme): string {
+export function generateBadgeSvg(rank: number, style: BadgeStyle, theme: BadgeTheme): string {
   const isDark = theme === 'dark';
   const width = 250;
   const height = 54;
@@ -74,6 +74,29 @@ ${rightContent}
 // Vercel Serverless Handler — uses only standard Request / Response APIs
 // ---------------------------------------------------------------------------
 
+export async function fetchBadgeRank(
+  productId: string,
+  supabaseUrl: string,
+  supabaseKey: string
+): Promise<number> {
+  let rank = 1;
+  if (supabaseUrl && supabaseKey && supabaseUrl !== 'https://placeholder.supabase.co') {
+    try {
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      const altId = productId.startsWith('prod-') ? productId.replace(/^prod-/, '') : `prod-${productId}`;
+      const { data } = await supabase
+        .from('products')
+        .select('rank')
+        .or(`id.eq.${productId},id.eq.${altId},name.ilike.${productId}`)
+        .maybeSingle();
+      if (data?.rank) rank = data.rank;
+    } catch {
+      // Serve default badge — still valid
+    }
+  }
+  return rank;
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -104,24 +127,9 @@ export default async function handler(req: any, res: any) {
   const theme: BadgeTheme = ((req.query?.theme as string) || 'light') as BadgeTheme;
 
   // Fetch product rank from Supabase (fall back to rank 1)
-  let rank = 1;
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
   const supabaseKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
-
-  if (supabaseUrl && supabaseKey && supabaseUrl !== 'https://placeholder.supabase.co') {
-    try {
-      const supabase = createClient(supabaseUrl, supabaseKey);
-      const altId = productId.startsWith('prod-') ? productId.replace(/^prod-/, '') : `prod-${productId}`;
-      const { data } = await supabase
-        .from('products')
-        .select('rank')
-        .or(`id.eq.${productId},id.eq.${altId},name.ilike.${productId}`)
-        .maybeSingle();
-      if (data?.rank) rank = data.rank;
-    } catch {
-      // Serve default badge — still valid
-    }
-  }
+  const rank = await fetchBadgeRank(productId, supabaseUrl, supabaseKey);
 
   const svg = generateBadgeSvg(rank, style, theme);
   res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
