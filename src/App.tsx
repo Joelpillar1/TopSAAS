@@ -8,7 +8,6 @@ import { BorderBeam } from './components/BorderBeam';
 import { HomeHero } from './components/HomeHero';
 import { HowItWorksModal } from './components/HowItWorksModal';
 import { ShareModal } from './components/ShareModal';
-import { BlackFridayModal } from './components/BlackFridayModal';
 import { Pagination } from './components/Pagination';
 import { RichFooter } from './components/RichFooter';
 import { Header, DirectoryTab } from './components/Header';
@@ -1515,25 +1514,25 @@ export default function App() {
         // Products ARE the published listing and already carry every field from the
         // submission they were published from, so nothing is merged in here — the
         // submissions table is never consulted on this path.
-        const sorted = dbProducts
+        const filtered = dbProducts
           // Sponsors are not directory listings, even if a legacy row slipped in.
-          .filter((p) => !isSponsorOnlyProduct(p) && !p.id.startsWith('spn_'))
-          .sort((a, b) => {
-            const rA = a.rank ?? 9999;
-            const rB = b.rank ?? 9999;
-            if (rA !== rB) return rA - rB;
-            const upvoteDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
-            if (upvoteDiff !== 0) return upvoteDiff;
-            return (a.createdAt ?? 0) - (b.createdAt ?? 0);
-          });
+          .filter((p) => !isSponsorOnlyProduct(p) && !p.id.startsWith('spn_'));
+        const withCounts = applyRealUpvoteCounts(filtered);
+        const sorted = withCounts.sort((a, b) => {
+          const upvoteDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
+          if (upvoteDiff !== 0) return upvoteDiff;
+          const rA = a.rank ?? 9999;
+          const rB = b.rank ?? 9999;
+          if (rA !== rB) return rA - rB;
+          return (a.createdAt ?? 0) - (b.createdAt ?? 0);
+        });
 
         const ranked = sorted.map((p, idx) => ({ ...p, rank: idx + 1 }));
-        const withCounts = applyRealUpvoteCounts(ranked);
         repairStoredUpvoteCounts(ranked); // heal DB rows whose stored counts lag reality
-        setProducts(withCounts);
+        setProducts(ranked);
         try {
-          localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(withCounts));
-          localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(withCounts));
+          localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(ranked));
+          localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(ranked));
         } catch { }
       } else if (dbProducts !== null) {
         // Supabase is reachable but returned zero products — clear stale localStorage
@@ -1684,11 +1683,8 @@ export default function App() {
     if (error) console.error('Sign out error:', error.message);
   };
 
-  // Automatic ranking comparator: (upvotes * 2) + comments, tie-broken by upvotes, comments, assigned rank, then oldest first
+  // Automatic ranking comparator: highest upvotes first, tie-broken by comments, assigned rank, then oldest first
   const compareProductsByRank = useCallback((a: Product, b: Product) => {
-    const scoreA = (a.upvotes ?? 0) * 2 + (commentCounts[a.id] ?? 0);
-    const scoreB = (b.upvotes ?? 0) * 2 + (commentCounts[b.id] ?? 0);
-    if (scoreB !== scoreA) return scoreB - scoreA;
     const upvoteDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
     if (upvoteDiff !== 0) return upvoteDiff;
     const commentDiff = (commentCounts[b.id] ?? 0) - (commentCounts[a.id] ?? 0);
@@ -1724,21 +1720,56 @@ export default function App() {
     [weeklyCommentCounts]
   );
 
-  // Weekly ranking: engagement earned during that week only.
-  // score = weeklyUpvotes * 2 + weeklyComments, tie-broken by the same counters.
+  // Upvotes belonging to a product in a launch week round.
+  // For products launching in `weekNumber` for the first time, include any early
+  // pre-launch upvotes cast before `week.start` (e.g. at approval/preview time)
+  // so the leaderboard matches the product's displayed upvotes.
+  const getRoundUpvotes = useCallback(
+    (p: Product, week: WeekInfo): number => {
+      const weekNumber = week.weekNumber;
+      const initialWeek =
+        p.scheduledLaunchWeek != null ? Number(p.scheduledLaunchWeek) : getWeekNumber(p.createdAt);
+
+      if (initialWeek === weekNumber) {
+        if (week.isCurrent) {
+          return Math.max(getWeeklyUpvotes(p.id, weekNumber), p.upvotes ?? 0);
+        }
+        const weekKeys = Object.keys(weeklyUpvotes);
+        if (weekKeys.length === 0) {
+          return p.upvotes ?? 0;
+        }
+        let sumUpToWeek = 0;
+        for (const key of weekKeys) {
+          const w = Number(key);
+          if (Number.isFinite(w) && w <= weekNumber) {
+            sumUpToWeek += getWeeklyUpvotes(p.id, w);
+          }
+        }
+        return sumUpToWeek;
+      }
+
+      return getWeeklyUpvotes(p.id, weekNumber);
+    },
+    [getWeeklyUpvotes, weeklyUpvotes]
+  );
+
+  // Weekly ranking: highest round upvotes first, tie-broken by total upvotes, comments, launch time, then name.
   const compareProductsForWeek = useCallback(
     (week: WeekInfo) => (a: Product, b: Product) => {
+      const aUp = getRoundUpvotes(a, week);
+      const bUp = getRoundUpvotes(b, week);
+      if (bUp !== aUp) return bUp - aUp;
+
+      const totalUpDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
+      if (totalUpDiff !== 0) return totalUpDiff;
+
       const weekNumber = week.weekNumber;
-      const aUp = getWeeklyUpvotes(a.id, weekNumber);
-      const bUp = getWeeklyUpvotes(b.id, weekNumber);
       const aComments = getWeeklyComments(a.id, weekNumber);
       const bComments = getWeeklyComments(b.id, weekNumber);
-      const aScore = aUp * 2 + aComments;
-      const bScore = bUp * 2 + bComments;
-
-      if (bScore !== aScore) return bScore - aScore;
-      if (bUp !== aUp) return bUp - aUp;
       if (bComments !== aComments) return bComments - aComments;
+
+      const totalCommentDiff = (commentCounts[b.id] ?? 0) - (commentCounts[a.id] ?? 0);
+      if (totalCommentDiff !== 0) return totalCommentDiff;
 
       // No engagement yet: earliest launch in that round first, then name for stability.
       // Relaunches without a timestamp this round sort after genuinely new launches.
@@ -1754,7 +1785,7 @@ export default function App() {
       if (createdDiff !== 0) return createdDiff;
       return a.name.localeCompare(b.name);
     },
-    [getWeeklyUpvotes, getWeeklyComments]
+    [getRoundUpvotes, getWeeklyComments, commentCounts]
   );
 
   // Monthly upvote/comment lookups for "This Month's Best"
@@ -1782,18 +1813,18 @@ export default function App() {
     [monthlyCommentCounts]
   );
 
-  // Monthly ranking: engagement earned during that calendar month only.
+  // Monthly ranking: highest monthly upvotes first, tie-broken by total upvotes, comments, then oldest first.
   const compareProductsForMonth = useCallback(
     (monthKey: string) => (a: Product, b: Product) => {
       const aUp = getMonthlyUpvotes(a.id, monthKey);
       const bUp = getMonthlyUpvotes(b.id, monthKey);
+      if (bUp !== aUp) return bUp - aUp;
+
+      const totalUpDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
+      if (totalUpDiff !== 0) return totalUpDiff;
+
       const aComments = getMonthlyComments(a.id, monthKey);
       const bComments = getMonthlyComments(b.id, monthKey);
-      const aScore = aUp * 2 + aComments;
-      const bScore = bUp * 2 + bComments;
-
-      if (bScore !== aScore) return bScore - aScore;
-      if (bUp !== aUp) return bUp - aUp;
       if (bComments !== aComments) return bComments - aComments;
 
       const createdDiff = (a.createdAt ?? 0) - (b.createdAt ?? 0);
@@ -3242,30 +3273,6 @@ export default function App() {
   // every route that renders the header needs the modal mounted too. Without
   // this, "Claim spot" on routes like /profile or /trending flipped the state
   // but rendered nothing until the user navigated to a route that mounted it.
-  const [isBlackFridayModalOpen, setIsBlackFridayModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (currentRoute === '/submit' || currentRoute === '/accept' || currentRoute === '/payment-success') return;
-    try {
-      const dismissedAt = Number(localStorage.getItem('topsaas_bf_modal_dismissed_at'));
-      if (Number.isFinite(dismissedAt) && dismissedAt > 0 && Date.now() - dismissedAt < 30 * 60 * 1000) {
-        return;
-      }
-    } catch { }
-    const timer = setTimeout(() => {
-      setIsBlackFridayModalOpen(true);
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const dismissBlackFridayModal = () => {
-    setIsBlackFridayModalOpen(false);
-    try {
-      localStorage.setItem('topsaas_bf_modal_dismissed_at', String(Date.now()));
-    } catch { }
-  };
-
   const globalModals = (
     <>
       <SignInModal
@@ -3297,22 +3304,6 @@ export default function App() {
         product={shareProduct}
         isOpen={!!shareProduct}
         onClose={() => setShareProduct(null)}
-        soundEnabled={soundEnabled}
-      />
-      <BlackFridayModal
-        isOpen={isBlackFridayModalOpen}
-        onClose={dismissBlackFridayModal}
-        onClaimOffer={() => {
-          dismissBlackFridayModal();
-          try {
-            localStorage.setItem('topsaas_submit_plan', 'paid_19');
-          } catch { }
-          handleOpenSubmit();
-        }}
-        onSeePricing={() => {
-          dismissBlackFridayModal();
-          handleOpenPricing();
-        }}
         soundEnabled={soundEnabled}
       />
     </>

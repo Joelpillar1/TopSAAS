@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   Trophy,
   Flame,
   ArrowRight,
-  Sparkles,
   Check,
 } from 'lucide-react';
 import { Product } from '../types';
@@ -11,7 +10,6 @@ import { playSound } from '../utils/sound';
 import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
 import { BorderBeam } from './BorderBeam';
-import { getOfferDeadline, getRemainingTime } from './BlackFridayModal';
 
 export interface LastWeekTopThreeCardProps {
   products: Product[];
@@ -249,27 +247,6 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
   soundEnabled,
   onOpenSubmit,
 }) => {
-  const [deadlineMs, setDeadlineMs] = useState<number>(() => {
-    try {
-      localStorage.removeItem('topsaas_bf_offer_deadline_v1');
-    } catch { }
-    return getOfferDeadline();
-  });
-  const [timeLeft, setTimeLeft] = useState(() => getRemainingTime(deadlineMs));
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (Date.now() >= deadlineMs) {
-        const next = getOfferDeadline();
-        setDeadlineMs(next);
-        setTimeLeft(getRemainingTime(next));
-      } else {
-        setTimeLeft(getRemainingTime(deadlineMs));
-      }
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [deadlineMs]);
-
   return (
     <BorderBeam
       size="md"
@@ -281,12 +258,12 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
       <div className="w-full rounded-2xl xl:rounded-3xl border border-blue-200/80 bg-gradient-to-b from-blue-50/75 via-white to-white p-3.5 xl:p-4 text-left shadow-md shadow-blue-500/10 select-none">
         {/* ── Eyebrow + Title ── */}
         <div className="flex items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-orange-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-orange-500 animate-pulse" />
-            Black Friday · 40% Off
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-600">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+            Fast-Track Launch
           </span>
           <span className="shrink-0 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
-            Save $6
+            Most Popular
           </span>
         </div>
 
@@ -297,24 +274,14 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
           <VerifiedBadge className="h-4 w-4 shrink-0" />
         </div>
 
-        {/* ── Bold Price + Countdown Box ── */}
-        <div className="mt-2.5 rounded-2xl border border-neutral-200/90 bg-white p-2.5 shadow-2xs space-y-2">
+        {/* ── Bold Price Box ── */}
+        <div className="mt-2.5 rounded-2xl border border-neutral-200/90 bg-white p-2.5 shadow-2xs">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
               <span className="text-2xl xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight font-sans">$9</span>
               <span className="text-sm font-bold text-neutral-400 line-through font-sans">$15</span>
             </div>
             <span className="text-[10.5px] font-bold text-neutral-500 font-sans">One-time · Lifetime</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-950 px-2.5 py-1.5 text-[10.5px] text-white">
-            <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-neutral-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Ends in
-            </span>
-            <span className="font-mono-num font-black tracking-tight text-white">
-              {timeLeft.hours}h : {timeLeft.minutes}m : {timeLeft.seconds}s
-            </span>
           </div>
         </div>
 
@@ -364,7 +331,7 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
           }}
           className="btn-primary w-full mt-3.5 py-2.5 px-4 text-xs font-black rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
         >
-          <span>Claim 40% Off — $9</span>
+          <span>Launch Verified — $9</span>
           <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />
         </button>
       </div>

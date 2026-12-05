@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Megaphone, Zap } from 'lucide-react';
+import { Megaphone } from 'lucide-react';
 import { Product } from '../types';
 import { IDEAS_SPONSOR_SLOTS } from './IdeasSponsorCard';
 import { getWebsiteFavicon } from '../utils/logo';
@@ -43,7 +43,6 @@ interface SaaSIdeasMobileSponsorProps {
   onTrackClick?: (productId: string, url: string) => void;
   onOpenProduct?: (product: Product) => void;
   onOpenFeaturedSpotModal?: () => void;
-  onOpenBlackFridayModal?: () => void;
   className?: string;
   isFloating?: boolean;
 }
@@ -55,7 +54,6 @@ export const SaaSIdeasMobileSponsor: React.FC<SaaSIdeasMobileSponsorProps> = ({
   onTrackClick,
   onOpenProduct,
   onOpenFeaturedSpotModal,
-  onOpenBlackFridayModal,
   className = '',
   isFloating = false,
 }) => {
@@ -96,17 +94,7 @@ export const SaaSIdeasMobileSponsor: React.FC<SaaSIdeasMobileSponsorProps> = ({
       }
     }
 
-    const items: { slot: MobileSponsorSlotDef; product?: Product; isOffer?: boolean }[] = [...filled];
-
-    // Include Black Friday 40% off offer in the ad card rotation
-    items.push({
-      slot: {
-        id: 'bf-offer',
-        title: 'Black Friday: 40% off Verified Launch',
-        subtitle: 'Launch in 24h for $9 (was $15) · Ends 30 Nov.',
-      },
-      isOffer: true,
-    });
+    const items: { slot: MobileSponsorSlotDef; product?: Product }[] = [...filled];
 
     // If not all slots are filled, append one open slot so builders know a spot is open
     if (firstOpenSlot && filled.length < maxSlots) {
@@ -137,22 +125,11 @@ export const SaaSIdeasMobileSponsor: React.FC<SaaSIdeasMobileSponsorProps> = ({
   const activeItem = displayItems[currentIndex % totalItems] || displayItems[0];
   const currentSlot = activeItem.slot;
   const currentProduct = activeItem.product;
-  const isOffer = Boolean(activeItem.isOffer);
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     playSound('click', soundEnabled);
-
-    if (isOffer) {
-      if (onOpenBlackFridayModal) {
-        onOpenBlackFridayModal();
-      } else if (typeof window !== 'undefined') {
-        try { localStorage.setItem('topsaas_submit_plan', 'paid_19'); } catch { }
-        window.location.href = '/submit';
-      }
-      return;
-    }
 
     if (currentProduct?.url) {
       openOutboundUrl(currentProduct.url, {
