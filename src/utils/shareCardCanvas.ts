@@ -283,7 +283,7 @@ export async function renderShareCardToCanvas(
   ctx.fillStyle = '#2563eb';
   ctx.font = '900 13px Inter, monospace, sans-serif';
   const slug = getProductSlug(product);
-  ctx.fillText(`topsaas.space/product/${slug}`, 20, 54);
+  ctx.fillText(`topsaas.space/products/${slug}`, 20, 54);
 
   // 3D Pushpin on the card corner
   drawPushpin(ctx, 16, 12, 'blue');

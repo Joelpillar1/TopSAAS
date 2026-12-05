@@ -30,7 +30,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
   const slug = product ? getProductSlug(product) : '';
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.topsaas.space';
-  const productShareUrl = `${origin}/product/${encodeURIComponent(slug)}`;
+  const productShareUrl = `${origin}/products/${encodeURIComponent(slug)}`;
 
   // Default crafted announcement post in TopSAAS brand voice
   const generatePostCopy = useCallback((p: Product, url: string) => {

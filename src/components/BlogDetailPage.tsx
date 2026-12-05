@@ -243,7 +243,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
         : `https://www.topsaas.space/blog/${post.slug}`
     );
     window.open(
-      `https://twitter.com/intent/tweet?text=${text}&url=${url}&via=joelpillar51`,
+      `https://twitter.com/intent/tweet?text=${text}&url=${url}&via=joelpillar1`,
       '_blank',
       'noopener,noreferrer'
     );
