@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "topsaas",
   "main": "worker/index.ts",
+  "keep_vars": true,
   "upload_source_maps": true,
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
