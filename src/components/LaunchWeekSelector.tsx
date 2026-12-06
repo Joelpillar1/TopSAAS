@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { Product, WebsiteSubmission } from '../types';
 import { playSound } from '../utils/sound';
-import { MAX_WEEKLY_LAUNCH_CAP, getWeekByNumber, getWeekNumber, isProductInLaunchRound } from '../utils/weeks';
+import { getWeekByNumber, getWeekNumber, getWeeklyLaunchCap, isProductInLaunchRound } from '../utils/weeks';
 import { isSponsorOnlyProduct, publishedProductId } from '../utils/db';
 
 interface LaunchWeekSelectorProps {
@@ -83,7 +83,6 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
     const currentWeekNum = getWeekNumber(now);
     const result: LaunchSlot[] = [];
     const totalSlots = 24;
-    const cap = MAX_WEEKLY_LAUNCH_CAP;
 
     const rejectedIds = new Set<string>();
     for (const s of submissions) {
@@ -96,6 +95,7 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
     for (let i = 0; i < totalSlots; i++) {
       const weekInfo = getWeekByNumber(currentWeekNum + i);
       const weekNum = weekInfo.weekNumber;
+      const cap = getWeeklyLaunchCap(weekNum);
       const startMs = weekInfo.start;
       const endMs = weekInfo.end - 1;
       const startDate = new Date(startMs);

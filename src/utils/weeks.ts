@@ -112,8 +112,14 @@ export function formatMonthLabel(reference: number = Date.now()): string {
   return new Date(Number(reference) || Date.now()).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-/** Internal scale capacity per week. TopSAAS launches 15 apps each week. */
-export const MAX_WEEKLY_LAUNCH_CAP = 15;
+/** Internal scale capacity per week. TopSAAS launches 15 apps through Week 5, then 20 starting Week 6. */
+export const MAX_WEEKLY_LAUNCH_CAP = 20;
+export const EXPANDED_CAP_START_WEEK = 6;
+
+/** Returns the launch slot cap for a given launch round week number. */
+export function getWeeklyLaunchCap(weekNumber: number): number {
+  return Number(weekNumber) < EXPANDED_CAP_START_WEEK ? 15 : MAX_WEEKLY_LAUNCH_CAP;
+}
 
 /** True if a product belongs to a given launch week round */
 export function isProductInLaunchRound(
@@ -200,23 +206,24 @@ export function getUpcomingLaunchSlots(
     const weekNum = currentWeek + i;
     const week = getWeekByNumber(weekNum);
     const count = existingWeekCounts[weekNum] || 0;
-    const isFull = count >= MAX_WEEKLY_LAUNCH_CAP;
+    const cap = getWeeklyLaunchCap(weekNum);
+    const isFull = count >= cap;
 
     let statusLabel = 'Available';
     let badgeStyle = 'bg-emerald-50 text-emerald-700 border-emerald-200';
 
     if (i === 0 && week.isCurrent) {
-      statusLabel = count >= MAX_WEEKLY_LAUNCH_CAP ? 'Round Active (Full)' : 'Live This Week';
-      badgeStyle = count >= MAX_WEEKLY_LAUNCH_CAP
+      statusLabel = isFull ? 'Round Active (Full)' : 'Live This Week';
+      badgeStyle = isFull
         ? 'bg-neutral-100 text-neutral-600 border-neutral-200'
         : 'bg-blue-50 text-blue-700 border-blue-200';
     } else if (isFull) {
       statusLabel = 'Round Full';
       badgeStyle = 'bg-neutral-100 text-neutral-500 border-neutral-200';
-    } else if (count >= 12) {
+    } else if (count >= cap - 3) {
       statusLabel = 'Filling Fast';
       badgeStyle = 'bg-amber-50 text-amber-700 border-amber-200';
-    } else if (count >= 9) {
+    } else if (count >= cap - 6) {
       statusLabel = 'Popular';
       badgeStyle = 'bg-indigo-50 text-indigo-700 border-indigo-200';
     } else if (i === 1) {
@@ -230,7 +237,7 @@ export function getUpcomingLaunchSlots(
       statusLabel,
       badgeStyle,
       isFull,
-      isRecommended: i === 1 || (i === 0 && count < 12),
+      isRecommended: i === 1 || (i === 0 && count < cap - 3),
     });
   }
 
