@@ -665,6 +665,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         return pCats.some((c) => productCats.includes(c));
       })
       .sort((a, b) => {
+        const upvoteDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
+        if (upvoteDiff !== 0) return upvoteDiff;
         const aPrimary = a.category.split(',').map((c) => c.trim().toLowerCase()).includes(primaryLower) ? 0 : 1;
         const bPrimary = b.category.split(',').map((c) => c.trim().toLowerCase()).includes(primaryLower) ? 0 : 1;
         if (aPrimary !== bPrimary) return aPrimary - bPrimary;
@@ -1513,7 +1515,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               <div className="pt-6 border-t border-neutral-200/80 space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-bold text-neutral-950">
-                    {primaryCategory ? `Top ${relatedProducts.length} in ${primaryCategory}` : 'Explore more websites'}
+                    Related Launches
                   </h2>
                   <button
                     onClick={onBack}
