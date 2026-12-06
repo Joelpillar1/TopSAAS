@@ -120,7 +120,9 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         }
       }}
       data-winter-top-card={isTopThree ? product.id : undefined}
-      className={`group relative flex w-full flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 rounded-2xl border p-3.5 sm:p-4 text-left transition-all duration-200 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 overflow-hidden ${
+      className={`group relative flex w-full flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 rounded-2xl border p-3.5 sm:p-4 text-left transition-all duration-200 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 ${
+        isTopThree ? 'overflow-visible' : 'overflow-hidden'
+      } ${
         effectiveGradient !== 'none'
           ? gradientStyles[effectiveGradient]
           : featuredFrame

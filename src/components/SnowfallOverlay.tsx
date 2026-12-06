@@ -27,12 +27,19 @@ interface ImpactPuff {
 interface CardSnowState {
   bins: Float32Array;
   width: number;
+  height: number;
   radius: number;
   noiseOffsets: Float32Array;
+  dirty: boolean;
+  capCanvas: HTMLCanvasElement;
+  capCtx: CanvasRenderingContext2D | null;
 }
 
 const BIN_WIDTH = 4;
 const MAX_SNOW_HEIGHT = 8.5;
+const CAP_PAD_TOP = 12;
+const CAP_INNER_HEIGHT = 28;
+const CAP_TOTAL_HEIGHT = CAP_PAD_TOP + CAP_INNER_HEIGHT;
 
 function cardTopEdgeY(localX: number, cardTop: number, width: number, r: number): number {
   if (r <= 0) return cardTop;
@@ -50,7 +57,6 @@ function cardTopEdgeY(localX: number, cardTop: number, width: number, r: number)
 function cornerSlopeFactor(localX: number, width: number, r: number): number {
   if (r <= 0) return 1;
   if (localX < r) {
-    // Cosine of angle from top tangent: 0 at vertical edge, 1 at flat top
     const sinA = Math.min(1, Math.max(0, (r - localX) / r));
     return Math.sqrt(Math.max(0, 1 - sinA * sinA));
   }
@@ -61,25 +67,66 @@ function cornerSlopeFactor(localX: number, width: number, r: number): number {
   return 1;
 }
 
-function buildCardSnowState(width: number, radius: number): CardSnowState {
+function ensureCardCapCanvas(el: HTMLElement): HTMLCanvasElement {
+  const existing = el.querySelector<HTMLCanvasElement>(':scope > canvas[data-winter-card-canvas="true"]');
+  if (existing) return existing;
+
+  const cap = document.createElement('canvas');
+  cap.setAttribute('data-winter-card-canvas', 'true');
+  cap.setAttribute('aria-hidden', 'true');
+  cap.style.position = 'absolute';
+  cap.style.pointerEvents = 'none';
+  cap.style.left = '-1px';
+  cap.style.top = `${-CAP_PAD_TOP - 1}px`;
+  cap.style.zIndex = '20';
+  el.appendChild(cap);
+  return cap;
+}
+
+function syncCardCapSize(state: CardSnowState, dpr: number) {
+  const { capCanvas, capCtx, width } = state;
+  const pxW = Math.max(1, Math.round(width * dpr));
+  const pxH = Math.max(1, Math.round(CAP_TOTAL_HEIGHT * dpr));
+
+  if (capCanvas.width !== pxW || capCanvas.height !== pxH) {
+    capCanvas.width = pxW;
+    capCanvas.height = pxH;
+    capCanvas.style.width = `${width}px`;
+    capCanvas.style.height = `${CAP_TOTAL_HEIGHT}px`;
+    state.dirty = true;
+  }
+  if (capCtx) {
+    capCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+}
+
+function buildCardSnowState(el: HTMLElement, width: number, height: number, radius: number, dpr: number): CardSnowState {
   const count = Math.max(8, Math.ceil(width / BIN_WIDTH) + 1);
   const noiseOffsets = new Float32Array(count);
   const p1 = Math.random() * Math.PI * 2;
   const p2 = Math.random() * Math.PI * 2;
   for (let i = 0; i < count; i++) {
     const t = i / count;
-    // Gentle organic drift variation across the card width
     noiseOffsets[i] =
       0.72 +
       0.18 * Math.sin(t * Math.PI * 5 + p1) +
       0.1 * Math.cos(t * Math.PI * 11 + p2);
   }
-  return {
+
+  const capCanvas = ensureCardCapCanvas(el);
+  const capCtx = capCanvas.getContext('2d');
+  const state: CardSnowState = {
     bins: new Float32Array(count),
     width,
+    height,
     radius,
     noiseOffsets,
+    dirty: true,
+    capCanvas,
+    capCtx,
   };
+  syncCardCapSize(state, dpr);
+  return state;
 }
 
 function addSnowAt(state: CardSnowState, localX: number, amount: number) {
@@ -93,7 +140,11 @@ function addSnowAt(state: CardSnowState, localX: number, amount: number) {
     if (idx <= 0 || idx >= n - 1) continue;
     const xPos = (idx / (n - 1)) * width;
     const maxH = MAX_SNOW_HEIGHT * cornerSlopeFactor(xPos, width, radius) * noiseOffsets[idx];
-    bins[idx] = Math.min(maxH, bins[idx] + amount * weights[offset + 2]);
+    const nextVal = Math.min(maxH, bins[idx] + amount * weights[offset + 2]);
+    if (Math.abs(nextVal - bins[idx]) > 0.005) {
+      bins[idx] = nextVal;
+      state.dirty = true;
+    }
   }
 }
 
@@ -112,6 +163,7 @@ function relaxSnow(state: CardSnowState) {
         const flow = (dLeft - maxSlope) * 0.28;
         bins[i] -= flow;
         if (i - 1 > 0) bins[i - 1] += flow;
+        if (flow > 0.005) state.dirty = true;
       }
 
       const dRight = bins[i] - bins[i + 1];
@@ -119,11 +171,15 @@ function relaxSnow(state: CardSnowState) {
         const flow = (dRight - maxSlope) * 0.28;
         bins[i] -= flow;
         if (i + 1 < n - 1) bins[i + 1] += flow;
+        if (flow > 0.005) state.dirty = true;
       }
 
       const xPos = (i / (n - 1)) * width;
       const cap = MAX_SNOW_HEIGHT * cornerSlopeFactor(xPos, width, radius) * noiseOffsets[i];
-      if (bins[i] > cap) bins[i] = cap;
+      if (bins[i] > cap) {
+        bins[i] = cap;
+        state.dirty = true;
+      }
     }
   }
   bins[0] = 0;
@@ -134,13 +190,12 @@ function createFlake(
   width: number,
   height: number,
   startRandomY: boolean,
-  cardRects: DOMRect[]
+  cardRects: Array<{ left: number; width: number }>
 ): Flake {
   const isCrystal = Math.random() < 0.22;
   const radius = isCrystal ? 2.8 + Math.random() * 2.2 : 2.0 + Math.random() * 2.4;
   const canLand = Math.random() < 0.68;
 
-  // Bias ~45% of newly spawned landing flakes over visible top-3 card columns
   let x = Math.random() * width;
   if (canLand && cardRects.length > 0 && Math.random() < 0.45) {
     const target = cardRects[Math.floor(Math.random() * cardRects.length)];
@@ -197,12 +252,17 @@ function drawCrystal(
   ctx.restore();
 }
 
-function drawCardAccumulatedSnow(
-  ctx: CanvasRenderingContext2D,
-  rect: DOMRect,
-  state: CardSnowState
-) {
-  const { bins, width, radius } = state;
+/**
+ * Draws the card's accumulated snow cap directly on its own sticky per-card canvas
+ * (`y = CAP_PAD_TOP` corresponds to the card's outer top border), so it scrolls
+ * natively with the card on mobile/desktop with zero scroll lag or detachment.
+ */
+function drawCardAccumulatedSnow(state: CardSnowState) {
+  const { bins, width, height, radius, capCtx: ctx } = state;
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, width, CAP_TOTAL_HEIGHT);
+
   const n = bins.length;
   if (n < 4) return;
 
@@ -212,38 +272,40 @@ function drawCardAccumulatedSnow(
   }
   if (maxH < 0.25) return;
 
+  const baseTopY = CAP_PAD_TOP;
   const topPts: Array<{ x: number; y: number }> = [];
   const botPts: Array<{ x: number; y: number }> = [];
 
   for (let i = 0; i < n; i++) {
     const localX = (i / (n - 1)) * width;
-    const screenX = rect.left + localX;
-    const edgeY = cardTopEdgeY(localX, rect.top, width, radius);
+    const edgeY = cardTopEdgeY(localX, baseTopY, width, radius);
     const h = bins[i];
     const slope = cornerSlopeFactor(localX, width, radius);
-    // Subtle tuck onto the 1px border so the drift hugs the card seamlessly
     const tuck = Math.min(1.6, h * 0.28) * slope;
 
-    topPts.push({ x: screenX, y: edgeY - h });
-    botPts.push({ x: screenX, y: edgeY + tuck });
+    topPts.push({ x: localX, y: edgeY - h });
+    botPts.push({ x: localX, y: edgeY + tuck });
   }
 
   // Subtle frost wash inside the top edge of the card proportional to snow depth
   const frostAlpha = Math.min(0.26, (maxH / MAX_SNOW_HEIGHT) * 0.26);
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(rect.left + 1, rect.top + 1, width - 2, Math.min(26, rect.height - 2), [
-    Math.max(0, radius - 1),
-    Math.max(0, radius - 1),
-    0,
-    0,
-  ]);
-  const innerFrost = ctx.createLinearGradient(0, rect.top, 0, rect.top + 26);
-  innerFrost.addColorStop(0, `rgba(186, 230, 253, ${frostAlpha})`);
-  innerFrost.addColorStop(1, 'rgba(186, 230, 253, 0)');
-  ctx.fillStyle = innerFrost;
-  ctx.fill();
-  ctx.restore();
+  const frostH = Math.min(26, Math.max(0, height - 2));
+  if (frostH > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(1, baseTopY + 1, Math.max(0, width - 2), frostH, [
+      Math.max(0, radius - 1),
+      Math.max(0, radius - 1),
+      0,
+      0,
+    ]);
+    const innerFrost = ctx.createLinearGradient(0, baseTopY, 0, baseTopY + 26);
+    innerFrost.addColorStop(0, `rgba(186, 230, 253, ${frostAlpha})`);
+    innerFrost.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    ctx.fillStyle = innerFrost;
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Closed snow drift shape following the card's top border and rounded corners
   ctx.save();
@@ -265,7 +327,7 @@ function drawCardAccumulatedSnow(
   ctx.lineTo(botPts[0].x, botPts[0].y);
   ctx.closePath();
 
-  const snowGrad = ctx.createLinearGradient(0, rect.top - maxH, 0, rect.top + 2);
+  const snowGrad = ctx.createLinearGradient(0, baseTopY - maxH, 0, baseTopY + 2);
   snowGrad.addColorStop(0, '#FFFFFF');
   snowGrad.addColorStop(0.55, '#F0F9FF');
   snowGrad.addColorStop(1, '#DBEAFE');
@@ -312,8 +374,8 @@ const isSnowDisabled = () => {
 
 /**
  * Full-page December snowfall canvas that interacts with Top 3 leaderboard cards:
- * snowflakes physically land on the top contour of `[data-winter-top-card]` elements
- * and dynamically accumulate along their exact rounded-corner card shape.
+ * falling snowflakes collide with `[data-winter-top-card]` elements, while each card's
+ * accumulated snow contour renders on a sticky per-card canvas inside the card itself.
  */
 export const SnowfallOverlay: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -329,8 +391,8 @@ export const SnowfallOverlay: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
+    let width = canvas.clientWidth || window.innerWidth;
+    let height = canvas.clientHeight || window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let flakes: Flake[] = [];
     const puffs: ImpactPuff[] = [];
@@ -343,38 +405,45 @@ export const SnowfallOverlay: React.FC = () => {
 
     const refreshCardList = () => {
       cachedCards = Array.from(document.querySelectorAll<HTMLElement>('[data-winter-top-card]'));
+      document
+        .querySelectorAll<HTMLCanvasElement>('canvas[data-winter-card-canvas="true"]')
+        .forEach((cap) => {
+          if (!cap.parentElement?.hasAttribute('data-winter-top-card')) {
+            cap.remove();
+          }
+        });
     };
 
-    const getVisibleCardRects = (): Array<{ el: HTMLElement; rect: DOMRect; radius: number }> => {
-      const result: Array<{ el: HTMLElement; rect: DOMRect; radius: number }> = [];
+    const removeAllCapCanvases = () => {
+      document
+        .querySelectorAll<HTMLCanvasElement>('canvas[data-winter-card-canvas="true"]')
+        .forEach((node) => node.remove());
+    };
+
+    const getVisibleCardRects = (): Array<{ left: number; width: number }> => {
+      const canvasRect = canvas.getBoundingClientRect();
+      const result: Array<{ left: number; width: number }> = [];
       for (const el of cachedCards) {
         if (!el.isConnected) continue;
         const rect = el.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) continue;
-        if (rect.bottom < -20 || rect.top > height + 20) continue;
-        const style = window.getComputedStyle(el);
-        const r = Math.min(
-          parseFloat(style.borderTopLeftRadius) || 16,
-          rect.width * 0.5,
-          rect.height * 0.5
-        );
-        result.push({ el, rect, radius: r });
+        if (rect.bottom < canvasRect.top - 20 || rect.top > canvasRect.bottom + 20) continue;
+        result.push({ left: rect.left - canvasRect.left, width: rect.width });
       }
       return result;
     };
 
     const initSize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const canvasRect = canvas.getBoundingClientRect();
+      width = canvasRect.width || window.innerWidth;
+      height = canvasRect.height || window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       refreshCardList();
-      const visibleRects = getVisibleCardRects().map((c) => c.rect);
+      const visibleRects = getVisibleCardRects();
       const targetCount = width < 640 ? 52 : width < 1280 ? 80 : 108;
 
       if (flakes.length === 0) {
@@ -397,16 +466,34 @@ export const SnowfallOverlay: React.FC = () => {
       if (mutationTimer !== null) window.clearTimeout(mutationTimer);
       mutationTimer = window.setTimeout(refreshCardList, 120);
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-winter-top-card'],
+    });
 
     const tick = (now: number) => {
       if (document.hidden || isSnowDisabled()) {
         if (isSnowDisabled()) {
           ctx.clearRect(0, 0, width, height);
+          removeAllCapCanvases();
         }
         lastTime = now;
         animId = window.requestAnimationFrame(tick);
         return;
+      }
+
+      const canvasRect = canvas.getBoundingClientRect();
+      if (
+        Math.abs(canvasRect.width - width) > 2 ||
+        Math.abs(canvasRect.height - height) > 2
+      ) {
+        width = canvasRect.width || window.innerWidth;
+        height = canvasRect.height || window.innerHeight;
+        canvas.width = Math.max(1, Math.floor(width * dpr));
+        canvas.height = Math.max(1, Math.floor(height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
       const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -416,14 +503,26 @@ export const SnowfallOverlay: React.FC = () => {
       ctx.clearRect(0, 0, width, height);
 
       const headerEl = document.getElementById('main-header');
-      const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 0;
+      const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom - canvasRect.top : 0;
 
-      // Sync snow state for all tracked top-3 cards (including off-screen trickle)
-      const visibleCards: Array<{ el: HTMLElement; rect: DOMRect; state: CardSnowState }> = [];
+      // Update snow state & sticky per-card canvas for every tracked top-3 card
+      const visibleCards: Array<{
+        left: number;
+        top: number;
+        width: number;
+        right: number;
+        state: CardSnowState;
+      }> = [];
+
       for (const el of cachedCards) {
         if (!el.isConnected) continue;
         const rect = el.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) continue;
+
+        const relLeft = rect.left - canvasRect.left;
+        const relTop = rect.top - canvasRect.top;
+        const relRight = rect.right - canvasRect.left;
+        const relBottom = rect.bottom - canvasRect.top;
 
         let state = cardStates.get(el);
         const radius = Math.min(
@@ -433,40 +532,45 @@ export const SnowfallOverlay: React.FC = () => {
         );
 
         if (!state || Math.abs(state.width - rect.width) > 2) {
-          state = buildCardSnowState(rect.width, radius);
+          state = buildCardSnowState(el, rect.width, rect.height, radius, dpr);
           cardStates.set(el, state);
         } else {
-          state.radius = radius;
+          state.height = rect.height;
+          if (Math.abs(state.radius - radius) > 0.5) {
+            state.radius = radius;
+            state.dirty = true;
+          }
+          syncCardCapSize(state, dpr);
         }
 
-        // Gentle background accumulation if card is off-screen below/above viewport
-        if (rect.bottom < 0 || rect.top > height) {
+        // Gentle background accumulation if card is off-screen
+        if (relBottom < 0 || relTop > height) {
           if (Math.random() < dt * 3.5) {
             addSnowAt(state, Math.random() * rect.width, 1.3);
           }
           relaxSnow(state);
+          if (state.dirty) {
+            drawCardAccumulatedSnow(state);
+            state.dirty = false;
+          }
           continue;
         }
 
         relaxSnow(state);
-        visibleCards.push({ el, rect, state });
+        if (state.dirty) {
+          drawCardAccumulatedSnow(state);
+          state.dirty = false;
+        }
+        visibleCards.push({
+          left: relLeft,
+          top: relTop,
+          width: rect.width,
+          right: relRight,
+          state,
+        });
       }
 
-      // Draw accumulated snow clipped below sticky header so it never shows through header translucency
-      if (visibleCards.length > 0) {
-        ctx.save();
-        if (headerBottom > 0) {
-          ctx.beginPath();
-          ctx.rect(0, headerBottom, width, Math.max(0, height - headerBottom));
-          ctx.clip();
-        }
-        for (const vc of visibleCards) {
-          drawCardAccumulatedSnow(ctx, vc.rect, vc.state);
-        }
-        ctx.restore();
-      }
-
-      const visibleRects = visibleCards.map((c) => c.rect);
+      const visibleRects = visibleCards.map((c) => ({ left: c.left, width: c.width }));
 
       // Update & draw falling snowflakes
       for (let i = 0; i < flakes.length; i++) {
@@ -480,19 +584,24 @@ export const SnowfallOverlay: React.FC = () => {
         let landed = false;
         if (f.canLand && f.y > headerBottom) {
           for (let c = 0; c < visibleCards.length; c++) {
-            const { rect, state } = visibleCards[c];
-            if (swayX < rect.left + 2 || swayX > rect.right - 2) continue;
+            const card = visibleCards[c];
+            if (swayX < card.left + 2 || swayX > card.right - 2) continue;
 
-            const localX = swayX - rect.left;
+            const localX = swayX - card.left;
             const binIdx = Math.min(
-              state.bins.length - 1,
-              Math.max(0, Math.round((localX / rect.width) * (state.bins.length - 1)))
+              card.state.bins.length - 1,
+              Math.max(0, Math.round((localX / card.width) * (card.state.bins.length - 1)))
             );
             const surfaceY =
-              cardTopEdgeY(localX, rect.top, rect.width, state.radius) - state.bins[binIdx];
+              cardTopEdgeY(localX, card.top, card.width, card.state.radius) -
+              card.state.bins[binIdx];
 
             if (f.prevY <= surfaceY + 4 && f.y >= surfaceY - 1) {
-              addSnowAt(state, localX, 1.45 + f.radius * 0.28);
+              addSnowAt(card.state, localX, 1.45 + f.radius * 0.28);
+              if (card.state.dirty) {
+                drawCardAccumulatedSnow(card.state);
+                card.state.dirty = false;
+              }
               puffs.push({
                 x: swayX,
                 y: surfaceY,
@@ -559,10 +668,12 @@ export const SnowfallOverlay: React.FC = () => {
       if (motionQuery.matches) {
         window.cancelAnimationFrame(animId);
         ctx.clearRect(0, 0, width, height);
+        removeAllCapCanvases();
       }
     };
 
     window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
     motionQuery.addEventListener('change', handleMotionChange);
 
     return () => {
@@ -570,7 +681,9 @@ export const SnowfallOverlay: React.FC = () => {
       observer.disconnect();
       if (mutationTimer !== null) window.clearTimeout(mutationTimer);
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
       motionQuery.removeEventListener('change', handleMotionChange);
+      removeAllCapCanvases();
     };
   }, []);
 
@@ -578,7 +691,7 @@ export const SnowfallOverlay: React.FC = () => {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[25]"
+      className="pointer-events-none fixed inset-0 z-[25] h-full w-full"
     />
   );
 };
