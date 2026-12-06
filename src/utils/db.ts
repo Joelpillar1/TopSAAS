@@ -156,7 +156,7 @@ export async function loadSubmissions(forceFresh = false): Promise<WebsiteSubmis
     await supabase.auth.getSession();
     const { data, error } = await supabase
       .from('submissions')
-      .select('*')
+      .select(SUBMISSION_QUEUE_COLUMNS)
       .order('submitted_at', { ascending: false });
     if (error || !data) return getCached<WebsiteSubmission[]>('submissions_queue', Infinity);
     const mapped = (data as unknown as Record<string, unknown>[]).map(mapDbSubmission);
@@ -428,10 +428,6 @@ export const PRODUCT_DIRECTORY_COLUMNS = [
   'sponsor_clicks',
   'pricing_model',
   'target_audience',
-  'description',
-  'problem_it_solves',
-  'solution',
-  'unique_selling_point',
   'offer_discount',
   'offer_code',
   'offer_url',
@@ -913,10 +909,18 @@ export interface ProductUpvoteStats {
   byMonth: Record<string, Record<string, number>>;
 }
 
+interface SerializedUpvoteStats {
+  total: [string, number][];
+  byWeek: Record<number, Record<string, number>>;
+  byMonth: Record<string, Record<string, number>>;
+}
+
 let cachedUpvoteStats: { data: ProductUpvoteStats; expiresAt: number } | null = null;
 
 export function invalidateUpvoteStatsCache() {
   cachedUpvoteStats = null;
+  invalidateCache('upvote_stats');
+  invalidateCache('upvote_counts');
 }
 
 /**
@@ -927,6 +931,18 @@ export function invalidateUpvoteStatsCache() {
 export async function getUpvoteStats(forceFresh = false): Promise<ProductUpvoteStats> {
   if (!forceFresh && cachedUpvoteStats && Date.now() < cachedUpvoteStats.expiresAt) {
     return cachedUpvoteStats.data;
+  }
+  if (!forceFresh) {
+    const persisted = getCached<SerializedUpvoteStats>('upvote_stats', CACHE_TTL.UPVOTE_COUNTS);
+    if (persisted) {
+      const hydrated: ProductUpvoteStats = {
+        total: new Map(persisted.total),
+        byWeek: persisted.byWeek || {},
+        byMonth: persisted.byMonth || {},
+      };
+      cachedUpvoteStats = { data: hydrated, expiresAt: Date.now() + CACHE_TTL.UPVOTE_COUNTS };
+      return hydrated;
+    }
   }
   const total = new Map<string, number>();
   const byWeek: Record<number, Record<string, number>> = {};
@@ -972,7 +988,14 @@ export async function getUpvoteStats(forceFresh = false): Promise<ProductUpvoteS
     }
   } catch { }
   const result = { total, byWeek, byMonth };
-  cachedUpvoteStats = { data: result, expiresAt: Date.now() + 45_000 };
+  cachedUpvoteStats = { data: result, expiresAt: Date.now() + CACHE_TTL.UPVOTE_COUNTS };
+  if (total.size > 0) {
+    setCached<SerializedUpvoteStats>('upvote_stats', {
+      total: Array.from(total.entries()),
+      byWeek,
+      byMonth,
+    });
+  }
   return result;
 }
 
@@ -1104,7 +1127,7 @@ export async function incrementProductClicksDirect(productId: string): Promise<n
 // ── Comments (with Caching & DB Sync) ──
 
 const COMMENTS_CACHE_KEY = 'topsaas_comments_cache_v2';
-const COMMENTS_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes cache validity
+const COMMENTS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes cache validity
 
 let commentsMemoryCache: { timestamp: number; data: Comment[] } | null = null;
 
@@ -1148,7 +1171,7 @@ export async function fetchComments(forceFresh = false): Promise<Comment[]> {
   try {
     const { data, error } = await supabase
       .from('comments')
-      .select('*')
+      .select('id, product_id, user_name, user_avatar, content, created_at')
       .order('created_at', { ascending: true });
 
     if (error || !data) {
@@ -1160,7 +1183,6 @@ export async function fetchComments(forceFresh = false): Promise<Comment[]> {
       id: row.id as string,
       productId: row.product_id as string,
       userName: row.user_name as string,
-      userEmail: (row.user_email as string) || undefined,
       userAvatar: (row.user_avatar as string) || undefined,
       content: row.content as string,
       createdAt: Number(row.created_at) || Date.now(),
@@ -2378,4 +2400,110 @@ export function sponsorToDisplayProduct(sponsor: Sponsor): Product {
     isSponsorPaused: sponsor.status === 'paused',
     sponsorPausedRemainingMs: sponsor.pausedRemainingMs,
   };
+}
+
+/**
+ * Fetch the public homepage bootstrap bundle from Cloudflare's edge cache
+ * (`/api/public-feed`, cached for 5 minutes across all visitors) and seed
+ * local caches in one request so every visitor does NOT query Supabase directly.
+ * Falls back cleanly to `false` in local dev (`vite dev`) or if unavailable.
+ */
+export async function loadPublicFeedFromEdge(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+
+  const hasFreshProducts = Boolean(getCached<Product[]>('products_list', CACHE_TTL.PRODUCTS)?.length);
+  const hasFreshSponsors = Boolean(getCached<Sponsor[]>('sponsors_list', CACHE_TTL.SPONSORS));
+  const hasFreshUpvotes = Boolean(getCached<SerializedUpvoteStats>('upvote_stats', CACHE_TTL.UPVOTE_COUNTS));
+  const hasFreshRails = getCached<boolean>('sponsor_rails_enabled', CACHE_TTL.SPONSOR_RAILS) !== null;
+  if (hasFreshProducts && hasFreshSponsors && hasFreshUpvotes && hasFreshRails) {
+    return true;
+  }
+
+  try {
+    const res = await fetch('/api/public-feed', { headers: { Accept: 'application/json' } });
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || !ct.includes('application/json')) return false;
+
+    const payload = (await res.json()) as {
+      products?: Record<string, unknown>[];
+      sponsors?: Record<string, unknown>[];
+      upvotes?: { product_id?: string; created_at?: string | null }[];
+      comments?: Record<string, unknown>[];
+      sponsorRailsEnabled?: boolean;
+      fallbackProducts?: Product[];
+    };
+
+    if (Array.isArray(payload.products) && payload.products.length > 0) {
+      const mappedProducts = payload.products.map(mapDbProduct);
+      setCached('products_list', mappedProducts);
+    } else if (Array.isArray(payload.fallbackProducts) && payload.fallbackProducts.length > 0) {
+      setCached('products_list', payload.fallbackProducts);
+    }
+
+    if (Array.isArray(payload.sponsors)) {
+      setCached('sponsors_list', payload.sponsors.map(mapDbSponsor));
+    }
+
+    if (Array.isArray(payload.upvotes)) {
+      const total = new Map<string, number>();
+      const byWeek: Record<number, Record<string, number>> = {};
+      const byMonth: Record<string, Record<string, number>> = {};
+
+      for (const row of payload.upvotes) {
+        const pid = row.product_id;
+        if (!pid) continue;
+        const alt = pid.startsWith('prod-') ? pid.replace(/^prod-/, '') : `prod-${pid}`;
+        const totalCount = (total.get(pid) ?? 0) + 1;
+        total.set(pid, totalCount);
+        total.set(alt, totalCount);
+
+        if (!row.created_at) continue;
+        const ts = new Date(row.created_at).getTime();
+        if (!Number.isFinite(ts)) continue;
+
+        const week = getWeekNumber(ts);
+        const weekMap = (byWeek[week] ??= {});
+        const weekCount = (weekMap[pid] ?? 0) + 1;
+        weekMap[pid] = weekCount;
+        weekMap[alt] = weekCount;
+
+        const month = getMonthKey(ts);
+        const monthMap = (byMonth[month] ??= {});
+        const monthCount = (monthMap[pid] ?? 0) + 1;
+        monthMap[pid] = monthCount;
+        monthMap[alt] = monthCount;
+      }
+
+      const stats: ProductUpvoteStats = { total, byWeek, byMonth };
+      cachedUpvoteStats = { data: stats, expiresAt: Date.now() + CACHE_TTL.UPVOTE_COUNTS };
+      setCached<SerializedUpvoteStats>('upvote_stats', {
+        total: Array.from(total.entries()),
+        byWeek,
+        byMonth,
+      });
+    }
+
+    if (Array.isArray(payload.comments)) {
+      const mappedComments: Comment[] = payload.comments.map((row) => ({
+        id: row.id as string,
+        productId: row.product_id as string,
+        userName: row.user_name as string,
+        userAvatar: (row.user_avatar as string) || undefined,
+        content: row.content as string,
+        createdAt: Number(row.created_at) || Date.now(),
+      }));
+      persistCommentsCache(mappedComments);
+    }
+
+    if (typeof payload.sponsorRailsEnabled === 'boolean') {
+      setCached('sponsor_rails_enabled', payload.sponsorRailsEnabled);
+      try {
+        localStorage.setItem(LOCAL_SPONSOR_RAILS_KEY, payload.sponsorRailsEnabled ? 'true' : 'false');
+      } catch { }
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
 }

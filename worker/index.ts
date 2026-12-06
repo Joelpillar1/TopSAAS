@@ -375,6 +375,130 @@ async function handleReferral(
   });
 }
 
+async function handlePublicFeed(
+  request: Request,
+  env: Env,
+  ctx: WorkerExecutionContext
+): Promise<Response> {
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405, corsHeaders);
+  }
+
+  const edgeCache = (caches as unknown as { default?: Cache }).default;
+  const cacheKey = new Request(new URL('/api/public-feed', request.url).toString(), {
+    method: 'GET',
+  });
+
+  if (edgeCache) {
+    const cached = await edgeCache.match(cacheKey);
+    if (cached) return cached;
+  }
+
+  const { url: supabaseUrl, anonKey } = getSupabaseConfig(env);
+  if (!supabaseUrl || !anonKey) {
+    return jsonResponse({ error: 'Supabase config missing' }, 500, corsHeaders);
+  }
+
+  const supabase = createClient(supabaseUrl, anonKey);
+  const directoryCols = [
+    'id', 'rank', 'previous_rank', 'name', 'tagline', 'url', 'logo_url',
+    'demo_video_url', 'twitter_handle', 'socials', 'creator_name',
+    'creator_username', 'creator_x_handle', 'creator_avatar', 'creator_role',
+    'category', 'upvotes', 'dino_score', 'clicks', 'created_at', 'updated_at',
+    'submitted_by', 'verified', 'is_sponsored', 'sponsor_tier',
+    'sponsor_started_at', 'sponsor_expires_at', 'sponsor_clicks',
+    'pricing_model', 'target_audience', 'offer_discount', 'offer_code',
+    'offer_url', 'offer_details', 'auto_relaunch', 'relaunch_weeks',
+    'is_relaunched', 'last_relaunched_at', 'scheduled_launch_week',
+    'scheduled_launch_date',
+  ].join(',');
+
+  const sponsorCols = [
+    'id', 'product_id', 'name', 'tagline', 'url', 'logo_url', 'category',
+    'tier', 'status', 'started_at', 'expires_at', 'paused_remaining_ms',
+    'clicks', 'source', 'whop_payment_id', 'plan_type', 'created_at', 'updated_at',
+  ].join(',');
+
+  const fetchAllUpvotes = async () => {
+    const rows: { product_id: string; created_at: string | null }[] = [];
+    const PAGE = 1000;
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from('upvotes')
+        .select('product_id, created_at')
+        .order('id', { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error || !data || data.length === 0) break;
+      rows.push(...(data as { product_id: string; created_at: string | null }[]));
+      if (data.length < PAGE) break;
+    }
+    return rows;
+  };
+
+  const [prodRes, sponRes, upvotesRows, commRes, railRes] = await Promise.all([
+    supabase.from('products').select(directoryCols).order('rank', { ascending: true }),
+    supabase.from('sponsors').select(sponsorCols).order('created_at', { ascending: true }),
+    fetchAllUpvotes(),
+    supabase
+      .from('comments')
+      .select('id, product_id, user_name, user_avatar, content, created_at')
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('site_settings')
+      .select('value')
+      .eq('key', 'sponsor_rails_enabled')
+      .maybeSingle(),
+  ]);
+
+  let fallbackProducts: unknown[] | undefined;
+  if (prodRes.error || !prodRes.data) {
+    try {
+      const staticRes = await env.ASSETS.fetch(
+        new Request(new URL('/products.json', request.url).toString())
+      );
+      if (staticRes.ok) {
+        const parsed = await staticRes.json();
+        if (Array.isArray(parsed)) fallbackProducts = parsed;
+      }
+    } catch { }
+  }
+
+  const responseBody: Record<string, unknown> = {
+    products: !prodRes.error && prodRes.data ? prodRes.data : undefined,
+    fallbackProducts,
+    sponsors: !sponRes.error && sponRes.data ? sponRes.data : [],
+    upvotes: upvotesRows,
+    comments: !commRes.error && commRes.data ? commRes.data : [],
+    sponsorRailsEnabled: railRes.data?.value === 'true',
+    cachedAt: Date.now(),
+  };
+
+  const res = new Response(JSON.stringify(responseBody), {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=180, s-maxage=300, stale-while-revalidate=3600',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  });
+
+  if (edgeCache && responseBody.products) {
+    ctx.waitUntil(edgeCache.put(cacheKey, res.clone()));
+  }
+
+  return res;
+}
+
 export default {
   async fetch(
     request: Request,
@@ -411,6 +535,9 @@ export default {
     }
 
     // 2. API & dynamic endpoints
+    if (pathname === '/api/public-feed') {
+      return handlePublicFeed(request, env, ctx);
+    }
     if (pathname === '/api/verify-badge') {
       return handleVerifyBadge(request);
     }

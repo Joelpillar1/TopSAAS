@@ -16,12 +16,13 @@ import { LegalTab } from './components/LegalModal';
 import { playSound } from './utils/sound';
 import confetti from 'canvas-confetti';
 import { supabase } from './utils/supabase';
-import { loadProducts, loadProductById, loadSubmissions, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, incrementProductClicksDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, SUBMISSION_QUEUE_COLUMNS, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct } from './utils/db';
+import { loadProducts, loadProductById, loadSubmissions, loadPublicFeedFromEdge, SUBMISSION_QUEUE_COLUMNS, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, incrementProductClicksDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct } from './utils/db';
 import { trackGoal } from './utils/trackkit';
 import { isInWeek, getWeekInfo, getWeekNumber, getWeekByNumber, getMonthKey, isInMonth, formatMonthLabel, formatWeekDateRange, WeekInfo } from './utils/weeks';
 import { getWebsiteFavicon } from './utils/logo';
 import { uploadScreenshotToStorage } from './utils/storage';
 import { sendEmailNotification } from './utils/email';
+import { notifyTelegramNewSubmission } from './utils/telegram';
 import { Trophy, X, Plus, ShieldCheck, Loader2, Star, MessageCircle, Flame, Search, ArrowUpRight } from 'lucide-react';
 import { FeaturedSpotModal } from './components/FeaturedSpotModal';
 import { SaaSIdeasSponsorModal } from './components/SaaSIdeasSponsorModal';
@@ -76,6 +77,7 @@ import { getDirectoryHub } from './data/directories';
 import { ProductRow, timeAgo } from './components/ProductRow';
 import { SponsorTile } from './components/SponsorTile';
 import { HeroSponsorRails, DIRECTORY_MOBILE_SLOTS } from './components/HeroSponsorRails';
+import { useSmartStickyTop } from './utils/useSmartStickyTop';
 import { WeeklyLaunchView } from './components/WeeklyLaunchView';
 import { BestOfSection } from './components/BestOfSection';
 import { AiCrawlAnalyticsSection } from './components/AiCrawlAnalyticsSection';
@@ -350,24 +352,7 @@ export default function App() {
     } catch { }
     return INITIAL_SUBMISSIONS;
   });
-  const [submissionsLoaded, setSubmissionsLoaded] = useState(false);
-
-  // Load submissions from cache / Supabase on mount
-  useEffect(() => {
-    async function loadSubs() {
-      try {
-        const dbSubs = await loadSubmissions();
-        if (dbSubs && dbSubs.length > 0) {
-          setSubmissions(dbSubs);
-          try {
-            localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(dbSubs));
-          } catch { }
-        }
-      } catch { }
-      setSubmissionsLoaded(true);
-    }
-    loadSubs();
-  }, []);
+  const [submissionsLoaded, setSubmissionsLoaded] = useState(true);
 
   // Load persisted live products (sorted by rank)
   const [products, setProducts] = useState<Product[]>(() => {
@@ -492,6 +477,8 @@ export default function App() {
       return null;
     }
   });
+
+  const repoLeftSticky = useSmartStickyTop<HTMLElement>(64, 16);
 
   const [featuredProductId, setFeaturedProductId] = useState<string | null>(() => {
     try {
@@ -1429,34 +1416,13 @@ export default function App() {
     } catch { }
   }, [user]);
 
-  // When user is signed in, automatically claim any submissions matching the user's email
+  // When user signs in, claim any matching submissions on the server once per user
+  const claimedForUserRef = React.useRef<string | null>(null);
   useEffect(() => {
-    if (!user) return;
-    setSubmissions((prev) => {
-      let changed = false;
-      const updated = prev.map((s) => {
-        const isEmailMatch = s.backerEmail && user.email && s.backerEmail.trim().toLowerCase() === user.email.trim().toLowerCase();
-        if (isEmailMatch && s.submittedBy !== user.id) {
-          changed = true;
-          return {
-            ...s,
-            submittedBy: user.id,
-            backerEmail: s.backerEmail || user.email,
-          };
-        }
-        return s;
-      });
-      if (changed) {
-        saveSubmissionsToStorage(updated);
-        // One narrow RPC instead of a per-row UPDATE: it attaches this account to
-        // any of its unclaimed submissions (matched by verified email) without
-        // needing write access to protected columns like `status` (migration 026).
-        supabase.rpc('claim_submissions').then(() => { }, () => { });
-        return updated;
-      }
-      return prev;
-    });
-  }, [user]);
+    if (!user?.id || claimedForUserRef.current === user.id) return;
+    claimedForUserRef.current = user.id;
+    supabase.rpc('claim_submissions').then(() => { }, () => { });
+  }, [user?.id]);
 
   // Load products from Supabase on mount (preserving rank order)
   const productsLoadedRef = React.useRef(false);
@@ -1464,6 +1430,7 @@ export default function App() {
     async function load() {
       if (productsLoadedRef.current) return;
       productsLoadedRef.current = true;
+      await loadPublicFeedFromEdge();
       const [dbProducts, dbSponsors, upvoteStats, railsEnabled] = await Promise.all([
         loadProducts(),
         loadSponsors(),
@@ -1482,26 +1449,6 @@ export default function App() {
         localStorage.setItem('topsaas_monthly_upvotes_cache', JSON.stringify(upvoteStats.byMonth));
       } catch { }
       const upvoteCounts = upvoteStats.total;
-
-      // Repair the products table whenever a stored count diverges from reality.
-      // Uses the security-definer increment RPC so even anonymous visitors can heal
-      // counts (direct UPDATEs are RLS-restricted to signed-in users).
-      const repairStoredUpvoteCounts = async (list: Product[]) => {
-        for (const p of list) {
-          const real = upvoteCounts.get(p.id);
-          const stored = p.upvotes ?? 0;
-          if (real === undefined || real === stored) continue;
-          try {
-            const { error: rpcError } = await supabase.rpc('increment_product_upvotes', {
-              p_product_id: p.id,
-              p_delta: real - stored,
-            });
-            if (rpcError) {
-              await supabase.from('products').update({ upvotes: real, updated_at: Date.now() }).eq('id', p.id);
-            }
-          } catch { }
-        }
-      };
 
       // The upvotes table is the authoritative record — display its count directly
       const applyRealUpvoteCounts = (list: Product[]): Product[] =>
@@ -1528,7 +1475,6 @@ export default function App() {
         });
 
         const ranked = sorted.map((p, idx) => ({ ...p, rank: idx + 1 }));
-        repairStoredUpvoteCounts(ranked); // heal DB rows whose stored counts lag reality
         setProducts(ranked);
         try {
           localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(ranked));
@@ -1565,11 +1511,11 @@ export default function App() {
       // admin must refetch to populate the full moderation queue.
       supabase
         .from('submissions')
-        .select('*')
+        .select(SUBMISSION_QUEUE_COLUMNS)
         .order('submitted_at', { ascending: false })
         .then(({ data, error }) => {
           if (error || !data) return;
-          const rows = data.map(mapDbSubmission);
+          const rows = (data as unknown as Record<string, unknown>[]).map(mapDbSubmission);
           setSubmissions(rows);
 
           // Idempotent publish catch-up: an approved submission whose listing is
@@ -2158,6 +2104,9 @@ export default function App() {
     // account's public profile values too.
     await syncCreatorProfile(details.creatorName, details.creatorAvatar);
 
+    // Notify admin via Telegram Bot (free, instant, uses 0 email quota)
+    void notifyTelegramNewSubmission(subId);
+
     // Notify submitter that their product is in the review queue
     void sendEmailNotification({
       type: 'submission_received',
@@ -2335,13 +2284,48 @@ export default function App() {
     }
   };
 
-  // Admin Update Submission Details
+  // Admin Update Submission Details (and sync live Product if already approved)
   const handleUpdateSubmission = async (updated: WebsiteSubmission) => {
     invalidateCache('submissions_queue');
     setSubmissions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
     try {
       await supabase.from('submissions').update(toDbSubmission(updated)).eq('id', updated.id);
     } catch { }
+
+    if (updated.status === 'approved') {
+      const targetProdId = publishedProductId(updated.id);
+      const existingProduct = products.find((p) => p.id === targetProdId);
+      if (existingProduct) {
+        const syncedProduct: Product = {
+          ...existingProduct,
+          name: updated.name,
+          tagline: updated.tagline,
+          url: updated.url,
+          category: updated.category,
+          logoUrl: updated.logoUrl || existingProduct.logoUrl,
+          screenshots: updated.screenshots,
+          demoVideoUrl: updated.demoVideoUrl,
+          twitterHandle: updated.twitterHandle,
+          socials: updated.socials,
+          creatorName: updated.creatorName,
+          creatorRole: updated.creatorRole,
+          creatorXHandle: updated.creatorXHandle,
+          creatorAvatar: updated.creatorAvatar,
+          description: updated.description,
+          problemItSolves: updated.problemItSolves,
+          solution: updated.solution,
+          uniqueSellingPoint: updated.uniqueSellingPoint,
+          targetAudience: updated.targetAudience,
+          pricingModel: updated.pricingModel,
+          offerDiscount: updated.offerDiscount,
+          offerCode: updated.offerCode,
+          offerUrl: updated.offerUrl,
+          offerDetails: updated.offerDetails,
+          updatedAt: Date.now(),
+        };
+        handleUpdateProduct(syncedProduct);
+      }
+    }
   };
 
   // Admin Restore Submission to Queue
@@ -2413,8 +2397,6 @@ export default function App() {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(next));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(next));
       } catch { }
-      saveAllProducts(next).catch(() => { });
-      debouncedSyncProducts(next);
       return next;
     });
   };
@@ -2564,8 +2546,7 @@ export default function App() {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(updated));
       } catch { }
-      debouncedSyncProducts(updated);
-      saveAllProducts(updated).catch(() => { });
+      saveProductRanksDirect(updated).catch(() => { });
       return updated;
     });
 
@@ -2605,8 +2586,6 @@ export default function App() {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(updated));
       } catch { }
-      debouncedSyncProducts(updated);
-      saveAllProducts(updated).catch(() => { });
       return updated;
     });
 
@@ -2648,8 +2627,7 @@ export default function App() {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(ranked));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(ranked));
       } catch { }
-      saveAllProducts(ranked).catch(() => { });
-      debouncedSyncProducts(ranked);
+      saveProductRanksDirect(ranked).catch(() => { });
 
       return ranked;
     });
@@ -2668,8 +2646,7 @@ export default function App() {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(ranked));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(ranked));
       } catch { }
-      saveAllProducts(ranked).catch(() => { });
-      debouncedSyncProducts(ranked);
+      saveProductRanksDirect(ranked).catch(() => { });
       return ranked;
     });
   };
@@ -2715,7 +2692,6 @@ export default function App() {
       localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(reNumbered));
       localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(reNumbered));
       await saveProductRanksDirect(reNumbered);
-      await saveAllProducts(reNumbered);
     } catch (err) {
       console.error('Error saving products order:', err);
     }
@@ -3335,11 +3311,10 @@ export default function App() {
     fallback?: React.ReactNode,
     options?: { hideMobileSponsor?: boolean }
   ) => (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans xl:h-screen xl:overflow-hidden pb-0 no-scrollbar">
+    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-0">
       {globalHeader}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 xl:min-h-0 xl:overflow-hidden pb-0 focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-0 focus:outline-hidden">
         <HeroSponsorRails
-          fixedRails
           hideMobileSponsor={options?.hideMobileSponsor}
           enabled={sponsorRailsEnabled}
           sponsors={activeRailSponsors}
@@ -3561,11 +3536,10 @@ export default function App() {
     if (!product) {
       if (!productsLoaded) {
         return (
-          <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans xl:h-screen xl:overflow-hidden pb-0 no-scrollbar">
+          <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
             {globalHeader}
-            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:overflow-hidden xl:pb-0 focus:outline-hidden">
+            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
               <HeroSponsorRails
-                fixedRails
                 enabled={sponsorRailsEnabled}
                 sponsors={activeRailSponsors}
                 lastWeeksTop3={topThreeLastWeek}
@@ -3588,11 +3562,10 @@ export default function App() {
         );
       }
       return (
-        <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans xl:h-screen xl:overflow-hidden pb-0 no-scrollbar">
+        <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
           {globalHeader}
-          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:overflow-hidden xl:pb-0 focus:outline-hidden">
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
             <HeroSponsorRails
-              fixedRails
               enabled={sponsorRailsEnabled}
               sponsors={activeRailSponsors}
               lastWeeksTop3={topThreeLastWeek}
@@ -3655,11 +3628,10 @@ export default function App() {
     const canViewAnalytics = Boolean(isAdmin || (isProductOwner && isThisProductPaid));
 
     return (
-      <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans xl:h-screen xl:overflow-hidden pb-0 no-scrollbar">
+      <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
         {globalHeader}
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:overflow-hidden xl:pb-0 focus:outline-hidden">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
           <HeroSponsorRails
-            fixedRails
             enabled={sponsorRailsEnabled}
             sponsors={activeRailSponsors}
             lastWeeksTop3={topThreeLastWeek}
@@ -3767,7 +3739,7 @@ export default function App() {
 
   // Shared persistent 3-column Ideas & Repo chrome for /repo/:id, /trending, /guides, /guides/:slug
   const renderRepoChrome = (content: React.ReactNode) => (
-    <div className="min-h-screen xl:h-screen xl:overflow-hidden bg-white text-neutral-900 flex flex-col font-sans no-scrollbar">
+    <div className="min-h-screen bg-white text-neutral-900 flex flex-col font-sans">
       {globalHeader}
       {/* Mobile Floating Sticky Sponsor under top nav (SaaS Ideas sponsors) */}
       <div className="sticky top-[60px] z-30 xl:hidden w-full px-3.5 sm:px-6 pt-2 pointer-events-none flex justify-center">
@@ -3786,11 +3758,16 @@ export default function App() {
         </div>
       </div>
       {/* Persistent 3-col Ideas layout */}
-      <div className="mx-auto w-full max-w-[1600px] px-3.5 sm:px-6 flex flex-row items-start gap-4 xl:gap-6 pt-1 sm:pt-2 flex-1 min-h-0 xl:overflow-hidden">
+      <div className="mx-auto w-full max-w-[1600px] px-3.5 sm:px-6 flex flex-row items-start gap-4 xl:gap-6 pt-1 sm:pt-2 flex-1">
 
-        {/* ── Left Side Rail (Desktop xl+) ── */}
-        <aside className="hidden xl:flex flex-col w-[280px] 2xl:w-[320px] shrink-0 xl:h-full xl:overflow-hidden no-scrollbar py-0.5" aria-label="Sponsor rail">
-          <div className="w-full h-full rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-2.5 xl:p-3 shadow-xs flex flex-col justify-between overflow-hidden">
+        {/* ── Left Side Rail (Desktop xl+, smart bottom-sticky) ── */}
+        <aside
+          ref={repoLeftSticky.ref}
+          style={{ top: `${repoLeftSticky.stickyTop}px` }}
+          className="hidden xl:flex flex-col w-[260px] min-[1380px]:w-[280px] 2xl:w-[320px] shrink-0 sticky self-start py-0.5"
+          aria-label="Sponsor rail"
+        >
+          <div className="w-full min-h-[min(780px,calc(100vh-5.25rem))] rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-2.5 xl:p-3 shadow-xs flex flex-col justify-between">
             {/* Header: ─── SPONSORED ─── */}
             <div className="relative flex items-center justify-center my-0.5 shrink-0">
               <div className="absolute inset-0 flex items-center">
@@ -3801,8 +3778,8 @@ export default function App() {
               </span>
             </div>
 
-            {/* 5 Cards fitting evenly into viewport without scrolling */}
-            <div className="flex flex-col justify-between flex-1 gap-1.5 xl:gap-2 my-1 overflow-hidden min-h-0">
+            {/* 5 Cards adapting naturally without clipping */}
+            <div className="flex flex-col flex-1 gap-1.5 xl:gap-2 my-1">
               {IDEAS_SPONSOR_SLOTS.slice(0, 5).map((slot, index) => (
                 <IdeasSponsorCard
                   key={slot.id}
@@ -3821,10 +3798,7 @@ export default function App() {
         </aside>
 
         {/* ── Center Column: Content + RichFooter ── */}
-        <div
-          data-main-scroller="true"
-          className="flex-1 min-w-0 max-w-full flex flex-col gap-6 pb-16 xl:pb-6 xl:h-full xl:min-h-0 xl:overflow-y-auto site-scroller xl:pr-2"
-        >
+        <div className="flex-1 min-w-0 max-w-full flex flex-col gap-6 pb-16 xl:pb-6">
           {content}
           <RichFooter
             totalProducts={directoryProducts.length}
@@ -4170,14 +4144,13 @@ export default function App() {
 
   // 2. MAIN DIRECTORY HOMEPAGE ROUTE
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans xl:h-screen xl:overflow-hidden pb-16 lg:pb-0 xl:pb-0 no-scrollbar">
+    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-16 lg:pb-0 xl:pb-0">
       {globalHeader}
       {/* Main Content Area */}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-16 xl:min-h-0 xl:overflow-hidden xl:pb-0 focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-16 xl:pb-0 focus:outline-hidden">
 
         {activeTab === 'saas-ideas' ? (
           <HeroSponsorRails
-            fixedRails
             enabled={sponsorRailsEnabled}
             sponsors={activeRailSponsors}
             lastWeeksTop3={topThreeLastWeek}
@@ -4260,7 +4233,6 @@ export default function App() {
           <>
             {/* ── Hero: brand statement + search ── */}
             <HeroSponsorRails
-              fixedRails
               enabled={sponsorRailsEnabled}
               sponsors={activeRailSponsors}
               lastWeeksTop3={topThreeLastWeek}

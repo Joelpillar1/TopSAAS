@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, LayoutGrid, Mail, Tag, Play, Pause, Video, Copy, Image as ImageIcon, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket, Menu, PanelLeftClose, PanelLeftOpen
+  ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, LayoutGrid, Mail, Tag, Play, Pause, Video, Copy, Image as ImageIcon, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket, Menu, PanelLeftClose, PanelLeftOpen, Upload
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { WebsiteSubmission, Category, Product, Sponsor, SponsorDraft } from '../types';
+import { WebsiteSubmission, Category, Product, Sponsor, SponsorDraft, ProductSocial, SocialPlatform, SUBMISSION_CATEGORIES } from '../types';
 import { playSound } from '../utils/sound';
 import { getWebsiteFavicon } from '../utils/logo';
 import { publishedProductId, loadSubmissionById, isSponsorOnlyProduct, getProductSlug } from '../utils/db';
 import { getWeekByNumber, getWeekInfo, formatWeekDateRange, getWeekNumber, getWeeksRange } from '../utils/weeks';
 import { getCountdown, formatRemainingMs } from '../utils/countdown';
 import { RichText } from './RichText';
+import { RichTextEditor } from './RichTextEditor';
+import { prepareRichText } from '../utils/richText';
+import { uploadScreenshotToStorage } from '../utils/storage';
 import { ProductLogo } from './ProductLogo';
 import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -453,12 +456,32 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   const [productCategoryFilter, setProductCategoryFilter] = useState<string>('All');
   const [productVerifiedFilter, setProductVerifiedFilter] = useState<'all' | 'verified' | 'unverified' | 'relaunch'>('all');
 
-  // Edit modal state
+  // Edit modal state (mirrors full submission details)
   const [editingSubmission, setEditingSubmission] = useState<WebsiteSubmission | null>(null);
   const [editName, setEditName] = useState('');
   const [editTagline, setEditTagline] = useState('');
   const [editUrl, setEditUrl] = useState('');
+  const [editLogoUrl, setEditLogoUrl] = useState('');
   const [editCategory, setEditCategory] = useState<Category>('Developer Tools');
+  const [editTwitterHandle, setEditTwitterHandle] = useState('');
+  const [editSocials, setEditSocials] = useState<ProductSocial[]>([]);
+  const [editDemoVideoUrl, setEditDemoVideoUrl] = useState('');
+  const [editScreenshots, setEditScreenshots] = useState<string[]>([]);
+  const [newEditScreenshotUrl, setNewEditScreenshotUrl] = useState('');
+  const [isLoadingEditDetails, setIsLoadingEditDetails] = useState(false);
+  const [isUploadingEditAsset, setIsUploadingEditAsset] = useState(false);
+  const [editDescription, setEditDescription] = useState('');
+  const [editProblemItSolves, setEditProblemItSolves] = useState('');
+  const [editSolution, setEditSolution] = useState('');
+  const [editUniqueSellingPoint, setEditUniqueSellingPoint] = useState('');
+  const [editTargetAudience, setEditTargetAudience] = useState('');
+  const [editPricingModel, setEditPricingModel] = useState('');
+  const [editCreatorName, setEditCreatorName] = useState('');
+  const [editCreatorRole, setEditCreatorRole] = useState('');
+  const [editCreatorXHandle, setEditCreatorXHandle] = useState('');
+  const [editCreatorAvatar, setEditCreatorAvatar] = useState('');
+  const [editBackerName, setEditBackerName] = useState('');
+  const [editBackerEmail, setEditBackerEmail] = useState('');
   const [editOfferDiscount, setEditOfferDiscount] = useState('');
   const [editOfferCode, setEditOfferCode] = useState('');
   const [editOfferUrl, setEditOfferUrl] = useState('');
@@ -469,7 +492,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   const [copiedOfferCode, setCopiedOfferCode] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
 
-  // Lazy-load full submission details (including screenshots) when reviewing a submission
+  // Lazy-load full submission details (including screenshots) when reviewing or editing a submission
   useEffect(() => {
     if (viewingDetailsSubmission?.id && (!viewingDetailsSubmission.screenshots || viewingDetailsSubmission.screenshots.length === 0)) {
       loadSubmissionById(viewingDetailsSubmission.id).then((fullSub) => {
@@ -479,6 +502,37 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       });
     }
   }, [viewingDetailsSubmission?.id]);
+
+  useEffect(() => {
+    if (!editingSubmission?.id) return;
+    if (editingSubmission.screenshots && editingSubmission.screenshots.length > 0) return;
+    let active = true;
+    setIsLoadingEditDetails(true);
+    loadSubmissionById(editingSubmission.id)
+      .then((fullSub) => {
+        if (!active || !fullSub) return;
+        setEditingSubmission((prev) => (prev?.id === fullSub.id ? { ...prev, ...fullSub } : prev));
+        if (fullSub.screenshots && fullSub.screenshots.length > 0) {
+          setEditScreenshots((prev) => (prev.length > 0 ? prev : fullSub.screenshots || []));
+        }
+        if (fullSub.description) setEditDescription((prev) => prev || fullSub.description || '');
+        if (fullSub.problemItSolves) setEditProblemItSolves((prev) => prev || fullSub.problemItSolves || '');
+        if (fullSub.solution) setEditSolution((prev) => prev || fullSub.solution || '');
+        if (fullSub.uniqueSellingPoint) setEditUniqueSellingPoint((prev) => prev || fullSub.uniqueSellingPoint || '');
+        if (fullSub.targetAudience) setEditTargetAudience((prev) => prev || fullSub.targetAudience || '');
+        if (fullSub.pricingModel) setEditPricingModel((prev) => prev || fullSub.pricingModel || '');
+        if (fullSub.demoVideoUrl) setEditDemoVideoUrl((prev) => prev || fullSub.demoVideoUrl || '');
+        if (fullSub.socials && fullSub.socials.length > 0) {
+          setEditSocials((prev) => (prev.length > 0 ? prev : fullSub.socials || []));
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingEditDetails(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [editingSubmission?.id]);
 
   const handleCopyOfferCode = (code: string) => {
     try {
@@ -888,7 +942,25 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     setEditName(sub.name);
     setEditTagline(sub.tagline);
     setEditUrl(sub.url);
+    setEditLogoUrl(sub.logoUrl || '');
     setEditCategory(sub.category);
+    setEditTwitterHandle(sub.twitterHandle || '');
+    setEditSocials(sub.socials ? sub.socials.map((s) => ({ ...s })) : []);
+    setEditDemoVideoUrl(sub.demoVideoUrl || '');
+    setEditScreenshots(sub.screenshots ? [...sub.screenshots] : []);
+    setNewEditScreenshotUrl('');
+    setEditDescription(sub.description || '');
+    setEditProblemItSolves(sub.problemItSolves || '');
+    setEditSolution(sub.solution || '');
+    setEditUniqueSellingPoint(sub.uniqueSellingPoint || '');
+    setEditTargetAudience(sub.targetAudience || '');
+    setEditPricingModel(sub.pricingModel || '');
+    setEditCreatorName(sub.creatorName || '');
+    setEditCreatorRole(sub.creatorRole || '');
+    setEditCreatorXHandle(sub.creatorXHandle || '');
+    setEditCreatorAvatar(sub.creatorAvatar || '');
+    setEditBackerName(sub.backerName || '');
+    setEditBackerEmail(sub.backerEmail || '');
     setEditOfferDiscount(sub.offerDiscount || '');
     setEditOfferCode(sub.offerCode || '');
     setEditOfferUrl(sub.offerUrl || '');
@@ -898,19 +970,42 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSubmission) return;
+    const cleanUrl = editUrl.trim() || editingSubmission.url;
+    const cleanSocials = editSocials
+      .map((s) => ({ platform: s.platform, url: s.url.trim() }))
+      .filter((s) => Boolean(s.url));
+    const cleanScreenshots = editScreenshots.map((src) => src.trim()).filter(Boolean);
+
     const updated: WebsiteSubmission = {
       ...editingSubmission,
       name: editName.trim() || editingSubmission.name,
       tagline: editTagline.trim() || editingSubmission.tagline,
-      url: editUrl.trim() || editingSubmission.url,
+      url: cleanUrl,
       category: editCategory,
-      logoUrl: editingSubmission.logoUrl || getWebsiteFavicon(editUrl.trim() || editingSubmission.url),
+      logoUrl: editLogoUrl.trim() || getWebsiteFavicon(cleanUrl),
+      twitterHandle: editTwitterHandle.trim().replace(/^@/, '') || undefined,
+      socials: cleanSocials.length > 0 ? cleanSocials : undefined,
+      demoVideoUrl: editDemoVideoUrl.trim() || undefined,
+      screenshots: cleanScreenshots.length > 0 ? cleanScreenshots : undefined,
+      description: prepareRichText(editDescription) || undefined,
+      problemItSolves: prepareRichText(editProblemItSolves) || undefined,
+      solution: prepareRichText(editSolution) || undefined,
+      uniqueSellingPoint: prepareRichText(editUniqueSellingPoint) || undefined,
+      targetAudience: editTargetAudience.trim() || undefined,
+      pricingModel: editPricingModel.trim() || undefined,
+      creatorName: editCreatorName.trim() || undefined,
+      creatorRole: editCreatorRole.trim() || undefined,
+      creatorXHandle: editCreatorXHandle.trim().replace(/^@/, '') || undefined,
+      creatorAvatar: editCreatorAvatar.trim() || undefined,
+      backerName: editBackerName.trim() || editingSubmission.backerName || 'Community Creator',
+      backerEmail: editBackerEmail.trim() || undefined,
       offerDiscount: editOfferDiscount.trim() || undefined,
       offerCode: editOfferCode.trim().toUpperCase() || undefined,
       offerUrl: editOfferUrl.trim() || undefined,
       offerDetails: editOfferDetails.trim() || undefined,
     };
     onUpdateSubmission(updated);
+    setViewingDetailsSubmission((prev) => (prev?.id === updated.id ? updated : prev));
     setEditingSubmission(null);
   };
 
@@ -3762,110 +3857,543 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
         items={commandItems}
       />
 
-      {/* Edit Submission Modal */}
-      {editingSubmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-black/50 backdrop-blur-xs overflow-y-auto font-sans">
-          <div className="relative w-full max-w-md rounded-2xl border border-neutral-200 bg-white shadow-2xl p-5 sm:p-6 text-neutral-900 animate-in fade-in zoom-in-95 duration-150">
-            <button
-              type="button"
-              onClick={() => setEditingSubmission(null)}
-              className="absolute right-3.5 top-3.5 rounded-xl p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+      {/* Edit Submission Modal (Full Details) */}
+      {editingSubmission && (() => {
+        const sub = editingSubmission;
+        const previewLogo = editLogoUrl.trim() || getWebsiteFavicon(editUrl.trim() || sub.url);
+        const categoryOptions: Category[] = SUBMISSION_CATEGORIES.includes(editCategory)
+          ? SUBMISSION_CATEGORIES
+          : [editCategory, ...SUBMISSION_CATEGORIES];
+
+        const handleUploadAsset = async (
+          file: File,
+          onDone: (publicUrl: string) => void
+        ) => {
+          setIsUploadingEditAsset(true);
+          try {
+            const url = await uploadScreenshotToStorage(file, `admin-edit-${sub.id}`);
+            if (url) onDone(url);
+          } finally {
+            setIsUploadingEditAsset(false);
+          }
+        };
+
+        return (
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-xs overflow-y-auto font-sans"
+            onClick={() => setEditingSubmission(null)}
+          >
+            <div
+              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden text-neutral-900 animate-in fade-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-5 w-5" />
-            </button>
+              {/* Modal Header */}
+              <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-neutral-200 bg-neutral-50/70 shrink-0">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <ProductLogo
+                    src={previewLogo}
+                    alt={editName || sub.name}
+                    containerClassName="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xs"
+                    iconClassName="h-6 w-6 text-neutral-400 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-lg font-bold text-neutral-950 truncate">
+                        Edit Submission: {editName || sub.name}
+                      </h3>
+                      <span className="rounded-lg bg-neutral-100 border border-neutral-200 px-2 py-0.5 text-[11px] font-semibold text-neutral-700">
+                        {editCategory}
+                      </span>
+                    </div>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      Edit all listing, pitch, media, social, offer, and founder details
+                      {isLoadingEditDetails && ' · Loading full record...'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingSubmission(null)}
+                  className="rounded-xl border border-neutral-200 bg-white p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
 
-            <div className="flex items-center gap-2.5 mb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-100 text-neutral-800 border border-neutral-200 font-bold text-xs shadow-2xs">
-                <Edit3 className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-neutral-950">Edit Submission</h3>
-                <p className="text-xs text-neutral-500">Modify details before approving</p>
-              </div>
+              {/* Scrollable Form Body */}
+              <form onSubmit={handleSaveEdit} className="flex flex-col flex-1 min-h-0">
+                <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
+                  {/* 1. Core Identity */}
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-3.5">
+                    <div className="flex items-center gap-2 border-b border-neutral-200/70 pb-2.5">
+                      <Globe className="h-4 w-4 text-mint-600" />
+                      <h4 className="text-xs font-black text-neutral-950">Core Listing Info</h4>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1">Website Name</label>
+                        <input
+                          type="text"
+                          required
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1">Website URL</label>
+                        <input
+                          type="text"
+                          required
+                          value={editUrl}
+                          onChange={(e) => setEditUrl(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1">Category</label>
+                        <select
+                          value={editCategory}
+                          onChange={(e) => setEditCategory(e.target.value as Category)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                        >
+                          {categoryOptions.map((cat) => (
+                            <option key={cat} value={cat}>{cat}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1">Logo URL</label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="https://... or upload icon"
+                            value={editLogoUrl}
+                            onChange={(e) => setEditLogoUrl(e.target.value)}
+                            className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                          />
+                          <label className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-neutral-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">
+                            <Upload className="h-3.5 w-3.5" />
+                            <span>{isUploadingEditAsset ? '...' : 'Upload'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={isUploadingEditAsset}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) void handleUploadAsset(file, setEditLogoUrl);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Tagline</label>
+                      <textarea
+                        required
+                        rows={2}
+                        value={editTagline}
+                        onChange={(e) => setEditTagline(e.target.value)}
+                        className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                      />
+                    </div>
+                  </div>
+
+                  {/* 2. Pitch Copy & Specifications */}
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-neutral-200/70 pb-2.5">
+                      <Sparkles className="h-4 w-4 text-mint-600" />
+                      <h4 className="text-xs font-black text-neutral-950">Pitch Copy & Specifications</h4>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1.5">Executive Description</label>
+                      <RichTextEditor
+                        value={editDescription}
+                        onChange={setEditDescription}
+                        placeholder="Describe what the product does and who it helps..."
+                        maxLength={2500}
+                        minHeightClass="min-h-[120px]"
+                        ariaLabel="Executive description"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1.5">Problem It Solves</label>
+                        <RichTextEditor
+                          value={editProblemItSolves}
+                          onChange={setEditProblemItSolves}
+                          placeholder="What pain point does it address?"
+                          maxLength={1000}
+                          minHeightClass="min-h-[92px]"
+                          ariaLabel="Problem it solves"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1.5">Solution Offered</label>
+                        <RichTextEditor
+                          value={editSolution}
+                          onChange={setEditSolution}
+                          placeholder="How does it solve that problem?"
+                          maxLength={1000}
+                          minHeightClass="min-h-[92px]"
+                          ariaLabel="Solution offered"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1.5">Unique Selling Point (USP)</label>
+                      <RichTextEditor
+                        value={editUniqueSellingPoint}
+                        onChange={setEditUniqueSellingPoint}
+                        placeholder="What sets it apart from alternatives?"
+                        maxLength={1000}
+                        minHeightClass="min-h-[88px]"
+                        ariaLabel="Unique selling point"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1">Target Audience</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Indie hackers, SaaS founders, design teams"
+                          value={editTargetAudience}
+                          onChange={(e) => setEditTargetAudience(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-700 mb-1">Pricing Model</label>
+                        <input
+                          type="text"
+                          list="admin-pricing-models"
+                          placeholder="Free, Freemium, Paid, or Open Source"
+                          value={editPricingModel}
+                          onChange={(e) => setEditPricingModel(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        />
+                        <datalist id="admin-pricing-models">
+                          <option value="Free" />
+                          <option value="Freemium" />
+                          <option value="Paid" />
+                          <option value="Open Source" />
+                        </datalist>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3. Media (Demo Video & Screenshots) */}
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-3.5">
+                    <div className="flex items-center justify-between border-b border-neutral-200/70 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <ImageIcon className="h-4 w-4 text-mint-600" />
+                        <h4 className="text-xs font-black text-neutral-950">Media: Demo Video & Screenshots</h4>
+                      </div>
+                      <span className="text-[11px] text-neutral-400 font-medium">
+                        {editScreenshots.length} {editScreenshots.length === 1 ? 'screenshot' : 'screenshots'}
+                      </span>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Demo Video URL (YouTube, Loom, or MP4)</label>
+                      <input
+                        type="text"
+                        placeholder="https://www.youtube.com/watch?v=... or https://www.loom.com/share/..."
+                        value={editDemoVideoUrl}
+                        onChange={(e) => setEditDemoVideoUrl(e.target.value)}
+                        className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                      />
+                    </div>
+
+                    {editScreenshots.length > 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {editScreenshots.map((src, i) => (
+                          <div key={`${src}-${i}`} className="group relative aspect-video overflow-hidden rounded-xl border border-neutral-200 bg-white">
+                            <img src={src} alt={`Screenshot ${i + 1}`} className="h-full w-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => setEditScreenshots((prev) => prev.filter((_, idx) => idx !== i))}
+                              title="Remove screenshot"
+                              className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white hover:bg-red-600 transition-colors cursor-pointer"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        placeholder="Paste screenshot URL to add..."
+                        value={newEditScreenshotUrl}
+                        onChange={(e) => setNewEditScreenshotUrl(e.target.value)}
+                        className="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const trimmed = newEditScreenshotUrl.trim();
+                          if (!trimmed) return;
+                          setEditScreenshots((prev) => [...prev, trimmed]);
+                          setNewEditScreenshotUrl('');
+                        }}
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer shrink-0"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add URL</span>
+                      </button>
+                      <label className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer shrink-0">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>{isUploadingEditAsset ? 'Uploading...' : 'Upload Image'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={isUploadingEditAsset}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void handleUploadAsset(file, (url) => setEditScreenshots((prev) => [...prev, url]));
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* 4. Links & Distribution Channels */}
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-neutral-200/70 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <Twitter className="h-4 w-4 text-sky-500" />
+                        <h4 className="text-xs font-black text-neutral-950">Links & Distribution Channels</h4>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEditSocials((prev) => [...prev, { platform: 'x', url: '' }])}
+                        className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>Add Link</span>
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Product X / Twitter Handle</label>
+                      <input
+                        type="text"
+                        placeholder="@producthandle"
+                        value={editTwitterHandle}
+                        onChange={(e) => setEditTwitterHandle(e.target.value)}
+                        className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                      />
+                    </div>
+
+                    {editSocials.length > 0 && (
+                      <div className="space-y-2">
+                        {editSocials.map((social, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <select
+                              value={social.platform}
+                              onChange={(e) => {
+                                const platform = e.target.value as SocialPlatform;
+                                setEditSocials((prev) => prev.map((item, i) => (i === idx ? { ...item, platform } : item)));
+                              }}
+                              className="w-40 shrink-0 rounded-xl border border-neutral-200 bg-white px-2.5 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                            >
+                              <option value="x">X (Twitter)</option>
+                              <option value="linkedin">LinkedIn</option>
+                              <option value="github">GitHub</option>
+                              <option value="product_hunt">Product Hunt</option>
+                              <option value="youtube">YouTube</option>
+                              <option value="discord">Discord</option>
+                              <option value="reddit">Reddit</option>
+                              <option value="app_store">Apple App Store</option>
+                              <option value="play_store">Google Play Store</option>
+                              <option value="chrome_web_store">Chrome Extension</option>
+                            </select>
+                            <input
+                              type="text"
+                              placeholder="https://..."
+                              value={social.url}
+                              onChange={(e) => {
+                                const url = e.target.value;
+                                setEditSocials((prev) => prev.map((item, i) => (i === idx ? { ...item, url } : item)));
+                              }}
+                              className="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEditSocials((prev) => prev.filter((_, i) => i !== idx))}
+                              title="Remove link"
+                              className="rounded-xl border border-neutral-200 bg-white p-2 text-neutral-400 hover:text-red-600 hover:border-red-200 cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 5. Exclusive Offer / Discount Details */}
+                  <div className="rounded-xl border border-mint-200 bg-mint-50/40 p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center gap-2 border-b border-mint-200/70 pb-2.5">
+                      <Tag className="h-4 w-4 text-mint-600" />
+                      <h4 className="text-xs font-black text-mint-800">Offer / Discount Details (Optional)</h4>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Discount Offer</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. 20% OFF"
+                          value={editOfferDiscount}
+                          onChange={(e) => setEditOfferDiscount(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Promo / Coupon Code</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. TOPSAAS20"
+                          value={editOfferCode}
+                          onChange={(e) => setEditOfferCode(e.target.value.toUpperCase())}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-mono text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Redeem URL (if different)</label>
+                        <input
+                          type="text"
+                          placeholder="https://example.com/pricing?code=TOPSAAS"
+                          value={editOfferUrl}
+                          onChange={(e) => setEditOfferUrl(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Offer Terms / Description</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. First 3 months for early adopters"
+                          value={editOfferDetails}
+                          onChange={(e) => setEditOfferDetails(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 6. Founder & Submitter Details */}
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-3.5">
+                    <div className="flex items-center gap-2 border-b border-neutral-200/70 pb-2.5">
+                      <User className="h-4 w-4 text-mint-600" />
+                      <h4 className="text-xs font-black text-neutral-950">Founder & Submitter Details</h4>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Founder / Creator Name</label>
+                        <input
+                          type="text"
+                          value={editCreatorName}
+                          onChange={(e) => setEditCreatorName(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Creator Role</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Solo Founder"
+                          value={editCreatorRole}
+                          onChange={(e) => setEditCreatorRole(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Creator X Handle</label>
+                        <input
+                          type="text"
+                          placeholder="@founder"
+                          value={editCreatorXHandle}
+                          onChange={(e) => setEditCreatorXHandle(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Creator Avatar URL</label>
+                        <input
+                          type="text"
+                          value={editCreatorAvatar}
+                          onChange={(e) => setEditCreatorAvatar(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Submitter Backer Name</label>
+                        <input
+                          type="text"
+                          value={editBackerName}
+                          onChange={(e) => setEditBackerName(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-600 mb-1">Contact Email</label>
+                        <input
+                          type="email"
+                          value={editBackerEmail}
+                          onChange={(e) => setEditBackerEmail(e.target.value)}
+                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 border-t border-neutral-200 bg-neutral-50 shrink-0">
+                  <span className="text-[11px] text-neutral-500">
+                    ID: <span className="font-mono text-neutral-700">{sub.id}</span>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingSubmission(null)}
+                      className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isUploadingEditAsset}
+                      className="rounded-xl bg-neutral-950 px-5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+                    >
+                      Save Changes
+                    </button>
+                  </div>
+                </div>
+              </form>
             </div>
-
-            <form onSubmit={handleSaveEdit} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">Website Name</label>
-                <input type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">Website URL</label>
-                <input type="text" required value={editUrl} onChange={(e) => setEditUrl(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">Tagline</label>
-                <textarea required rows={2} value={editTagline} onChange={(e) => setEditTagline(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">Category</label>
-                <select value={editCategory} onChange={(e) => setEditCategory(e.target.value as Category)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20">
-                  <option value="AI Tools">AI Tools</option>
-                  <option value="Developer Tools">Developer Tools</option>
-                  <option value="Productivity">Productivity</option>
-                  <option value="Design & UI">Design & UI</option>
-                  <option value="SaaS & Indie">SaaS & Indie</option>
-                  <option value="Crypto & Web3">Crypto & Web3</option>
-                </select>
-              </div>
-
-              {/* Offer / Discount Details */}
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 space-y-2.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700">
-                  <Tag className="h-3.5 w-3.5" />
-                  <span>Offer / Discount Details (Optional)</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[10px] font-medium text-neutral-500 mb-0.5">Discount Offer</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 20% OFF"
-                      value={editOfferDiscount}
-                      onChange={(e) => setEditOfferDiscount(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-medium text-neutral-500 mb-0.5">Promo / Coupon Code</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. TOPSAAS20"
-                      value={editOfferCode}
-                      onChange={(e) => setEditOfferCode(e.target.value.toUpperCase())}
-                      className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-mono text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-[10px] font-medium text-neutral-500 mb-0.5">Redeem URL (if different)</label>
-                  <input
-                    type="url"
-                    placeholder="https://example.com/pricing?code=TOPSAAS"
-                    value={editOfferUrl}
-                    onChange={(e) => setEditOfferUrl(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-medium text-neutral-500 mb-0.5">Offer Terms / Description</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. First 3 months for early adopters"
-                    value={editOfferDetails}
-                    onChange={(e) => setEditOfferDetails(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
-                  />
-                </div>
-              </div>
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setEditingSubmission(null)} className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer">Cancel</button>
-                <button type="submit" className="rounded-xl bg-neutral-950 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 cursor-pointer">Save Changes</button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Revoke Confirmation Modal */}
       {revokeTarget && (
