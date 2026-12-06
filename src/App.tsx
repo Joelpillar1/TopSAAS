@@ -2749,7 +2749,7 @@ export default function App() {
         })();
         if (!resolved) return null;
         if (resolved.sponsorExpiresAt && Date.now() > resolved.sponsorExpiresAt) return null;
-        return { kind: 'product', id: resolved.id, product: resolved };
+        return { kind: 'product', id: resolved.id, product: { ...resolved, featured: true } };
       })
       .filter((item): item is FeaturedFeedItem => item !== null);
   })();
@@ -2777,9 +2777,26 @@ export default function App() {
   const sortedByRankProducts = [...directoryProducts].sort(compareProductsByRank);
   const topProduct = explicitFeaturedProduct || sortedByRankProducts[0] || null;
 
-  // Compute isUserOwned dynamically from submittedBy or myProductId
+  const activeFeaturedIdSet = new Set(featuredProducts.map((item) => item.id));
+  if (
+    saasIdeasFeaturedProductId &&
+    saasIdeasFeaturedProductId !== 'default' &&
+    saasIdeasFeaturedProductId !== 'empty'
+  ) {
+    activeFeaturedIdSet.add(saasIdeasFeaturedProductId);
+  }
+  const activeSponsorProductIdSet = new Set(
+    sponsors
+      .filter((s) => isLiveSponsor(s))
+      .map((s) => s.productId || s.id)
+      .filter(Boolean)
+  );
+
+  // Compute isUserOwned and active featured/sponsored flags dynamically
   const markOwnership = (p: Product) => ({
     ...p,
+    featured: Boolean(p.featured || activeFeaturedIdSet.has(p.id)),
+    isSponsored: Boolean(p.isSponsored || activeSponsorProductIdSet.has(p.id)),
     isUserOwned: !!(
       (user && p.submittedBy && p.submittedBy === user.id) ||
       (myProductId && p.id === myProductId) ||
@@ -3320,7 +3337,7 @@ export default function App() {
   ) => (
     <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans xl:h-screen xl:overflow-hidden pb-0 no-scrollbar">
       {globalHeader}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 xl:min-h-0 xl:h-[calc(100vh-4.25rem)] xl:overflow-hidden pb-0 no-scrollbar focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 xl:min-h-0 xl:overflow-hidden pb-0 focus:outline-hidden">
         <HeroSponsorRails
           fixedRails
           hideMobileSponsor={options?.hideMobileSponsor}
@@ -3546,7 +3563,7 @@ export default function App() {
         return (
           <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans xl:h-screen xl:overflow-hidden pb-0 no-scrollbar">
             {globalHeader}
-            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:h-[calc(100vh-4.25rem)] xl:overflow-hidden xl:pb-0 no-scrollbar focus:outline-hidden">
+            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:overflow-hidden xl:pb-0 focus:outline-hidden">
               <HeroSponsorRails
                 fixedRails
                 enabled={sponsorRailsEnabled}
@@ -3573,7 +3590,7 @@ export default function App() {
       return (
         <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans xl:h-screen xl:overflow-hidden pb-0 no-scrollbar">
           {globalHeader}
-          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:h-[calc(100vh-4.25rem)] xl:overflow-hidden xl:pb-0 no-scrollbar focus:outline-hidden">
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:overflow-hidden xl:pb-0 focus:outline-hidden">
             <HeroSponsorRails
               fixedRails
               enabled={sponsorRailsEnabled}
@@ -3640,7 +3657,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans xl:h-screen xl:overflow-hidden pb-0 no-scrollbar">
         {globalHeader}
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:h-[calc(100vh-4.25rem)] xl:overflow-hidden xl:pb-0 no-scrollbar focus:outline-hidden">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:min-h-0 xl:overflow-hidden xl:pb-0 focus:outline-hidden">
           <HeroSponsorRails
             fixedRails
             enabled={sponsorRailsEnabled}
@@ -3732,6 +3749,8 @@ export default function App() {
               onTrackClick={handleTrackClick}
               onUpvote={handleUpvote}
               isUpvoted={isProductUpvoted(product.id, userUpvotes)}
+              commentCounts={commentCounts}
+              isProductUpvotedFn={(id) => isProductUpvoted(id, userUpvotes)}
               hasPaidAccess={canViewAnalytics}
               onOpenPricing={() => {
                 setCurrentRoute('/pricing');
@@ -3767,7 +3786,7 @@ export default function App() {
         </div>
       </div>
       {/* Persistent 3-col Ideas layout */}
-      <div className="mx-auto w-full max-w-[1600px] px-3.5 sm:px-6 flex flex-row items-start gap-4 xl:gap-6 pt-1 sm:pt-2 flex-1 min-h-0 xl:h-[calc(100vh-4.25rem)] xl:overflow-hidden no-scrollbar">
+      <div className="mx-auto w-full max-w-[1600px] px-3.5 sm:px-6 flex flex-row items-start gap-4 xl:gap-6 pt-1 sm:pt-2 flex-1 min-h-0 xl:overflow-hidden">
 
         {/* ── Left Side Rail (Desktop xl+) ── */}
         <aside className="hidden xl:flex flex-col w-[280px] 2xl:w-[320px] shrink-0 xl:h-full xl:overflow-hidden no-scrollbar py-0.5" aria-label="Sponsor rail">
@@ -3802,7 +3821,10 @@ export default function App() {
         </aside>
 
         {/* ── Center Column: Content + RichFooter ── */}
-        <div className="flex-1 min-w-0 max-w-full flex flex-col gap-6 pb-16 xl:pb-6 xl:h-full xl:min-h-0 xl:overflow-y-auto no-scrollbar">
+        <div
+          data-main-scroller="true"
+          className="flex-1 min-w-0 max-w-full flex flex-col gap-6 pb-16 xl:pb-6 xl:h-full xl:min-h-0 xl:overflow-y-auto site-scroller xl:pr-2"
+        >
           {content}
           <RichFooter
             totalProducts={directoryProducts.length}
@@ -4072,7 +4094,7 @@ export default function App() {
   if (currentRoute === '/categories') {
     return renderDirectoryRailsChrome(
       <CategoriesPage
-        products={directoryProducts}
+        products={directoryProducts.map(markOwnership)}
         soundEnabled={soundEnabled}
         onSelectCategory={(cat) => {
           setSelectedCategory(cat);
@@ -4151,7 +4173,7 @@ export default function App() {
     <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans xl:h-screen xl:overflow-hidden pb-16 lg:pb-0 xl:pb-0 no-scrollbar">
       {globalHeader}
       {/* Main Content Area */}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-16 xl:min-h-0 xl:h-[calc(100vh-4.25rem)] xl:overflow-hidden xl:pb-0 no-scrollbar focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-16 xl:min-h-0 xl:overflow-hidden xl:pb-0 focus:outline-hidden">
 
         {activeTab === 'saas-ideas' ? (
           <HeroSponsorRails
@@ -4703,6 +4725,7 @@ export default function App() {
                               onOpen={handleOpenProduct}
                               onUpvote={handleUpvote}
                               upvoted={isProductUpvoted(p.id, userUpvotes)}
+                              onTrackClick={handleTrackClick}
                             />
                             {currentPage === 1 && !isEmptyFeatured && featuredAfterThis.length > 0 && (
                               <div className="pt-0.5 space-y-3">
@@ -4781,6 +4804,7 @@ export default function App() {
                   onOpenProduct={handleOpenProduct}
                   onUpvote={handleUpvote}
                   isUpvoted={(productId) => isProductUpvoted(productId, userUpvotes)}
+                  onTrackClick={handleTrackClick}
                 />
 
                 {lastMonthBest.length > 0 && (
@@ -4796,6 +4820,7 @@ export default function App() {
                     onOpenProduct={handleOpenProduct}
                     onUpvote={handleUpvote}
                     isUpvoted={(productId) => isProductUpvoted(productId, userUpvotes)}
+                    onTrackClick={handleTrackClick}
                   />
                 )}
               </div>

@@ -98,7 +98,7 @@ export const FEATURED_PLANS: SponsorPlanItem[] = [
     features: [
       'Pinned top placement inside the main product cards feed',
       'Highest visibility spot across TopSAAS',
-      'Exclusive Featured distinction on product card',
+      'Golden Verified Badge on Featured & directory cards',
       'Category priority placement',
       'Direct outbound referral link',
     ],
@@ -120,7 +120,7 @@ export const FEATURED_PLANS: SponsorPlanItem[] = [
     description: 'Continuous 30-day top pinned spotlight in the main product cards feed',
     features: [
       '30 days continuous top placement above product cards',
-      'Exclusive Featured distinction on product card',
+      'Golden Verified Badge on Featured & directory cards',
       'Pinned top spot when visitors filter your category',
       'Prime visibility above organic cards',
     ],

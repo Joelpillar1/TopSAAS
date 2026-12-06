@@ -7,6 +7,7 @@ import { ProductLogo } from './ProductLogo';
 import { RankMedal } from './RankMedal';
 import { CardShimmer } from './CardShimmer';
 import { formatOutboundUrl, trackOutboundClick } from '../utils/referral';
+import { ProductNameLink } from './ProductNameLink';
 
 interface ProductCardProps {
   product: Product;
@@ -76,11 +77,30 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="font-bold text-neutral-950 group-hover:text-mint-600 transition-colors truncate text-sm">
-              {product.name}
-            </span>
-            {showVerified && product.verified && (
-              <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />
+            {onOpenDetail ? (
+              <ProductNameLink
+                product={product}
+                soundEnabled={soundEnabled}
+                campaign="product_card"
+                onTrackClick={onTrackClick}
+                className="font-bold text-neutral-950 hover:text-blue-600 hover:underline transition-colors truncate text-sm"
+                fallbackClassName="font-bold text-neutral-950 group-hover:text-mint-600 transition-colors truncate text-sm"
+              />
+            ) : (
+              <span className="font-bold text-neutral-950 group-hover:text-mint-600 transition-colors truncate text-sm">
+                {product.name}
+              </span>
+            )}
+            {(product.featured || product.isSponsored) ? (
+              <VerifiedBadge
+                variant="gold"
+                className="h-3.5 w-3.5 shrink-0"
+                title={product.isSponsored ? 'Golden Verified Sponsor' : 'Featured Verified'}
+              />
+            ) : (
+              showVerified && product.verified && (
+                <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />
+              )
             )}
             {(product.autoRelaunch || product.isRelaunched) && !product.isSponsored && (
               <span

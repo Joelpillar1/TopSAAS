@@ -16,6 +16,7 @@ import { formatStars } from '../utils/github';
 import { applyPageSeo } from '../utils/pageSeo';
 import { playSound } from '../utils/sound';
 import { navigateTo } from '../utils/nav';
+import { ProductNameLink } from './ProductNameLink';
 
 interface CategoriesPageProps {
   products?: Product[];
@@ -292,16 +293,24 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                         const slug = getProductSlug(product);
                         const href = `/products/${encodeURIComponent(slug || product.id)}`;
                         return (
-                          <a
+                          <div
                             key={product.id}
-                            href={href}
+                            role="button"
+                            tabIndex={0}
                             onClick={(e) => {
-                              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                              e.preventDefault();
+                              const target = e.target as HTMLElement;
+                              if (target.closest('a')) return;
                               playSound('click', soundEnabled);
                               navigateTo(href);
                             }}
-                            className="group flex items-center justify-between gap-3 py-2.5 hover:bg-neutral-50/80 -mx-2 px-2 rounded-xl transition-colors"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                playSound('click', soundEnabled);
+                                navigateTo(href);
+                              }
+                            }}
+                            className="group flex items-center justify-between gap-3 py-2.5 hover:bg-neutral-100/80 -mx-2 px-2 rounded-xl transition-colors cursor-pointer"
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
                               <ProductLogo
@@ -314,10 +323,22 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1">
-                                  <span className="text-[13px] font-bold text-neutral-900 group-hover:text-blue-600 transition-colors truncate">
-                                    {product.name}
-                                  </span>
-                                  {product.verified && <VerifiedBadge size="xs" />}
+                                  <ProductNameLink
+                                    product={product}
+                                    soundEnabled={soundEnabled}
+                                    campaign="categories_directory"
+                                    className="text-[13px] font-bold text-neutral-900 hover:text-blue-600 hover:underline transition-colors truncate"
+                                    fallbackClassName="text-[13px] font-bold text-neutral-900 group-hover:text-blue-600 transition-colors truncate"
+                                  />
+                                  {(product.featured || product.isSponsored) ? (
+                                    <VerifiedBadge
+                                      variant="gold"
+                                      size="xs"
+                                      title={product.isSponsored ? 'Golden Verified Sponsor' : 'Featured Verified'}
+                                    />
+                                  ) : (
+                                    product.verified && <VerifiedBadge size="xs" />
+                                  )}
                                 </div>
                                 <p className="text-[11.5px] text-neutral-500 truncate leading-snug">
                                   {product.tagline}
@@ -329,7 +350,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                               <Triangle className="h-2.5 w-2.5 text-neutral-400" />
                               {product.upvotes ?? 0}
                             </span>
-                          </a>
+                          </div>
                         );
                       })
                     )}

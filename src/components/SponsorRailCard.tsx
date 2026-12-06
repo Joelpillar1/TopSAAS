@@ -6,6 +6,7 @@ import { openOutboundUrl } from '../utils/referral';
 import { getDeterministicBrandColor, extractDominantLogoColor } from '../utils/brandColor';
 import { getWebsiteFavicon } from '../utils/logo';
 import { CardShimmer } from './CardShimmer';
+import { VerifiedBadge } from './VerifiedBadge';
 
 /**
  * Quadruple forward-pointing chevrons with continuous traveling pulse animation.
@@ -208,10 +209,10 @@ export const SponsorRailCard: React.FC<SponsorRailCardProps> = ({
           handleClick();
         }
       }}
-      className={`group relative flex-1 min-h-0 flex flex-col justify-between rounded-xl xl:rounded-2xl border ${
+      className={`group relative flex-1 min-h-[124px] flex flex-col justify-between rounded-xl xl:rounded-2xl border ${
         isOpenSpot ? 'border-dashed' : 'border-solid'
-      } text-left transition-all duration-200 cursor-pointer overflow-hidden select-none shadow-2xs hover:shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:-translate-y-0.5 ${
-        largeText ? 'p-2 xl:p-2.5' : 'p-2.5 xl:p-3'
+      } text-left transition-all duration-200 cursor-pointer overflow-hidden select-none shadow-2xs hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:-translate-y-0.5 ${
+        largeText ? 'p-2 xl:p-2.5' : 'p-2.5'
       }`}
       style={{
         background: `linear-gradient(to right, ${hexToRgba(brandColor, isHovered ? 0.22 : 0.14)} 0%, ${hexToRgba(brandColor, isHovered ? 0.07 : 0.035)} 55%, #ffffff 100%)`,
@@ -266,20 +267,29 @@ export const SponsorRailCard: React.FC<SponsorRailCardProps> = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h4
-              className={`truncate font-black tracking-tight text-neutral-950 transition-colors group-hover:text-blue-600 ${
-                largeText ? 'text-[15px] xl:text-[16.5px]' : 'text-[13px] xl:text-[14.5px]'
-              }`}
-            >
-              {name}
-            </h4>
+            <div className="flex items-center gap-1 min-w-0">
+              <h4
+                className={`truncate font-black tracking-tight text-neutral-950 transition-colors group-hover:text-blue-600 ${
+                  largeText ? 'text-[15px] xl:text-[16.5px]' : 'text-[13px] xl:text-[14.5px]'
+                }`}
+              >
+                {name}
+              </h4>
+              {!isTopSaasHouse && !isOpenSpot && (
+                <VerifiedBadge
+                  variant="gold"
+                  className={largeText ? 'h-4 w-4 shrink-0' : 'h-3.5 w-3.5 shrink-0'}
+                  title="Golden Verified Sponsor"
+                />
+              )}
+            </div>
           </div>
         </div>
 
         {/* ── Description / Tagline ── */}
         <p
-          className={`text-neutral-500 leading-snug line-clamp-3 font-normal ${
-            largeText ? 'mt-1 text-[12px] xl:text-[13.5px]' : 'mt-1 xl:mt-1.5 text-[11px] xl:text-[12px]'
+          className={`text-neutral-500 leading-snug line-clamp-2 font-normal ${
+            largeText ? 'mt-1 text-[12px] xl:text-[13px]' : 'mt-1 text-[11px] xl:text-[11.5px]'
           }`}
         >
           {description}
@@ -288,8 +298,8 @@ export const SponsorRailCard: React.FC<SponsorRailCardProps> = ({
 
       {/* ── Bottom Call To Action (CTA) Button with Animated Traveling Chevrons ── */}
       <div
-        className={`relative z-10 w-full rounded-lg px-2.5 xl:px-3 flex items-center justify-between text-white shadow-2xs transition-transform duration-200 group-hover:scale-[1.01] ${
-          largeText ? 'mt-1 xl:mt-1.5 py-1' : 'mt-1.5 xl:mt-2 py-1 xl:py-1.5'
+        className={`relative z-10 shrink-0 w-full rounded-lg px-2.5 flex items-center justify-between text-white shadow-2xs transition-transform duration-200 group-hover:scale-[1.01] ${
+          largeText ? 'mt-1.5 py-1' : 'mt-1.5 py-1'
         }`}
         style={{ backgroundColor: brandColor }}
       >

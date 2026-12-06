@@ -6,6 +6,7 @@ import { playSound } from '../utils/sound';
 import { ProductLogo } from './ProductLogo';
 import { RankMedal } from './RankMedal';
 import { CardShimmer } from './CardShimmer';
+import { ProductNameLink } from './ProductNameLink';
 
 interface ProductTileProps {
   product: Product;
@@ -16,6 +17,7 @@ interface ProductTileProps {
   onOpen: (product: Product) => void;
   onUpvote?: (product: Product) => void;
   upvoted?: boolean;
+  onTrackClick?: (productId: string, url: string) => void;
 }
 
 export const ProductTile: React.FC<ProductTileProps> = ({
@@ -27,6 +29,7 @@ export const ProductTile: React.FC<ProductTileProps> = ({
   onOpen,
   onUpvote,
   upvoted = false,
+  onTrackClick,
 }) => {
   const isWinner = rank === 1;
   const isShimmerTarget = (rank >= 1 && rank <= 3) || !!product.featured || !!product.isSponsored;
@@ -84,8 +87,23 @@ export const ProductTile: React.FC<ProductTileProps> = ({
 
       {/* Title */}
       <h3 className="mt-4 flex items-center gap-1.5 text-[15px] font-bold tracking-tight text-neutral-950 group-hover:text-mint-600 transition-colors duration-200">
-        <span className="truncate">{product.name}</span>
-        {verified && <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />}
+        <ProductNameLink
+          product={product}
+          soundEnabled={soundEnabled}
+          campaign="product_tile"
+          onTrackClick={onTrackClick}
+          className="truncate hover:underline hover:text-blue-600 transition-colors"
+          fallbackClassName="truncate"
+        />
+        {(product.featured || product.isSponsored) ? (
+          <VerifiedBadge
+            variant="gold"
+            className="h-3.5 w-3.5 shrink-0"
+            title={product.isSponsored ? 'Golden Verified Sponsor' : 'Featured Verified'}
+          />
+        ) : (
+          verified && <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />
+        )}
         {(product.autoRelaunch || product.isRelaunched) && !product.isSponsored && (
           <span
             className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-neutral-400 select-none"

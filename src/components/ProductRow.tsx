@@ -8,6 +8,7 @@ import { playSound } from '../utils/sound';
 import { ProductLogo } from './ProductLogo';
 import { CardShimmer } from './CardShimmer';
 import { getProductSlug } from '../utils/slug';
+import { ProductNameLink } from './ProductNameLink';
 
 interface ProductRowProps {
   product: Product;
@@ -22,6 +23,8 @@ interface ProductRowProps {
   blueGradient?: boolean;
   /** Gradient color variant for highlighting top ranks ('blue' | 'amber' | 'purple') */
   gradientVariant?: 'none' | 'blue' | 'amber' | 'purple';
+  /** Show 1st/2nd/3rd medal badges for top 3 ranks (default: true) */
+  showRankMedals?: boolean;
   /** Wraps the row with a border beam effect (default: false) */
   borderBeam?: boolean;
   onOpen: (product: Product) => void;
@@ -52,6 +55,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
   featuredFrame = false,
   blueGradient = false,
   gradientVariant = 'none',
+  showRankMedals = true,
   borderBeam = false,
   onOpen,
   onUpvote,
@@ -93,12 +97,16 @@ export const ProductRow: React.FC<ProductRowProps> = ({
       : 'none';
 
   const gradientStyles: Record<'blue' | 'amber' | 'purple', string> = {
-    blue: 'border-blue-200/90 bg-gradient-to-r from-blue-100/70 via-sky-50/50 to-white/95 shadow-[0_2px_12px_rgba(59,130,246,0.06)] hover:border-blue-300 hover:shadow-[0_4px_18px_rgba(59,130,246,0.12)]',
-    amber: 'border-amber-200/90 bg-gradient-to-r from-amber-100/70 via-yellow-50/50 to-white/95 shadow-[0_2px_12px_rgba(245,158,11,0.06)] hover:border-amber-300 hover:shadow-[0_4px_18px_rgba(245,158,11,0.12)]',
-    purple: 'border-purple-200/90 bg-gradient-to-r from-purple-100/70 via-violet-50/50 to-white/95 shadow-[0_2px_12px_rgba(168,85,247,0.06)] hover:border-purple-300 hover:shadow-[0_4px_18px_rgba(168,85,247,0.12)]',
+    blue: 'border-blue-200/90 bg-gradient-to-r from-blue-100/70 via-sky-50/50 to-white/95 shadow-[0_2px_12px_rgba(59,130,246,0.06)] hover:-translate-y-0.5 hover:border-blue-400/80 hover:from-blue-200/65 hover:via-sky-50/90 hover:shadow-[0_10px_28px_rgba(59,130,246,0.16)]',
+    amber: 'border-amber-200/90 bg-gradient-to-r from-amber-100/70 via-yellow-50/50 to-white/95 shadow-[0_2px_12px_rgba(245,158,11,0.06)] hover:-translate-y-0.5 hover:border-amber-400/80 hover:from-amber-200/65 hover:via-amber-50/90 hover:shadow-[0_10px_28px_rgba(245,158,11,0.16)]',
+    purple: 'border-purple-200/90 bg-gradient-to-r from-purple-100/70 via-violet-50/50 to-white/95 shadow-[0_2px_12px_rgba(168,85,247,0.06)] hover:-translate-y-0.5 hover:border-purple-400/80 hover:from-purple-200/65 hover:via-violet-50/90 hover:shadow-[0_10px_28px_rgba(168,85,247,0.16)]',
   };
 
-  const isShimmerTarget = (rank >= 1 && rank <= 3) || featuredFrame || !!product.featured || !!product.isSponsored;
+  const isGoldBadge = Boolean(product.featured || product.isSponsored);
+  const goldBadgeTitle = product.isSponsored ? 'Golden Verified Sponsor' : 'Featured Verified';
+  const isTopThree = rank >= 1 && rank <= 3;
+  const isShimmerTarget = isTopThree || featuredFrame || !!product.featured || !!product.isSponsored;
+  const fallbackHref = `/products/${getProductSlug(product)}`;
 
   const row = (
     <div
@@ -111,12 +119,13 @@ export const ProductRow: React.FC<ProductRowProps> = ({
           handleOpen();
         }
       }}
+      data-winter-top-card={isTopThree ? product.id : undefined}
       className={`group relative flex w-full flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 rounded-2xl border p-3.5 sm:p-4 text-left transition-all duration-200 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 overflow-hidden ${
         effectiveGradient !== 'none'
           ? gradientStyles[effectiveGradient]
           : featuredFrame
-          ? 'border-neutral-300/80 bg-gradient-to-r from-neutral-200/65 via-neutral-100/35 to-white/95 shadow-[0_2px_12px_rgba(0,0,0,0.05)] hover:border-neutral-400 hover:shadow-[0_4px_18px_rgba(0,0,0,0.08)]'
-          : 'border-neutral-200/80 bg-white shadow-2xs hover:border-neutral-300 hover:bg-neutral-50/70'
+          ? 'border-neutral-300/80 bg-gradient-to-r from-neutral-200/65 via-neutral-100/35 to-white/95 shadow-[0_2px_12px_rgba(0,0,0,0.05)] hover:-translate-y-0.5 hover:border-neutral-400 hover:from-neutral-200/90 hover:via-neutral-100/70 hover:shadow-[0_10px_28px_rgba(0,0,0,0.09)]'
+          : 'border-neutral-200/80 bg-white shadow-2xs hover:-translate-y-0.5 hover:border-blue-300/80 hover:bg-neutral-100/80 hover:shadow-[0_10px_28px_-6px_rgba(37,99,235,0.12),0_4px_12px_-2px_rgba(0,0,0,0.05)]'
       }`}
     >
       {/* Top 3, Featured & Sponsored Left-to-Right Interval Shimmer */}
@@ -132,10 +141,10 @@ export const ProductRow: React.FC<ProductRowProps> = ({
             {/* Rank medal / number */}
             {rank !== undefined && rank > 0 && (
               <div className="flex shrink-0 items-center justify-center">
-                {rank === 1 || rank === 2 || rank === 3 ? (
+                {showRankMedals && (rank === 1 || rank === 2 || rank === 3) ? (
                   <RankMedal rank={rank as 1 | 2 | 3} className="h-7 w-7" variant="coin" />
                 ) : (
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/90 font-mono-num text-[11px] font-black text-neutral-500 shadow-2xs">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/90 font-mono-num text-[11px] font-black text-neutral-500 shadow-2xs transition-colors group-hover:border-neutral-300 group-hover:bg-white group-hover:text-neutral-800">
                     {rank}
                   </div>
                 )}
@@ -143,7 +152,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
             )}
 
             {/* Logo */}
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-white shadow-2xs">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-white shadow-2xs transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs">
               <ProductLogo
                 src={product.logoUrl}
                 alt={product.name}
@@ -155,22 +164,23 @@ export const ProductRow: React.FC<ProductRowProps> = ({
             {/* Product Name & Badges */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="truncate text-sm font-bold tracking-tight text-neutral-950">
-                  <a
-                    href={`/products/${getProductSlug(product)}`}
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleOpen();
-                    }}
-                    className="hover:underline"
-                  >
-                    {product.name}
-                  </a>
+                <h3 className="truncate text-sm font-bold tracking-tight text-neutral-950 group-hover:text-blue-600 transition-colors">
+                  <ProductNameLink
+                    product={product}
+                    soundEnabled={soundEnabled}
+                    campaign="product_row"
+                    onTrackClick={onTrackClick}
+                    fallbackHref={fallbackHref}
+                    onFallbackClick={handleOpen}
+                    className="hover:underline hover:text-blue-600 transition-colors"
+                  />
                 </h3>
-                {showVerified && product.verified && (
-                  <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />
+                {isGoldBadge ? (
+                  <VerifiedBadge variant="gold" className="h-3.5 w-3.5 shrink-0" title={goldBadgeTitle} />
+                ) : (
+                  showVerified && product.verified && (
+                    <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />
+                  )
                 )}
 
                 {(product.autoRelaunch || product.isRelaunched) && !product.isSponsored && (
@@ -235,10 +245,10 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         {/* Rank medal / number */}
         {rank !== undefined && rank > 0 && (
           <div className="flex shrink-0 items-center justify-center">
-            {rank === 1 || rank === 2 || rank === 3 ? (
+            {showRankMedals && (rank === 1 || rank === 2 || rank === 3) ? (
               <RankMedal rank={rank as 1 | 2 | 3} className="h-8 w-8 sm:h-9 sm:w-9" variant="coin" />
             ) : (
-              <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/90 font-mono-num text-[11px] sm:text-xs font-black text-neutral-500 shadow-2xs">
+              <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/90 font-mono-num text-[11px] sm:text-xs font-black text-neutral-500 shadow-2xs transition-colors group-hover:border-neutral-300 group-hover:bg-white group-hover:text-neutral-800">
                 {rank}
               </div>
             )}
@@ -246,7 +256,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         )}
 
         {/* Icon tile */}
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-100 bg-white transition-colors group-hover:border-neutral-200 sm:h-14 sm:w-14 shadow-2xs">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-100 bg-white transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs sm:h-14 sm:w-14 shadow-2xs">
           <ProductLogo
             src={product.logoUrl}
             alt={product.name}
@@ -258,30 +268,29 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         {/* Copy — name, byline, tagline */}
         <div className="min-w-0 flex-1 py-0.5">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-[15px] font-bold tracking-tight text-neutral-950 sm:text-base group-hover:text-black transition-colors">
-              {/* Real anchor: crawlers that render JS still see a link to the product page. */}
-              <a
-                href={`/products/${getProductSlug(product)}`}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleOpen();
-                }}
-                className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 rounded-sm"
-              >
-                {product.name}
-              </a>
+            <h3 className="truncate text-[15px] font-bold tracking-tight text-neutral-950 sm:text-base group-hover:text-blue-600 transition-colors">
+              <ProductNameLink
+                product={product}
+                soundEnabled={soundEnabled}
+                campaign="product_row"
+                onTrackClick={onTrackClick}
+                fallbackHref={fallbackHref}
+                onFallbackClick={handleOpen}
+                className="hover:underline hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 rounded-sm transition-colors"
+              />
             </h3>
-            {showVerified && product.verified && (
-              <VerifiedBadge className="h-4 w-4 shrink-0" title="Verified Startup" />
+            {isGoldBadge ? (
+              <VerifiedBadge variant="gold" className="h-4 w-4 shrink-0" title={goldBadgeTitle} />
+            ) : (
+              showVerified && product.verified && (
+                <VerifiedBadge className="h-4 w-4 shrink-0" title="Verified Startup" />
+              )
             )}
             {product.isSponsored && (
               <span
                 className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-neutral-400 select-none"
                 title="Golden Verified Sponsor"
               >
-                <VerifiedBadge variant="gold" className="h-3.5 w-3.5 shrink-0" />
                 <span>Sponsored</span>
               </span>
             )}

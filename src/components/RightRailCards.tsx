@@ -10,6 +10,7 @@ import { playSound } from '../utils/sound';
 import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
 import { BorderBeam } from './BorderBeam';
+import { ProductNameLink } from './ProductNameLink';
 
 export interface LastWeekTopThreeCardProps {
   products: Product[];
@@ -29,9 +30,9 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
   const topThree = products.slice(0, 3);
 
   return (
-    <div className="w-full rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-3 xl:p-3.5 shadow-2xs hover:shadow-xs transition-shadow text-left select-none">
+    <div className="w-full shrink-0 rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-3 2xl:p-3.5 shadow-2xs hover:border-neutral-300 hover:shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition-all duration-200 text-left select-none">
       {/* ── Top Header Bar ── */}
-      <div className="flex items-center justify-between pb-2.5 border-b border-neutral-100">
+      <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
         <div className="flex items-center gap-1.5 min-w-0">
           <div className="flex h-5 w-5 xl:h-5.5 xl:w-5.5 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 shrink-0">
             <Trophy className="h-3 w-3 xl:h-3.5 xl:w-3.5 stroke-[2.4]" />
@@ -48,7 +49,7 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
       </div>
 
       {/* ── Products List ── */}
-      <div className="mt-2 space-y-1">
+      <div className="mt-2 space-y-1.5">
         {isLoading ? (
           // Skeleton loading state
           Array.from({ length: 3 }).map((_, i) => (
@@ -85,7 +86,7 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
                     onOpenProduct?.(product);
                   }
                 }}
-                className="group flex items-center gap-2 p-1.5 xl:p-2 rounded-xl hover:bg-neutral-50 border border-transparent hover:border-neutral-200/70 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="group flex items-center gap-2 p-1.5 xl:p-2 rounded-xl border border-amber-200/90 bg-gradient-to-r from-amber-100/70 via-yellow-50/50 to-white/95 shadow-[0_2px_12px_rgba(245,158,11,0.06)] hover:-translate-y-0.5 hover:border-amber-400/80 hover:from-amber-200/65 hover:via-amber-50/90 hover:shadow-[0_6px_18px_rgba(245,158,11,0.16)] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 {/* Standard Ranking Coin Medal */}
                 <RankMedal
@@ -117,14 +118,18 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
                 {/* Details */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">
-                    <p className="truncate text-xs font-bold text-neutral-900 group-hover:text-blue-600 transition-colors">
-                      {product.name}
-                    </p>
+                    <ProductNameLink
+                      product={product}
+                      soundEnabled={soundEnabled}
+                      campaign="last_week_top3"
+                      className="truncate text-xs font-bold text-neutral-900 hover:text-blue-600 hover:underline transition-colors"
+                      fallbackClassName="truncate text-xs font-bold text-neutral-900 group-hover:text-blue-600 transition-colors"
+                    />
                     <span className="text-[10px] font-bold text-neutral-500 shrink-0">
                       ▲ {product.upvotes || 0}
                     </span>
                   </div>
-                  <p className="truncate text-[10px] xl:text-[10.5px] text-neutral-400 font-medium leading-tight mt-0.5">
+                  <p className="truncate text-[10px] xl:text-[10.5px] text-neutral-500 font-medium leading-tight mt-0.5">
                     {product.tagline || product.category || 'Trending SaaS'}
                   </p>
                 </div>
@@ -174,7 +179,7 @@ export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
           handleClick();
         }
       }}
-      className="group relative flex flex-col justify-between rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-3.5 xl:p-4 text-left shadow-2xs hover:shadow-xs hover:border-neutral-300 transition-all cursor-pointer select-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="group relative shrink-0 flex flex-col justify-between rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-3 2xl:p-4 text-left shadow-2xs hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.07)] hover:border-neutral-300 transition-all duration-200 cursor-pointer select-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <div>
         {/* ── Top Row: Trending / Backlink Badge ── */}
@@ -189,17 +194,17 @@ export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
         </div>
 
         {/* ── Main Heading ── */}
-        <h4 className="mt-2 text-[13px] xl:text-[14.5px] font-black tracking-tight text-neutral-950 leading-snug group-hover:text-blue-600 transition-colors">
+        <h4 className="mt-1.5 text-[13px] 2xl:text-[14.5px] font-black tracking-tight text-neutral-950 leading-snug group-hover:text-blue-600 transition-colors">
           Steal 100+ High-DR Backlinks
         </h4>
 
         {/* ── Description highlighting backlinks & high DR ── */}
-        <p className="mt-1.5 text-[11px] xl:text-[11.5px] text-neutral-500 leading-relaxed font-normal">
+        <p className="mt-1 text-[11px] 2xl:text-[11.5px] text-neutral-500 leading-relaxed font-normal">
           Hand-verified startup platforms and launch boards sorted by Domain Rating. Fast-track your search rankings with 50+ free do-follow profiles.
         </p>
 
         {/* ── Overlapping Directory Favicons ── */}
-        <div className="mt-3 flex items-center gap-2">
+        <div className="mt-2.5 flex items-center gap-2">
           <div className="flex -space-x-1.5 overflow-hidden py-0.5">
             {directoryLogos.map((d) => (
               <img
@@ -222,7 +227,7 @@ export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
       </div>
 
       {/* ── Bottom Action Button ── */}
-      <div className="mt-3.5 w-full flex items-center justify-center gap-1.5 rounded-xl bg-neutral-950 group-hover:bg-neutral-800 text-white py-2 xl:py-2.5 px-3 text-xs font-bold shadow-2xs transition-all group-hover:scale-[1.01]">
+      <div className="mt-3 w-full flex items-center justify-center gap-1.5 rounded-xl bg-neutral-950 group-hover:bg-neutral-800 text-white py-2 2xl:py-2.5 px-3 text-xs font-bold shadow-2xs transition-all group-hover:scale-[1.01]">
         <span>Explore Backlink Directory</span>
         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
       </div>
@@ -253,9 +258,9 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
       colorVariant="colorful"
       strength={0.9}
       borderRadius={12}
-      className="w-full rounded-2xl xl:rounded-3xl"
+      className="w-full shrink-0 rounded-2xl xl:rounded-3xl"
     >
-      <div className="w-full rounded-2xl xl:rounded-3xl border border-blue-200/80 bg-gradient-to-b from-blue-50/75 via-white to-white p-3.5 xl:p-4 text-left shadow-md shadow-blue-500/10 select-none">
+      <div className="w-full rounded-2xl xl:rounded-3xl border border-blue-200/80 bg-gradient-to-b from-blue-50/75 via-white to-white p-3 2xl:p-4 text-left shadow-md shadow-blue-500/10 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_10px_28px_rgba(59,130,246,0.16)] transition-all duration-200 select-none">
         {/* ── Eyebrow + Title ── */}
         <div className="flex items-center justify-between gap-1.5">
           <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-600">
@@ -267,26 +272,26 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
           </span>
         </div>
 
-        <div className="mt-1.5 flex items-center gap-1.5">
-          <h3 className="text-sm xl:text-[15px] font-black tracking-tight text-neutral-950 truncate">
+        <div className="mt-1 flex items-center gap-1.5">
+          <h3 className="text-sm 2xl:text-[15px] font-black tracking-tight text-neutral-950 truncate">
             Verified Launch
           </h3>
           <VerifiedBadge className="h-4 w-4 shrink-0" />
         </div>
 
         {/* ── Bold Price Box ── */}
-        <div className="mt-2.5 rounded-2xl border border-neutral-200/90 bg-white p-2.5 shadow-2xs">
+        <div className="mt-2 rounded-2xl border border-neutral-200/90 bg-white p-2 2xl:p-2.5 shadow-2xs">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight font-sans">$9</span>
-              <span className="text-sm font-bold text-neutral-400 line-through font-sans">$15</span>
+              <span className="text-xl 2xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight font-sans">$9</span>
+              <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through font-sans">$15</span>
             </div>
             <span className="text-[10.5px] font-bold text-neutral-500 font-sans">One-time · Lifetime</span>
           </div>
         </div>
 
         {/* ── Top 4 Concise Features ── */}
-        <ul className="mt-3 space-y-2 text-[11.5px] text-neutral-800 font-medium">
+        <ul className="mt-2.5 space-y-1.5 text-[11px] 2xl:text-[11.5px] text-neutral-800 font-medium">
           <li className="flex items-center gap-2">
             <div className="h-4 w-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
               <Check className="h-2.5 w-2.5 stroke-[3]" />
@@ -329,7 +334,7 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
             } catch { }
             onOpenSubmit?.();
           }}
-          className="btn-primary w-full mt-3.5 py-2.5 px-4 text-xs font-black rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
+          className="btn-primary w-full mt-3 py-2 2xl:py-2.5 px-4 text-xs font-black rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
         >
           <span>Launch Verified — $9</span>
           <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />

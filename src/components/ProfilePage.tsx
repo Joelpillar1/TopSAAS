@@ -890,13 +890,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       p.socials?.find((s) => s.platform === platform)?.url || '';
 
     const rawCats = p.category ? p.category.split(',').map((s) => s.trim()).filter(Boolean) as Category[] : ['AI Tools'];
+    const singleCat: Category = rawCats[0] || 'AI Tools';
 
     setEditForm({
       name: p.name || '',
       tagline: p.tagline || '',
       url: p.url || '',
-      category: p.category || 'AI Tools',
-      categories: rawCats.length > 0 ? rawCats : ['AI Tools'],
+      category: singleCat,
+      categories: [singleCat],
       description: p.description || '',
       pricingModel: (p.pricingModel as PricingModel) || '',
       targetAudience: p.targetAudience || '',
@@ -997,7 +998,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     if (editForm.playStore.trim()) socials.push({ platform: 'play_store', url: cleanUrl(editForm.playStore) });
     if (editForm.chromeWebStore.trim()) socials.push({ platform: 'chrome_web_store', url: cleanUrl(editForm.chromeWebStore) });
 
-    const finalCategory = editForm.categories.length > 0 ? (editForm.categories.join(', ') as Category) : editForm.category;
+    const finalCategory = (editForm.categories[0] || editForm.category) as Category;
 
     const updated: Product = {
       ...editingProduct,
@@ -2990,36 +2991,23 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     />
                   </div>
 
-                  {/* Multi-Category Selector */}
+                  {/* Single Category Selector */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className={labelClass}>Categories</label>
-                      <span className="font-mono-num text-[11px] font-bold text-neutral-400 bg-white px-2 py-0.5 rounded-md border border-neutral-200">
-                        {editForm.categories.length}/3 selected
+                      <label className={labelClass}>Category</label>
+                      <span className="font-mono-num text-[11px] font-bold text-neutral-500 bg-white px-2 py-0.5 rounded-md border border-neutral-200">
+                        1 selected
                       </span>
                     </div>
 
-                    {/* Selected Categories */}
+                    {/* Selected Category */}
                     <div className="flex flex-wrap gap-1.5 mb-2 p-2.5 rounded-xl border border-neutral-200 bg-white">
-                      {editForm.categories.map((cat) => (
+                      {editForm.categories.slice(0, 1).map((cat) => (
                         <span
                           key={cat}
                           className="inline-flex items-center gap-1.5 rounded-lg bg-mint-500/15 border border-mint-500/40 px-2.5 py-1 text-xs font-bold text-mint-700"
                         >
                           <span>{cat}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playSound('click', soundEnabled);
-                              const next = editForm.categories.filter((c) => c !== cat);
-                              if (next.length > 0) {
-                                setEditForm((p) => ({ ...p, categories: next, category: next.join(', ') }));
-                              }
-                            }}
-                            className="flex h-3.5 w-3.5 items-center justify-center rounded-full hover:bg-mint-500/30 text-mint-600 hover:text-white transition-colors cursor-pointer"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
                         </span>
                       ))}
                     </div>
@@ -3027,32 +3015,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     {/* Quick Category Buttons */}
                     <div className="max-h-36 overflow-y-auto p-1.5 rounded-xl border border-neutral-200 bg-neutral-100 flex flex-wrap gap-1.5">
                       {SUBMISSION_CATEGORIES.map((cat) => {
-                        const active = editForm.categories.includes(cat);
+                        const active = editForm.categories[0] === cat;
                         return (
                           <button
                             key={cat}
                             type="button"
                             onClick={() => {
                               playSound('click', soundEnabled);
-                              setEditForm((p) => {
-                                const exists = p.categories.includes(cat);
-                                let next: Category[];
-                                if (exists) {
-                                  if (p.categories.length === 1) return p; // keep at least 1
-                                  next = p.categories.filter((c) => c !== cat);
-                                } else {
-                                  if (p.categories.length >= 3) return p;
-                                  next = [...p.categories, cat];
-                                }
-                                return { ...p, categories: next, category: next.join(', ') };
-                              });
+                              setEditForm((p) => ({ ...p, categories: [cat], category: cat }));
                             }}
                             className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${active
                               ? 'bg-mint-500/20 text-mint-700 border border-mint-500/50'
                               : 'bg-white text-neutral-600 border border-neutral-200 hover:text-neutral-950 hover:border-neutral-300'
                               }`}
                           >
-                            {active ? `✓ ${cat}` : `+ ${cat}`}
+                            {active ? `✓ ${cat}` : cat}
                           </button>
                         );
                       })}

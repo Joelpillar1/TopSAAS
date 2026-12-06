@@ -6,6 +6,7 @@ import { getWebsiteFavicon } from '../utils/logo';
 import { openOutboundUrl } from '../utils/referral';
 import { playSound } from '../utils/sound';
 import { getDeterministicBrandColor, extractDominantLogoColor } from '../utils/brandColor';
+import { VerifiedBadge } from './VerifiedBadge';
 
 function hexToRgba(hex: string, alpha: number): string {
   if (!hex) return `rgba(37, 99, 235, ${alpha})`;
@@ -227,6 +228,13 @@ export const SaaSIdeasMobileSponsor: React.FC<SaaSIdeasMobileSponsorProps> = ({
             )}
           </span>
           <span className="font-bold text-neutral-900">{displayName}</span>
+          {currentProduct && (
+            <VerifiedBadge
+              variant="gold"
+              className="h-3.5 w-3.5 shrink-0 ml-1 -mt-0.5"
+              title="Golden Verified Sponsor"
+            />
+          )}
           <span className="text-neutral-400"> &ndash; </span>
           <span>{displayTagline}</span>
         </p>

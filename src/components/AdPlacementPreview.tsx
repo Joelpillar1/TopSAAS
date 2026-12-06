@@ -1,5 +1,6 @@
 import React from 'react';
 import { Monitor, Smartphone, MapPin } from 'lucide-react';
+import { VerifiedBadge } from './VerifiedBadge';
 
 interface AdPlacementPreviewProps {
   variant: 'featured' | 'sponsored';
@@ -72,10 +73,11 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({ variant 
                       <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 text-[9px] font-bold text-neutral-500">
                         Ad
                       </span>
-                      <p className="truncate text-[11.5px] text-neutral-500">
+                      <p className="truncate text-[11.5px] text-neutral-500 flex items-center gap-1 min-w-0">
                         <strong className="font-bold text-neutral-900">Your brand</strong>
-                        <span className="mx-1 text-neutral-300">&middot;</span>
-                        <span>Your one-line pitch</span>
+                        <VerifiedBadge variant="gold" className="h-3 w-3 shrink-0" title="Featured Verified" />
+                        <span className="mx-0.5 text-neutral-300">&middot;</span>
+                        <span className="truncate">Your one-line pitch</span>
                       </p>
                     </div>
                   </div>
@@ -120,6 +122,7 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({ variant 
                       <span className="truncate text-[10.5px] font-bold text-neutral-900">
                         Your brand
                       </span>
+                      <VerifiedBadge variant="gold" className="h-3 w-3 shrink-0" title="Golden Verified Sponsor" />
                     </div>
                     <p className="mt-1 truncate text-[9.5px] text-neutral-500">
                       Your one-line pitch
@@ -217,10 +220,11 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({ variant 
                       <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-neutral-200 bg-neutral-50 text-[8px] font-bold text-neutral-500">
                         Ad
                       </span>
-                      <p className="truncate text-[10.5px] text-neutral-500">
+                      <p className="truncate text-[10.5px] text-neutral-500 flex items-center gap-1 min-w-0">
                         <strong className="font-bold text-neutral-900">Your brand</strong>
-                        <span className="mx-1 text-neutral-300">&middot;</span>
-                        <span>One-line pitch</span>
+                        <VerifiedBadge variant="gold" className="h-2.5 w-2.5 shrink-0" title="Featured Verified" />
+                        <span className="mx-0.5 text-neutral-300">&middot;</span>
+                        <span className="truncate">One-line pitch</span>
                       </p>
                     </div>
                   </div>
@@ -246,10 +250,11 @@ export const AdPlacementPreview: React.FC<AdPlacementPreviewProps> = ({ variant 
                       <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-neutral-200 bg-blue-50 text-[8px] font-bold text-blue-700">
                         Logo
                       </span>
-                      <p className="truncate text-[10px] text-neutral-500">
+                      <p className="truncate text-[10px] text-neutral-500 flex items-center gap-1 min-w-0">
                         <strong className="font-bold text-neutral-900">Your brand</strong>
-                        <span className="mx-1 text-neutral-300">&ndash;</span>
-                        <span>One-line pitch</span>
+                        <VerifiedBadge variant="gold" className="h-2.5 w-2.5 shrink-0" title="Golden Verified Sponsor" />
+                        <span className="mx-0.5 text-neutral-300">&ndash;</span>
+                        <span className="truncate">One-line pitch</span>
                       </p>
                     </div>
                     <span className="shrink-0 rounded border border-neutral-200 bg-neutral-50 px-1 py-0.5 text-[8px] font-semibold text-neutral-400 leading-none">

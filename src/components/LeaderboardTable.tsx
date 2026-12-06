@@ -9,6 +9,7 @@ import { RankMedal } from './RankMedal';
 import { HeroClaimBanner } from './HeroClaimBanner';
 import { BorderBeam } from './BorderBeam';
 import { openOutboundUrl } from '../utils/referral';
+import { ProductNameLink } from './ProductNameLink';
 
 interface LeaderboardTableProps {
   products: Product[];
@@ -146,7 +147,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   id={`product-row-${product.id}`}
                   onClick={(e) => {
                     const target = e.target as HTMLElement;
-                    if (target.closest('button')) return;
+                    if (target.closest('button') || target.closest('a')) return;
                     handleRowClick();
                   }}
                   className={`group transition-all duration-200 cursor-pointer relative ${rowHighlightClass}`}
@@ -175,11 +176,24 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-neutral-950 group-hover:text-mint-600 transition-colors text-sm truncate">
-                            {product.name}
-                          </span>
-                          {product.verified && (
-                            <VerifiedBadge className="h-3.5 w-3.5" title="Verified Startup" />
+                          <ProductNameLink
+                            product={product}
+                            soundEnabled={soundEnabled}
+                            campaign="leaderboard_table"
+                            onTrackClick={onTrackClick}
+                            className="font-bold text-neutral-950 hover:text-blue-600 hover:underline transition-colors text-sm truncate"
+                            fallbackClassName="font-bold text-neutral-950 group-hover:text-mint-600 transition-colors text-sm truncate"
+                          />
+                          {(product.featured || product.isSponsored) ? (
+                            <VerifiedBadge
+                              variant="gold"
+                              className="h-3.5 w-3.5"
+                              title={product.isSponsored ? 'Golden Verified Sponsor' : 'Featured Verified'}
+                            />
+                          ) : (
+                            product.verified && (
+                              <VerifiedBadge className="h-3.5 w-3.5" title="Verified Startup" />
+                            )
                           )}
                           {product.offerDiscount && (
                             <span className="rounded bg-mint-50 border border-mint-200 px-1.5 py-px text-[9px] font-black text-mint-700 shrink-0">

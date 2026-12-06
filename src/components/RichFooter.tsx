@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ShieldCheck,
   Trophy,
@@ -10,6 +10,7 @@ import { Category } from '../types';
 import { playSound } from '../utils/sound';
 import { navigateTo } from '../utils/nav';
 import { AiAgentsSection } from './AiAgentsSection';
+import { TopSAASLogo } from './TopSAASLogo';
 
 /** Machine-readable endpoints shown as their own footer column. */
 const MACHINE_FILES = [
@@ -47,6 +48,17 @@ export const RichFooter: React.FC<RichFooterProps> = ({
   className,
 }) => {
   const currentYear = new Date().getFullYear();
+  const [avatarError, setAvatarError] = useState(false);
+  const wordmarkRef = useRef<HTMLDivElement | null>(null);
+  const [isWordmarkHovered, setIsWordmarkHovered] = useState(false);
+
+  const handleWordmarkMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = wordmarkRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
 
   // The footer is always white site-wide. Drop any background utility passed in
   // by a page so it can never paint a different footer color.
@@ -55,7 +67,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
     .filter((token) => token && !/(^|:)bg-/.test(token))
     .join(' ');
 
-  const footerClassName = ['mt-10 border-t border-neutral-200 bg-white', extraClasses]
+  const footerClassName = ['mt-10 border-t border-neutral-200 bg-white overflow-hidden', extraClasses]
     .filter(Boolean)
     .join(' ');
 
@@ -66,13 +78,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
           {/* Brand Column */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
-              <img
-                src="/logo/TopSAAS%20-%20blue.png"
-                alt="TopSAAS"
-                width={36}
-                height={36}
-                className="h-9 w-9 shrink-0 rounded-xl object-contain"
-              />
+              <TopSAASLogo size={36} imgClassName="rounded-xl" />
               <span className="font-black text-xl text-neutral-950 tracking-tight">TopSAAS</span>
             </div>
             <p className="text-xs text-neutral-600 leading-relaxed max-w-xs">
@@ -80,19 +86,32 @@ export const RichFooter: React.FC<RichFooterProps> = ({
               software, real people discover it, and the best rise to the top.
             </p>
 
-            <div>
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="text-neutral-500 font-medium">Built by</span>
               <a
                 href="https://x.com/joelpillar1"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => playSound('click', soundEnabled)}
-                aria-label="Follow @joelpillar1 on X"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-semibold text-neutral-700 hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-950 transition-colors"
+                aria-label="Built by Joel Pillar (@joelpillar1 on X)"
+                className="group inline-flex items-center gap-1.5 font-bold text-neutral-950 hover:text-neutral-700 transition-colors"
               >
-                <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-                <span>@joelpillar1</span>
+                {!avatarError ? (
+                  <img
+                    src="https://unavatar.io/x/joelpillar1"
+                    alt="Joel Pillar"
+                    width={20}
+                    height={20}
+                    onError={() => setAvatarError(true)}
+                    className="h-5 w-5 rounded-full object-cover border border-neutral-200 shrink-0"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-neutral-900 text-[9px] font-bold text-white shrink-0">
+                    JP
+                  </span>
+                )}
+                <span className="group-hover:underline">Joel Pillar</span>
               </a>
             </div>
 
@@ -1042,6 +1061,56 @@ export const RichFooter: React.FC<RichFooterProps> = ({
             </button>
           </div>
 
+        </div>
+      </div>
+
+      {/* Giant Bottom TopSAAS Wordmark with Smooth Hover Gradient Reaction */}
+      <div
+        onMouseEnter={(e) => {
+          handleWordmarkMouseMove(e);
+          setIsWordmarkHovered(true);
+        }}
+        onMouseMove={handleWordmarkMouseMove}
+        onMouseLeave={() => setIsWordmarkHovered(false)}
+        style={{ containerType: 'inline-size' }}
+        className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-3 sm:pt-5 pb-0 select-none overflow-hidden"
+      >
+        <div
+          ref={wordmarkRef}
+          className="relative w-fit mx-auto leading-[0.8] translate-y-[8%]"
+        >
+          <span
+            style={{ fontSize: 'clamp(3.25rem, 19.5cqw, 12.25rem)' }}
+            className="block font-black tracking-[-0.04em] bg-gradient-to-b from-slate-300/75 via-slate-200/55 to-slate-100/20 bg-clip-text text-transparent"
+          >
+            TopSAAS
+          </span>
+
+          <span
+            aria-hidden="true"
+            style={{ fontSize: 'clamp(3.25rem, 19.5cqw, 12.25rem)' }}
+            className={`pointer-events-none absolute inset-0 block font-black tracking-[-0.04em] bg-gradient-to-r from-blue-600/35 via-sky-500/45 to-indigo-600/35 bg-clip-text text-transparent transition-opacity duration-500 ease-out ${
+              isWordmarkHovered ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            TopSAAS
+          </span>
+
+          <span
+            aria-hidden="true"
+            style={{
+              fontSize: 'clamp(3.25rem, 19.5cqw, 12.25rem)',
+              backgroundImage:
+                'radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), #1d4ed8 0%, #2563eb 25%, #0ea5e9 52%, rgba(96, 165, 250, 0.35) 78%, transparent 100%)',
+              WebkitBackgroundClip: 'text',
+              backgroundClip: 'text',
+            }}
+            className={`pointer-events-none absolute inset-0 block font-black tracking-[-0.04em] text-transparent transition-opacity duration-500 ease-out ${
+              isWordmarkHovered ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            TopSAAS
+          </span>
         </div>
       </div>
     </footer>

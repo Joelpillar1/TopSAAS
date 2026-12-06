@@ -16,6 +16,7 @@ interface BestOfSectionProps {
   onOpenProduct: (product: Product) => void;
   onUpvote: (product: Product) => void;
   isUpvoted: (productId: string) => boolean;
+  onTrackClick?: (productId: string, url: string) => void;
 }
 
 /**
@@ -34,6 +35,7 @@ export const BestOfSection: React.FC<BestOfSectionProps> = ({
   onOpenProduct,
   onUpvote,
   isUpvoted,
+  onTrackClick,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
@@ -143,6 +145,7 @@ export const BestOfSection: React.FC<BestOfSectionProps> = ({
               onOpen={onOpenProduct}
               onUpvote={onUpvote}
               upvoted={isUpvoted(product.id)}
+              onTrackClick={onTrackClick}
             />
           ))}
         </div>

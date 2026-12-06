@@ -122,6 +122,47 @@
   scrollbar-width: none !important;
 }
 
+/* Sleek visible scroller for the main scrollable feed column */
+.site-scroller {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(107, 114, 128, 0.35) transparent;
+  scrollbar-gutter: stable;
+}
+.site-scroller::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.site-scroller::-webkit-scrollbar-track {
+  background: transparent;
+}
+.site-scroller::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.32);
+  border-radius: 9999px;
+}
+.site-scroller::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.55);
+}
+
+/* Subtle scroller for side rails so overflow on short laptops never cuts off cards or CTAs */
+.rail-scroller {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(107, 114, 128, 0.28) transparent;
+}
+.rail-scroller::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.rail-scroller::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rail-scroller::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.25);
+  border-radius: 9999px;
+}
+.rail-scroller::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.45);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

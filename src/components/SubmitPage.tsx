@@ -331,10 +331,16 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
     if (!initial.id) {
       initial.id = userId ? `draft_${userId}_launch` : 'draft_active';
     }
-    if (draft?.categories && draft.categories.length > 0 && !draft.category) {
-      initial.category = draft.categories.join(', ');
-    } else if (draft?.category && (!draft.categories || draft.categories.length === 0)) {
-      initial.categories = draft.category.split(',').map((c) => c.trim() as Category).filter(Boolean);
+    if (draft?.categories && draft.categories.length > 0) {
+      const single = draft.categories[0];
+      initial.categories = [single];
+      initial.category = single;
+    } else if (draft?.category) {
+      const first = draft.category.split(',')[0]?.trim() as Category;
+      if (first) {
+        initial.categories = [first];
+        initial.category = first;
+      }
     }
 
     try {
@@ -604,9 +610,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
       const d = res.data;
       setForm((prev) => {
-        const nextCats = (d.categories && d.categories.length > 0)
-          ? d.categories
-          : (d.category ? [d.category] : prev.categories);
+        const primaryCat = (d.category || (d.categories && d.categories[0]) || prev.categories[0]) as Category | undefined;
+        const nextCats = primaryCat ? [primaryCat] : [];
 
         return {
           ...prev,
@@ -614,7 +619,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
           name: d.name || prev.name,
           tagline: d.tagline || prev.tagline,
           description: d.description || prev.description,
-          category: nextCats.length > 0 ? nextCats.join(', ') : (d.category || prev.category),
+          category: primaryCat || prev.category,
           categories: nextCats,
           pricingModel: d.pricingModel || prev.pricingModel,
           targetAudience: d.targetAudience || prev.targetAudience,
@@ -659,23 +664,15 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
     playSound('click', soundEnabled);
     setForm((prev) => {
       const exists = prev.categories.includes(cat);
-      let nextCats: Category[];
-      if (exists) {
-        nextCats = prev.categories.filter((c) => c !== cat);
-      } else {
-        if (prev.categories.length >= 3) {
-          setBanner('You can select up to 3 categories.');
-          return prev;
-        }
-        nextCats = [...prev.categories, cat];
-      }
+      const nextCats: Category[] = exists ? [] : [cat];
       setErrors((errs) => ({ ...errs, category: undefined }));
       return {
         ...prev,
         categories: nextCats,
-        category: nextCats.join(', '),
+        category: nextCats[0] || '',
       };
     });
+    setIsCategoryOpen(false);
   };
 
   // ── Per-step validation ──
@@ -710,7 +707,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
       }
 
       if (form.categories.length === 0 && !form.category.trim()) {
-        out.category = 'Choose at least one category for your listing.';
+        out.category = 'Choose a category for your listing.';
       }
     } else if (i === 1) {
       if (form.demoVideoUrl.trim()) {
@@ -1007,7 +1004,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
       if (form.appStore.trim()) socials.push({ platform: 'app_store', url: cleanUrl(form.appStore) });
       if (form.playStore.trim()) socials.push({ platform: 'play_store', url: cleanUrl(form.playStore) });
       if (form.chromeWebStore.trim()) socials.push({ platform: 'chrome_web_store', url: cleanUrl(form.chromeWebStore) });
-      const finalCategory = form.categories.length > 0 ? (form.categories.join(', ') as Category) : form.category;
+      const finalCategory = (form.categories[0] || form.category.split(',')[0]?.trim() || '') as Category;
 
       const isRelaunch = overrideAutoRelaunch !== undefined ? overrideAutoRelaunch : (submissionPlan === 'paid_19' ? true : autoRelaunch);
       const isPaid = overridePaid !== undefined ? overridePaid : (submissionPlan === 'paid_19' ? true : autoRelaunchPaid);
@@ -1545,17 +1542,17 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               <div className="border-t border-neutral-200 pt-4">
                 <div className="flex items-center justify-between mb-1.5">
                   <label className={labelClass}>
-                    Categories <span className="text-red-400">*</span>
+                    Category <span className="text-red-400">*</span>
                   </label>
                   <span className="font-mono-num text-[11px] font-bold text-neutral-700 bg-neutral-50 px-2 py-0.5 rounded-md border border-neutral-200">
-                    {form.categories.length}/3 selected
+                    {form.categories.length > 0 ? '1 selected' : 'Pick 1'}
                   </span>
                 </div>
 
-                {/* Selected categories pill tags */}
+                {/* Selected category pill tag */}
                 {form.categories.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-3 p-2.5 rounded-xl border border-neutral-200 bg-white">
-                    {form.categories.map((cat) => (
+                    {form.categories.slice(0, 1).map((cat) => (
                       <span
                         key={cat}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-mint-500/15 border border-mint-500/40 px-2.5 py-1 text-xs font-bold text-mint-700 shadow-2xs"
@@ -1590,8 +1587,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   >
                     <span className="text-neutral-700 font-medium">
                       {form.categories.length > 0
-                        ? `${form.categories.length} category${form.categories.length > 1 ? 'ies' : ''} selected — click to manage`
-                        : 'Choose up to 3 categories...'}
+                        ? `${form.categories[0]} — click to change`
+                        : 'Choose 1 category...'}
                     </span>
                     <ChevronDown
                       className={`h-4 w-4 shrink-0 text-neutral-500 transition-transform duration-200 ${isCategoryOpen ? 'rotate-180' : ''

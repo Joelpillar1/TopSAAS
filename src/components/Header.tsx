@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Trophy, Menu, X, User as UserIcon, Zap, TrendingUp, BookOpen, Plus, Newspaper } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 import { navigateTo } from '../utils/nav';
+import { TopSAASLogo } from './TopSAASLogo';
 
 export type DirectoryTab = 'directory' | 'categories' | 'product-directory' | 'saas-ideas' | 'mrr-calculator' | 'pricing' | 'blog';
 
@@ -107,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header id="main-header" className="w-full border-b border-neutral-200 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto max-w-7xl 2xl:max-w-[1600px] px-4 py-2.5 sm:px-6">
+      <div className="mx-auto max-w-[1440px] 2xl:max-w-[1600px] px-4 py-2.5 sm:px-6">
         <div className="flex items-center justify-between gap-3">
           {/* Left: Logo */}
           <a
@@ -119,12 +120,10 @@ export const Header: React.FC<HeaderProps> = ({
             }}
             className="flex items-center gap-2.5 cursor-pointer group shrink-0"
           >
-            <img
-              src="/logo/TopSAAS%20-%20blue.png"
-              alt="TopSAAS"
-              width={32}
-              height={32}
-              className="h-8 w-8 shrink-0 rounded-lg object-contain transition-transform group-hover:scale-105"
+            <TopSAASLogo
+              size={32}
+              className="transition-transform group-hover:scale-105"
+              imgClassName="rounded-lg"
             />
             <span className="font-black text-lg sm:text-xl tracking-tight text-neutral-950 whitespace-nowrap inline-block shrink-0">
               TopSAAS

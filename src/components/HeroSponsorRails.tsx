@@ -58,7 +58,7 @@ const LEFT_SLOTS = [
 
 /** Skeleton loader for ad cards matching the exact dimensions and spacing */
 export const SkeletonAdCard: React.FC = () => (
-  <div className="flex-1 min-h-0 flex w-full flex-col justify-between rounded-xl xl:rounded-2xl border border-neutral-200/80 bg-white p-2.5 xl:p-3 text-left shadow-2xs overflow-hidden">
+  <div className="flex-1 min-h-[112px] flex w-full flex-col justify-between rounded-xl xl:rounded-2xl border border-neutral-200/80 bg-white p-2.5 xl:p-3 text-left shadow-2xs overflow-hidden">
     <div className="flex items-center gap-2">
       <div
         className="h-6 w-6 xl:h-7 xl:w-7 shrink-0 rounded-lg animate-pulse bg-gradient-to-r from-neutral-200 via-neutral-100 to-neutral-200 bg-[length:200%_100%]"
@@ -130,7 +130,7 @@ const OpenAdCard: React.FC<OpenAdCardProps> = ({
           handleClick();
         }
       }}
-      className="group relative flex-1 min-h-0 flex w-full flex-col items-center justify-center rounded-xl xl:rounded-2xl border-2 border-dashed border-neutral-300 hover:border-blue-400 bg-white/70 p-2 xl:p-2.5 text-center transition-all duration-200 hover:bg-blue-50/30 cursor-pointer overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 select-none shadow-2xs"
+      className="group relative flex-1 min-h-[104px] flex w-full flex-col items-center justify-center rounded-xl xl:rounded-2xl border-2 border-dashed border-neutral-300 hover:border-blue-400 bg-white/70 p-2 xl:p-2.5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-50/30 hover:shadow-md cursor-pointer overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 select-none shadow-2xs"
     >
       <span className="absolute top-1.5 left-1.5 rounded-full bg-orange-50 border border-orange-200 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-orange-600 leading-tight shadow-xs">
         40% OFF
@@ -203,6 +203,7 @@ const TickerItemPill: React.FC<{
         <span className="font-bold text-neutral-900 group-hover:underline">
           {p.name}
         </span>
+        <VerifiedBadge variant="gold" className="h-3.5 w-3.5 shrink-0" title="Golden Verified Sponsor" />
         {p.tagline && (
           <span className="text-[11px] sm:text-xs text-neutral-500 font-normal max-w-[150px] truncate hidden xs:inline">
             — {p.tagline}
@@ -402,7 +403,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
     <div className={`relative w-full ${fixedRails ? 'xl:h-full xl:min-h-0' : ''}`}>
       {/* Mobile Floating Sticky Sponsor under Top Nav when scrolled down */}
       {!hideMobileSponsor && isStickySponsorVisible && (
-        <div className="fixed top-[62px] left-3.5 right-3.5 sm:left-6 sm:right-6 z-30 lg:hidden pointer-events-none flex justify-center animate-fadeIn">
+        <div className="fixed top-[62px] left-3.5 right-3.5 sm:left-6 sm:right-6 z-30 xl:hidden pointer-events-none flex justify-center animate-fadeIn">
           <div className="pointer-events-auto w-full max-w-xl">
             <SaaSIdeasMobileSponsor
               slots={DIRECTORY_MOBILE_SLOTS}
@@ -417,13 +418,13 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
         </div>
       )}
 
-      <div className={`flex flex-col xl:flex-row items-center xl:items-start justify-between gap-4 xl:gap-6 2xl:gap-8 w-full ${fixedRails ? 'xl:h-full xl:min-h-0 no-scrollbar' : ''}`}>
-        {/* Left Side Rail (Desktop - stays static in viewport while page scrolls, like SaaS Ideas) */}
+      <div className={`flex flex-col xl:flex-row items-center xl:items-start justify-between gap-4 min-[1380px]:gap-5 2xl:gap-8 w-full ${fixedRails ? 'xl:h-full xl:min-h-0 no-scrollbar' : ''}`}>
+        {/* Left Side Rail (Desktop - stays static in viewport while page scrolls, adapts height without clipping CTAs) */}
         <aside
           aria-label="Sponsors"
-          className={`hidden xl:flex flex-col w-[280px] 2xl:w-[320px] shrink-0 py-0.5 overflow-hidden ${fixedRails ? 'xl:h-full no-scrollbar' : 'sticky top-[58px] sm:top-[60px] h-[calc(100vh-4.25rem)] max-h-[calc(100vh-4.25rem)] self-start'}`}
+          className={`hidden xl:flex flex-col w-[252px] min-[1380px]:w-[276px] 2xl:w-[320px] shrink-0 py-0.5 ${fixedRails ? 'xl:h-full xl:min-h-0 pb-2' : 'sticky top-[58px] sm:top-[60px] h-[calc(100vh-4.25rem)] max-h-[calc(100vh-4.25rem)] self-start'}`}
         >
-          <div className="w-full h-full rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-2.5 xl:p-3 shadow-xs flex flex-col justify-between overflow-hidden">
+          <div className="w-full h-full rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-2.5 xl:p-3 shadow-xs flex flex-col min-h-0">
             {/* Header: ─── SPONSORED ─── */}
             <div className="relative flex items-center justify-center my-0.5 shrink-0">
               <div className="absolute inset-0 flex items-center">
@@ -434,8 +435,8 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
               </span>
             </div>
 
-            {/* 5 Cards fitting evenly into viewport without scrolling */}
-            <div className="flex flex-col justify-between flex-1 gap-1.5 xl:gap-2 my-1 overflow-hidden min-h-0">
+            {/* 5 Cards fitting evenly when space allows, scrolling cleanly on short viewports */}
+            <div className="flex flex-col flex-1 gap-1.5 xl:gap-2 my-1 overflow-y-auto rail-scroller min-h-0 pr-0.5 pb-0.5">
               {LEFT_SLOTS.slice(0, 5).map((slot, index) => {
                 const sponsoredItem = leftSponsors[index];
                 const card = isLoading ? (
@@ -464,7 +465,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
                     colorVariant="colorful"
                     strength={0.85}
                     borderRadius={8}
-                    className="rounded-2xl flex-1 min-h-0 flex flex-col"
+                    className="rounded-2xl flex-1 min-h-[124px] flex flex-col"
                   >
                     {card}
                   </BorderBeam>
@@ -475,12 +476,15 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
         </aside>
 
         {/* Center Hero + Directory List + Footer */}
-        <div className={`flex-1 w-full max-w-2xl xl:max-w-[760px] 2xl:max-w-[860px] mx-auto min-w-0 space-y-4 pb-16 lg:pb-6 ${fixedRails ? 'xl:h-full xl:min-h-0 xl:overflow-y-auto no-scrollbar' : ''}`}>
+        <div
+          data-main-scroller={fixedRails ? 'true' : undefined}
+          className={`flex-1 w-full max-w-2xl xl:max-w-[780px] 2xl:max-w-[860px] mx-auto min-w-0 space-y-4 pb-16 lg:pb-6 ${fixedRails ? 'xl:h-full xl:min-h-0 xl:overflow-y-auto site-scroller xl:pr-2' : ''}`}
+        >
           {/* Mobile-only Rotating Sponsor Banner at the top (Page Load) */}
           {!hideMobileSponsor && (
             <div
               ref={heroBannerRef}
-              className={`w-full mb-2.5 sm:mb-3 lg:hidden px-2 sm:px-3 transition-opacity duration-150 ${
+              className={`w-full mb-2.5 sm:mb-3 xl:hidden px-2 sm:px-3 transition-opacity duration-150 ${
                 isStickySponsorVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'
               }`}
             >
@@ -503,7 +507,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
         {/* Right Side Rail (Desktop - Last Week's Top 3 + Backlinks Directory Guide + Verified Launch Offer) */}
         <aside
           aria-label="Community highlights, directory hub and verified launch offer"
-          className={`hidden xl:flex flex-col gap-3 w-[280px] 2xl:w-[320px] shrink-0 py-0.5 overflow-y-auto no-scrollbar ${fixedRails ? 'xl:h-full' : 'sticky top-[58px] sm:top-[60px] self-start max-h-[calc(100vh-4.25rem)]'}`}
+          className={`hidden xl:flex flex-col gap-2.5 w-[256px] min-[1380px]:w-[280px] 2xl:w-[320px] shrink-0 py-0.5 pb-3 overflow-y-auto rail-scroller pr-0.5 ${fixedRails ? 'xl:h-full xl:min-h-0' : 'sticky top-[58px] sm:top-[60px] self-start max-h-[calc(100vh-4.25rem)]'}`}
         >
           <LastWeekTopThreeCard
             products={lastWeeksTop3}

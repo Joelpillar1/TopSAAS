@@ -33,9 +33,6 @@ import {
   AlertCircle,
   Zap,
   ShieldCheck,
-  Wallet,
-  Link2,
-  SlidersHorizontal,
   Info,
   RotateCw,
   Rocket,
@@ -55,7 +52,7 @@ import { BorderBeam } from './BorderBeam';
 import { RichText } from './RichText';
 import { sanitizeRichText } from '../utils/richText';
 import { VerifiedBadge } from './VerifiedBadge';
-import { timeAgo } from './ProductRow';
+import { ProductRow, timeAgo } from './ProductRow';
 import { applyPageSeo } from '../utils/pageSeo';
 import { stripMarkup } from '../utils/plainCopy';
 import { productSeo, SITE_URL } from '../utils/coreSeo';
@@ -63,7 +60,7 @@ import { formatOutboundUrl, trackOutboundClick } from '../utils/referral';
 import { redirectToCheckout } from '../utils/whop';
 import { getWeekInfo, getWeekByNumber, formatWeekDateRange, isInWeek } from '../utils/weeks';
 import { getProductSlug } from '../utils/slug';
-import { navigateTo } from '../utils/nav';
+import { navigateTo, scrollMainToTop } from '../utils/nav';
 
 function getVideoEmbedUrl(url?: string): { type: 'iframe' | 'video' | 'link'; embedUrl: string } | null {
   if (!url) return null;
@@ -215,6 +212,8 @@ interface ProductPageProps {
   onAddComment: (productId: string, content: string, userName: string, userEmail?: string, userAvatar?: string) => void;
   onUpvote?: (product: Product) => void;
   isUpvoted?: boolean;
+  commentCounts?: Record<string, number>;
+  isProductUpvotedFn?: (productId: string) => boolean;
   onOpenFeaturedSpotModal?: () => void;
   hasPaidAccess?: boolean;
   onOpenPricing?: () => void;
@@ -241,6 +240,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   onAddComment,
   onUpvote,
   isUpvoted = false,
+  commentCounts,
+  isProductUpvotedFn,
   onOpenFeaturedSpotModal,
   hasPaidAccess = false,
   onOpenPricing,
@@ -646,10 +647,31 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     setTimeout(() => setCopiedOffer(false), 2000);
   };
 
-  // Filter related products (same category or neighboring ranks)
-  const relatedProducts = allProducts
-    .filter((p) => p.id !== product.id && (p.category === product.category || Math.abs(p.rank - product.rank) <= 2))
-    .slice(0, 3);
+  // Top 10 products in the same category (excluding the currently viewed product)
+  const relatedProducts = useMemo(() => {
+    const productCats = (product.category || '')
+      .split(',')
+      .map((c) => c.trim().toLowerCase())
+      .filter(Boolean);
+
+    if (productCats.length === 0) return [];
+
+    const primaryLower = primaryCategory.toLowerCase();
+
+    return allProducts
+      .filter((p) => {
+        if (p.id === product.id || !p.category) return false;
+        const pCats = p.category.split(',').map((c) => c.trim().toLowerCase());
+        return pCats.some((c) => productCats.includes(c));
+      })
+      .sort((a, b) => {
+        const aPrimary = a.category.split(',').map((c) => c.trim().toLowerCase()).includes(primaryLower) ? 0 : 1;
+        const bPrimary = b.category.split(',').map((c) => c.trim().toLowerCase()).includes(primaryLower) ? 0 : 1;
+        if (aPrimary !== bPrimary) return aPrimary - bPrimary;
+        return (a.rank ?? 9999) - (b.rank ?? 9999);
+      })
+      .slice(0, 10);
+  }, [allProducts, product.id, product.category, primaryCategory]);
 
   // Media gallery (demo video + screenshots unified horizontally)
   const galleryRef = useRef<HTMLDivElement>(null);
@@ -773,12 +795,24 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950 truncate">
                   {product.name}
                 </h1>
-                {product.verified && (
-                  <VerifiedBadge className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" title="Verified Startup" />
+                {(product.featured || product.isSponsored) ? (
+                  <VerifiedBadge
+                    variant="gold"
+                    className="h-5 w-5 sm:h-6 sm:w-6 shrink-0"
+                    title={product.isSponsored ? 'Golden Verified Sponsor' : 'Featured Verified'}
+                  />
+                ) : (
+                  product.verified && (
+                    <VerifiedBadge className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" title="Verified Startup" />
+                  )
+                )}
+                {product.featured && !product.isSponsored && (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-bold tracking-tight text-amber-800 select-none">
+                    <span>Featured</span>
+                  </span>
                 )}
                 {product.isSponsored && (
                   <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-bold tracking-tight text-white shadow-xs select-none">
-                    <VerifiedBadge variant="gold" className="h-3.5 w-3.5 shrink-0" />
                     <span>Sponsored</span>
                   </span>
                 )}
@@ -826,7 +860,19 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         />
                       )}
                       <span className="text-neutral-400">Built by</span>
-                      <span className="font-semibold text-neutral-900">{product.creatorName}</span>
+                      {product.creatorXHandle ? (
+                        <a
+                          href={`https://x.com/${product.creatorXHandle.replace('@', '')}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-neutral-900 hover:text-blue-600 hover:underline transition-colors"
+                          title={`Follow @${product.creatorXHandle.replace('@', '')} on X`}
+                        >
+                          {product.creatorName}
+                        </a>
+                      ) : (
+                        <span className="font-semibold text-neutral-900">{product.creatorName}</span>
+                      )}
                       {product.creatorRole && (
                         <span className="text-[9px] font-semibold text-mint-600 bg-mint-500/10 border border-mint-500/25 px-1.5 py-0.2 rounded whitespace-nowrap">
                           {product.creatorRole}
@@ -1462,12 +1508,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               </div>
             )}
 
-            {/* Explore Related Websites */}
+            {/* Top 10 in Same Category */}
             {relatedProducts.length > 0 && (
               <div className="pt-6 border-t border-neutral-200/80 space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-bold text-neutral-950">
-                    Explore more websites
+                    {primaryCategory ? `Top ${relatedProducts.length} in ${primaryCategory}` : 'Explore more websites'}
                   </h2>
                   <button
                     onClick={onBack}
@@ -1478,39 +1524,25 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {relatedProducts.map((rel) => (
-                    <div
+                <div className="space-y-3">
+                  {relatedProducts.map((rel, idx) => (
+                    <ProductRow
                       key={rel.id}
-                      onClick={() => {
-                        playSound('click', soundEnabled);
-                        onSelectProduct(rel);
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      product={rel}
+                      rank={idx + 1}
+                      blueGradient={idx < 3}
+                      showRankMedals={false}
+                      soundEnabled={soundEnabled}
+                      showVerified
+                      commentCount={commentCounts?.[rel.id] ?? 0}
+                      onOpen={(p) => {
+                        onSelectProduct(p);
+                        scrollMainToTop('smooth');
                       }}
-                      className="rounded-xl border border-neutral-200 bg-white p-4 hover:border-neutral-600 hover:bg-neutral-100 transition-all cursor-pointer space-y-2 group shadow-2xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <div className="h-8 w-8 rounded-lg overflow-hidden border border-neutral-200 bg-white flex items-center justify-center shrink-0 shadow-2xs">
-                            {rel.logoUrl ? (
-                              <img src={rel.logoUrl} alt={rel.name} width={40} height={40} className="h-full w-full object-cover" />
-                            ) : (
-                              <span className="text-xs font-black text-white">{rel.name.slice(0, 2)}</span>
-                            )}
-                          </div>
-                          <div>
-                            <h3 className="text-xs font-black text-neutral-900 group-hover:underline">
-                              {rel.name}
-                            </h3>
-                            <span className="text-[10px] text-neutral-500">{rel.category}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <p className="text-[11px] text-neutral-400 line-clamp-2 leading-relaxed">
-                        {rel.tagline}
-                      </p>
-                    </div>
+                      onUpvote={onUpvote}
+                      upvoted={isProductUpvotedFn ? isProductUpvotedFn(rel.id) : false}
+                      onTrackClick={onTrackClick}
+                    />
                   ))}
                 </div>
               </div>
@@ -2026,173 +2058,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             })()}
 
 
-            {/* 2. Quick Specs & Highlights (Website Specifications) */}
-            <div className="pt-4 border-t border-neutral-200/80 space-y-3.5">
-              <h2 className="flex items-center gap-2 text-sm sm:text-base font-bold text-neutral-950 pb-1">
-                <SlidersHorizontal className="h-4 w-4 shrink-0 text-neutral-400" />
-                Website specifications
-              </h2>
-
-              <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-1.5 text-neutral-500 font-medium shrink-0">
-                    <Tag className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                    Category
-                  </span>
-                  <span className="font-bold text-neutral-900 text-right">{product.category}</span>
-                </div>
-
-                {product.pricingModel && (
-                  <div className="flex items-center justify-between gap-3 pt-1 border-t border-neutral-200/60">
-                    <span className="flex items-center gap-1.5 text-neutral-500 font-medium shrink-0">
-                      <Wallet className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                      Pricing Model
-                    </span>
-                    <span className="font-bold text-neutral-900 text-right truncate max-w-[180px]">{product.pricingModel}</span>
-                  </div>
-                )}
-
-                {product.targetAudience && (
-                  <div className="flex items-start justify-between gap-3 pt-1 border-t border-neutral-200/60">
-                    <span className="flex items-center gap-1.5 text-neutral-500 font-medium shrink-0">
-                      <Users className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                      Target Audience
-                    </span>
-                    <span className="font-bold text-neutral-900 text-right">{product.targetAudience}</span>
-                  </div>
-                )}
-
-                {product.keyHighlights && product.keyHighlights.map((kh, idx) => {
-                  const key = kh.label.toLowerCase();
-                  const Icon = key.includes('submitted')
-                    ? UserIcon
-                    : key.includes('status')
-                      ? CheckCircle2
-                      : Info;
-                  return (
-                    <div key={idx} className="flex items-center justify-between gap-3 pt-1 border-t border-neutral-200/60">
-                      <span className="flex items-center gap-1.5 text-neutral-500 font-medium shrink-0">
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                        {kh.label}
-                      </span>
-                      <span className="font-bold text-neutral-900 text-right">{kh.value}</span>
-                    </div>
-                  );
-                })}
-
-                <div className="flex items-center justify-between gap-3 pt-1 border-t border-neutral-200/60">
-                  <span className="flex items-center gap-1.5 text-neutral-500 font-medium shrink-0">
-                    <Link2 className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                    Official Link
-                  </span>
-                  <a
-                    href={formatOutboundUrl(product.url, { campaign: 'product_sidebar_overview' })}
-                    target="_blank"
-                    rel="noopener"
-                    onClick={() => trackOutboundClick(product.id, product.url, product.name, onTrackClick)}
-                    className="font-bold text-blue-600 underline flex items-center gap-1 hover:text-blue-700 transition-colors"
-                  >
-                    <span>Visit</span>
-                    <ExternalLink className="h-2.5 w-2.5" />
-                  </a>
-                </div>
-
-                {(product.twitterHandle || (product.socials && product.socials.length > 0)) && (
-                  <div className="pt-2.5 border-t border-neutral-200/60 space-y-2">
-                    <span className="text-neutral-500 font-medium block text-[11px]">Social & Distribution</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {product.twitterHandle && !product.socials?.some((s) => s.platform === 'x') && (
-                        <a
-                          href={`https://x.com/${product.twitterHandle.replace('@', '')}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-700 hover:border-gray-300 hover:bg-gray-200 hover:text-gray-900 transition-colors"
-                        >
-                          <span>X</span>
-                          <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
-                      )}
-                      {product.socials?.map((s, idx) => {
-                        const name = (() => {
-                          switch (s.platform) {
-                            case 'x': return 'X';
-                            case 'linkedin': return 'LinkedIn';
-                            case 'youtube': return 'YouTube';
-                            case 'reddit': return 'Reddit';
-                            case 'product_hunt': return 'Product Hunt';
-                            case 'github': return 'GitHub';
-                            case 'discord': return 'Discord';
-                            case 'app_store': return 'App Store';
-                            case 'play_store': return 'Google Play';
-                            case 'chrome_web_store': return 'Extension';
-                            default: return s.platform;
-                          }
-                        })();
-                        return (
-                          <a
-                            key={`spec-soc-${idx}`}
-                            href={s.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-gray-100 px-2 py-1 text-[10px] font-bold text-gray-700 hover:border-gray-300 hover:bg-gray-200 hover:text-gray-900 transition-colors"
-                          >
-                            <span>{name}</span>
-                            <ExternalLink className="h-2.5 w-2.5" />
-                          </a>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 3. Founder / Maker Spotlight (from Step 3 of /submit) */}
-            {(product.creatorName || product.creatorAvatar || product.creatorXHandle) && (
-              <div className="pt-5 border-t border-neutral-200/80 space-y-3.5">
-                <div className="flex items-center justify-between pb-1">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold text-neutral-950">
-                      Meet the founder
-                    </h2>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3.5">
-                  <CommentAvatar
-                    avatarUrl={product.creatorAvatar}
-                    name={product.creatorName || 'Founder'}
-                    className="h-12 w-12 shrink-0 rounded-full object-cover border border-neutral-200 bg-neutral-100 shadow-2xs"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="text-sm font-black text-neutral-950 truncate">
-                        {product.creatorName || 'Product Maker'}
-                      </h3>
-                    </div>
-                    <p className="text-[11px] font-medium text-neutral-400 mt-0.5">
-                      {product.creatorRole || 'Founder & Creator'}
-                    </p>
-                  </div>
-                </div>
-
-                {product.creatorXHandle && (
-                  <div className="pt-2 border-t border-neutral-100">
-                    <a
-                      href={`https://x.com/${product.creatorXHandle.replace('@', '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-gray-100 py-2 px-3 text-xs font-bold text-gray-700 hover:border-gray-300 hover:bg-gray-200 hover:text-gray-900 transition-all cursor-pointer"
-                    >
-                      <span>Follow {product.creatorXHandle.startsWith('@') ? product.creatorXHandle : `@${product.creatorXHandle}`} on X</span>
-                      <ExternalLink className="h-3 w-3 opacity-60" />
-                    </a>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 4. Quick Access Shortcuts */}
+            {/* 2. Quick Access Shortcuts */}
             <div className="pt-5 border-t border-neutral-200/80 space-y-3">
               <h3 className="text-sm sm:text-base font-black text-neutral-950 pb-1">
                 Quick Access

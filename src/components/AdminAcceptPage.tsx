@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, ShieldCheck, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, Mail, Flame, Tag, Play, Pause, Video, Copy, Image as ImageIcon, MessageSquareQuote, Target, Layers, Info, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket
+  ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, LayoutGrid, Mail, Tag, Play, Pause, Video, Copy, Image as ImageIcon, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket, Menu, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { WebsiteSubmission, Category, Product, Sponsor, SponsorDraft } from '../types';
@@ -14,6 +14,33 @@ import { ProductLogo } from './ProductLogo';
 import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
 import { SponsorTrackerTab } from './SponsorTrackerTab';
+import { TopSAASLogo } from './TopSAASLogo';
+import {
+  AdminCommandPalette,
+  CategoryFilterPopover,
+  ColumnsToggleMenu,
+  CommandItem,
+  OwnerBadge,
+  StatusPill,
+} from './admin/AdminPrimitives';
+
+const ADMIN_CATEGORIES = [
+  'All',
+  'AI Tools',
+  'Developer Tools',
+  'Productivity',
+  'Design & UI',
+  'SaaS & Indie',
+  'Crypto & Web3',
+] as const;
+
+const formatCleanDomain = (url: string) =>
+  (url || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/.*$/, '');
+
+const formatShortDate = (ms?: number) => {
+  if (!ms) return '—';
+  return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
 
 function getVideoEmbedUrl(url?: string): { type: 'iframe' | 'video' | 'link'; embedUrl: string } | null {
   if (!url) return null;
@@ -184,8 +211,58 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     (s) => s.status === 'active' && s.expiresAt > Date.now()
   ).length;
 
-  // Active view tab: submissions queue vs future launches vs products management vs featured vs sponsors
-  const [activeView, setActiveView] = useState<'submissions' | 'future' | 'products' | 'featured' | 'sponsors'>('submissions');
+  // Active view tab: dashboard vs submissions queue vs future launches vs products management vs featured vs sponsors
+  const [activeView, setActiveView] = useState<'dashboard' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors'>('submissions');
+  const mainPaneRef = React.useRef<HTMLDivElement>(null);
+  const switchView = (view: 'dashboard' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors') => {
+    setActiveView(view);
+    setMobileSidebarOpen(false);
+    mainPaneRef.current?.scrollTo({ top: 0 });
+  };
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileSidebarOpen]);
+  const [submissionSort, setSubmissionSort] = useState<'newest' | 'oldest' | 'name'>('newest');
+  const [visibleSubCols, setVisibleSubCols] = useState<Record<string, boolean>>({
+    status: true,
+    tier: true,
+    category: true,
+    owner: true,
+    launch: true,
+    created: true,
+  });
+  const [visibleFutureCols, setVisibleFutureCols] = useState<Record<string, boolean>>({
+    status: true,
+    launchWeek: true,
+    countdown: true,
+    category: true,
+    owner: true,
+  });
+  const [visibleProductCols, setVisibleProductCols] = useState<Record<string, boolean>>({
+    status: true,
+    category: true,
+    upvotes: true,
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Unified future launches (products & submissions scheduled for future dates/weeks, arranged chronologically)
   const allFutureLaunches = React.useMemo(() => {
@@ -415,12 +492,15 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   // Revoke confirmation modal state
   const [revokeTarget, setRevokeTarget] = useState<WebsiteSubmission | null>(null);
 
-  // Filtered submissions (sorted newest submitted first)
+  // Filtered submissions
   const filteredSubmissions = submissions
     .filter((sub) => {
-      if (showOnlyAutoRelaunch && !sub.autoRelaunch && !sub.autoRelaunchPaid) return false;
-      const currentStatus = sub.status || 'under_review';
-      if (statusFilter !== 'all' && currentStatus !== statusFilter) return false;
+      if (showOnlyAutoRelaunch) {
+        if (!sub.autoRelaunch && !sub.autoRelaunchPaid) return false;
+      } else {
+        const currentStatus = sub.status || 'under_review';
+        if (statusFilter !== 'all' && currentStatus !== statusFilter) return false;
+      }
       if (selectedCategory !== 'All' && !sub.category?.toLowerCase().includes(selectedCategory.toLowerCase())) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -432,7 +512,11 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       }
       return true;
     })
-    .sort((a, b) => (b.submittedAt ?? 0) - (a.submittedAt ?? 0));
+    .sort((a, b) => {
+      if (submissionSort === 'oldest') return (a.submittedAt ?? 0) - (b.submittedAt ?? 0);
+      if (submissionSort === 'name') return (a.name || '').localeCompare(b.name || '');
+      return (b.submittedAt ?? 0) - (a.submittedAt ?? 0);
+    });
 
   // Sorted products for management (sponsors are not products)
   const sortedProducts = [...directoryProducts].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
@@ -849,394 +933,839 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     return new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  return (
-    <div className="min-h-screen bg-white text-neutral-900 pb-24">
-      {/* Top Admin Header */}
-      <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur-md px-4 py-3 sm:px-6">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+  const commandItems: CommandItem[] = [
+    {
+      id: 'nav-dashboard',
+      label: 'Dashboard',
+      subtitle: 'Directory overview and pending queue summary',
+      group: 'Navigation',
+      onSelect: () => setActiveView('dashboard'),
+    },
+    {
+      id: 'nav-submissions',
+      label: 'Submissions',
+      subtitle: `${pendingCount} pending · ${submissions.length} total`,
+      group: 'Navigation',
+      badge: pendingCount > 0 ? `${pendingCount} pending` : undefined,
+      onSelect: () => setActiveView('submissions'),
+    },
+    {
+      id: 'nav-future',
+      label: 'Future Launches',
+      subtitle: `${allFutureLaunches.length} scheduled launches`,
+      group: 'Navigation',
+      onSelect: () => setActiveView('future'),
+    },
+    {
+      id: 'nav-products',
+      label: 'Live Products',
+      subtitle: `${directoryProducts.length} live directory products`,
+      group: 'Navigation',
+      onSelect: () => setActiveView('products'),
+    },
+    {
+      id: 'nav-featured',
+      label: 'Featured Spotlight',
+      subtitle: `${activeFeaturedProducts.length} active featured tools`,
+      group: 'Navigation',
+      onSelect: () => setActiveView('featured'),
+    },
+    {
+      id: 'nav-sponsors',
+      label: 'Sponsors & Trials',
+      subtitle: `${activeSponsorsCount} active sidebar sponsors`,
+      group: 'Navigation',
+      onSelect: () => setActiveView('sponsors'),
+    },
+    ...submissions.slice(0, 12).map((sub) => ({
+      id: `sub-${sub.id}`,
+      label: sub.name,
+      subtitle: formatCleanDomain(sub.url),
+      group: 'Submissions',
+      badge: sub.status === 'approved' ? 'Approved' : sub.status === 'rejected' ? 'Rejected' : 'Pending',
+      onSelect: () => {
+        setActiveView('submissions');
+        setViewingDetailsSubmission(sub);
+      },
+    })),
+    ...sortedProducts.slice(0, 12).map((p) => ({
+      id: `prod-${p.id}`,
+      label: p.name,
+      subtitle: formatCleanDomain(p.url),
+      group: 'Live Products',
+      badge: p.rank ? `#${p.rank}` : undefined,
+      onSelect: () => {
+        setActiveView('products');
+        setProductSearchQuery(p.name);
+      },
+    })),
+  ];
+
+  const viewTitles: Record<typeof activeView, string> = {
+    dashboard: 'Dashboard',
+    submissions: 'Submissions',
+    future: 'Future Launches',
+    products: 'Live Products',
+    featured: 'Featured Spotlight',
+    sponsors: 'Sponsors & Trials',
+  };
+
+  const renderSidebarContent = (collapsed: boolean) => (
+    <div className="flex h-full flex-col justify-between">
+      <div className="space-y-4">
+        {/* Brand Row + Collapse Toggle */}
+        <div className={`flex items-center pt-1 ${collapsed ? 'flex-col gap-2.5' : 'justify-between px-2'}`}>
+          <button
+            type="button"
+            onClick={() => {
+              switchView('dashboard');
+            }}
+            className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
+            title="TopSAAS Admin Dashboard"
+          >
+            <TopSAASLogo size={26} imgClassName="rounded-md" />
+            {!collapsed && (
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-sm font-bold tracking-tight text-neutral-950 truncate">
+                  TopSAAS
+                </span>
+                <span className="rounded bg-neutral-200/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-neutral-600">
+                  Admin
+                </span>
+              </div>
+            )}
+          </button>
+
+          {/* Desktop Collapse / Expand Button */}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            className="hidden lg:inline-flex rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-200/60 hover:text-neutral-800 transition-colors cursor-pointer shrink-0"
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
+
+          {/* Mobile Drawer Close Button */}
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(false)}
+            className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-200/60 hover:text-neutral-700 lg:hidden cursor-pointer"
+            aria-label="Close sidebar"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Quick Search / Jump */}
+        <button
+          type="button"
+          onClick={() => {
+            setCommandPaletteOpen(true);
+            setMobileSidebarOpen(false);
+          }}
+          title="Search or jump to (⌘K)"
+          className={`flex items-center rounded-lg border border-neutral-200 bg-white text-xs text-neutral-400 shadow-2xs hover:border-neutral-300 hover:text-neutral-600 transition-colors cursor-pointer ${
+            collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between gap-2 px-2.5 py-1.5'
+          }`}
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Search className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+            {!collapsed && <span className="truncate">Search or jump to...</span>}
+          </span>
+          {!collapsed && (
+            <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-neutral-500 shrink-0">
+              ⌘K
+            </kbd>
+          )}
+        </button>
+
+        {/* Primary Nav */}
+        <nav className="space-y-4" aria-label="Admin sections">
+          <div className="space-y-0.5">
             <button
               type="button"
-              onClick={onBackToDirectory}
-              className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-300 hover:border-mint-500/60 hover:bg-neutral-100 transition-all cursor-pointer"
+              onClick={() => {
+                switchView('dashboard');
+                playSound('click', soundEnabled);
+              }}
+              title="Dashboard"
+              className={`flex items-center rounded-lg text-xs transition-colors cursor-pointer ${
+                collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
+              } ${
+                activeView === 'dashboard'
+                  ? 'bg-white text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
+                  : 'text-neutral-600 font-medium hover:bg-neutral-200/50 hover:text-neutral-950 border border-transparent'
+              }`}
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Home</span>
-            </button>
-            <div className="h-4 w-px bg-neutral-700" />
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-mint-500 text-white font-black text-xs shadow-2xs">
-                <ShieldCheck className="h-4 w-4" />
-              </div>
-              <span className="rounded bg-neutral-800 px-2 py-0.5 text-xs font-mono font-bold text-neutral-300">
-                /accept
+              <span className="flex items-center gap-2.5">
+                <LayoutGrid className="h-4 w-4 text-neutral-500 shrink-0" />
+                {!collapsed && <span>Dashboard</span>}
               </span>
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            {!collapsed && (
+              <div className="px-2.5 text-[11px] font-medium text-neutral-400">
+                Directory
+              </div>
+            )}
+            <div className="space-y-0.5">
+              {(
+                [
+                  {
+                    key: 'submissions' as const,
+                    label: 'Submissions',
+                    icon: Clock,
+                    count: pendingCount > 0 ? pendingCount : submissions.length,
+                    highlight: pendingCount > 0,
+                  },
+                  {
+                    key: 'future' as const,
+                    label: 'Future Launches',
+                    icon: Rocket,
+                    count: allFutureLaunches.length,
+                    highlight: false,
+                  },
+                  {
+                    key: 'products' as const,
+                    label: 'Live Products',
+                    icon: LayoutList,
+                    count: directoryProducts.length,
+                    highlight: false,
+                  },
+                  {
+                    key: 'featured' as const,
+                    label: 'Featured',
+                    icon: Crown,
+                    count: activeFeaturedProducts.length,
+                    highlight: false,
+                  },
+                  {
+                    key: 'sponsors' as const,
+                    label: 'Sponsors & Trials',
+                    icon: Megaphone,
+                    count: activeSponsorsCount,
+                    highlight: false,
+                  },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = activeView === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => {
+                      switchView(item.key);
+                      playSound('click', soundEnabled);
+                    }}
+                    title={`${item.label} (${item.count})`}
+                    className={`relative flex items-center rounded-lg text-xs transition-colors cursor-pointer ${
+                      collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
+                    } ${
+                      active
+                        ? 'bg-white text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
+                        : 'text-neutral-600 font-medium hover:bg-neutral-200/50 hover:text-neutral-950 border border-transparent'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-neutral-900' : 'text-neutral-400'}`} />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </span>
+                    {!collapsed ? (
+                      <span
+                        className={`ml-2 rounded-md px-1.5 py-0.5 text-[10px] font-semibold font-mono-num shrink-0 ${
+                          item.highlight
+                            ? 'bg-amber-100 text-amber-800'
+                            : active
+                              ? 'bg-neutral-100 text-neutral-700'
+                              : 'text-neutral-400'
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    ) : (
+                      item.highlight && (
+                        <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-[#FAFAFA]" />
+                      )
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
+        </nav>
+      </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenSubmitModal}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-neutral-200 transition-all cursor-pointer shadow-2xs"
+      {/* Bottom Controls */}
+      <div className="space-y-2 border-t border-neutral-200/80 pt-3">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={sponsorRailsEnabled}
+          onClick={() => {
+            playSound('click', soundEnabled);
+            onToggleSponsorRails?.(!sponsorRailsEnabled);
+          }}
+          className={`flex items-center rounded-lg border border-neutral-200/90 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer ${
+            collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
+          }`}
+          title={`Side Sponsors: ${sponsorRailsEnabled ? 'ON' : 'OFF'}`}
+        >
+          <span className="flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                sponsorRailsEnabled ? 'bg-emerald-500' : 'bg-neutral-300'
+              }`}
+            />
+            {!collapsed && <span>Side Sponsors</span>}
+          </span>
+          {!collapsed && (
+            <span
+              className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                sponsorRailsEnabled
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-neutral-100 text-neutral-500'
+              }`}
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Test New Submission</span>
-            </button>
-
-            {onSignOutAdmin && (
-              <button
-                type="button"
-                onClick={onSignOutAdmin}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/70 hover:bg-red-100 text-red-700 px-3 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-2xs"
-                title="Lock admin session and sign out"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Lock Admin</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
-        {/* View Switcher Tabs & Master Sponsor Rails Switch */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-neutral-200 pb-0">
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
-            <button
-              type="button"
-              onClick={() => { setActiveView('submissions'); playSound('click', soundEnabled); }}
-              className={`flex items-center gap-1.5 rounded-t-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer border border-b-0 whitespace-nowrap ${activeView === 'submissions'
-                ? 'bg-neutral-950 border-neutral-950 text-white shadow-2xs'
-                : 'bg-transparent border-transparent text-neutral-500 hover:text-neutral-950 hover:bg-neutral-800/60'
-                }`}
-            >
-              <Clock className="h-3.5 w-3.5 text-amber-400" />
-              <span>Submissions Queue</span>
-              <span className={`ml-1 rounded-full px-1.5 py-0.2 text-[9px] font-bold ${pendingCount > 0 ? 'bg-amber-400 text-black font-black animate-pulse' : 'bg-neutral-700 text-neutral-300'
-                }`}>
-                {pendingCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setActiveView('future'); playSound('click', soundEnabled); }}
-              className={`flex items-center gap-1.5 rounded-t-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer border border-b-0 whitespace-nowrap ${activeView === 'future'
-                ? 'bg-neutral-950 border-neutral-950 text-white shadow-2xs'
-                : 'bg-transparent border-transparent text-neutral-500 hover:text-neutral-950 hover:bg-neutral-800/60'
-                }`}
-            >
-              <Rocket className="h-3.5 w-3.5 text-sky-400" />
-              <span>Future Launches</span>
-              <span className={`ml-1 rounded-full px-1.5 py-0.2 text-[9px] font-bold ${allFutureLaunches.length > 0 ? 'bg-sky-500 text-white font-black' : 'bg-neutral-700 text-neutral-300'
-                }`}>
-                {allFutureLaunches.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setActiveView('products'); playSound('click', soundEnabled); }}
-              className={`flex items-center gap-1.5 rounded-t-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer border border-b-0 whitespace-nowrap ${activeView === 'products'
-                ? 'bg-neutral-950 border-neutral-950 text-white shadow-2xs'
-                : 'bg-transparent border-transparent text-neutral-500 hover:text-neutral-950 hover:bg-neutral-800/60'
-                }`}
-            >
-              <LayoutList className="h-3.5 w-3.5" />
-              <span>Live Products</span>
-              <span className="ml-1 rounded-full bg-mint-500 text-white px-1.5 py-0.2 text-[9px] font-bold">
-                {directoryProducts.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setActiveView('featured'); playSound('click', soundEnabled); }}
-              className={`flex items-center gap-1.5 rounded-t-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer border border-b-0 whitespace-nowrap ${activeView === 'featured'
-                ? 'bg-neutral-950 border-neutral-950 text-white shadow-2xs'
-                : 'bg-transparent border-transparent text-neutral-500 hover:text-neutral-950 hover:bg-neutral-800/60'
-                }`}
-            >
-              <Crown className="h-3.5 w-3.5 text-amber-500" />
-              <span>Featured</span>
-              {activeFeaturedProducts.length > 0 && (
-                <span className="ml-1 rounded-full bg-amber-500 text-white px-1.5 py-0.2 text-[9px] font-bold">
-                  {activeFeaturedProducts.length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setActiveView('sponsors'); playSound('click', soundEnabled); }}
-              className={`flex items-center gap-1.5 rounded-t-xl px-4 py-2.5 text-xs font-bold transition-all cursor-pointer border border-b-0 whitespace-nowrap ${activeView === 'sponsors'
-                ? 'bg-neutral-950 border-neutral-950 text-white shadow-2xs'
-                : 'bg-transparent border-transparent text-neutral-500 hover:text-neutral-950 hover:bg-neutral-800/60'
-                }`}
-            >
-              <Megaphone className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Sponsors &amp; Trials</span>
-              <span className="ml-1 rounded-full bg-emerald-500 text-white px-1.5 py-0.2 text-[9px] font-bold">
-                {activeSponsorsCount}
-              </span>
-            </button>
-          </div>
-
-          {/* Quick Master Sponsor Rails Toggle */}
-          <div className="flex items-center gap-2 pb-2 sm:pb-1.5 px-1 shrink-0 self-start sm:self-center">
-            <span className="text-[11px] font-bold text-neutral-400 hidden md:inline">
-              Homepage Rails:
+              {sponsorRailsEnabled ? 'ON' : 'OFF'}
             </span>
+          )}
+        </button>
+
+        <div className={`flex items-center gap-1.5 ${collapsed ? 'flex-col' : ''}`}>
+          <button
+            type="button"
+            onClick={onBackToDirectory}
+            title="Back to Site"
+            className={`flex items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer ${
+              collapsed ? 'h-9 w-9 p-0' : 'flex-1 px-2.5 py-1.5'
+            }`}
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+            {!collapsed && <span>Back to Site</span>}
+          </button>
+
+          {onSignOutAdmin && (
             <button
               type="button"
-              role="switch"
-              title="Master toggle: switch on or off all homepage side sponsor cards at once"
-              aria-checked={sponsorRailsEnabled}
-              onClick={() => {
-                playSound('click', soundEnabled);
-                onToggleSponsorRails?.(!sponsorRailsEnabled);
-              }}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer shadow-2xs ${sponsorRailsEnabled
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-                : 'border-neutral-800 bg-neutral-800/80 text-neutral-400 hover:bg-neutral-700/80'
-                }`}
+              onClick={onSignOutAdmin}
+              title="Lock admin session and sign out"
+              className={`flex items-center justify-center rounded-lg border border-red-200 bg-red-50/70 text-xs font-medium text-red-700 hover:bg-red-100 transition-colors cursor-pointer ${
+                collapsed ? 'h-9 w-9 p-0' : 'px-2.5 py-1.5'
+              }`}
             >
-              <span className={`h-2.5 w-2.5 rounded-full ${sponsorRailsEnabled ? 'bg-emerald-400 animate-pulse' : 'bg-neutral-500'}`} />
-              <span>Side Sponsors: {sponsorRailsEnabled ? 'ON' : 'OFF'}</span>
+              <LogOut className="h-3.5 w-3.5 shrink-0" />
             </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
-            {/* Refresh Queue Button */}
+  return (
+    <div id="admin-accept-page" className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-white text-neutral-900">
+      {/* Desktop Collapsible Left Sidebar */}
+      <aside
+        className={`hidden lg:flex lg:shrink-0 lg:flex-col lg:h-full lg:overflow-y-auto border-r border-neutral-200 bg-[#FAFAFA] transition-[width] duration-200 ${
+          sidebarCollapsed ? 'lg:w-[64px] p-2.5' : 'lg:w-60 p-3.5'
+        }`}
+      >
+        {renderSidebarContent(sidebarCollapsed)}
+      </aside>
+
+      {/* Mobile & Tablet Slide-over Sidebar Drawer */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden bg-black/40 backdrop-blur-[1px]"
+          onClick={() => setMobileSidebarOpen(false)}
+        >
+          <aside
+            className="w-68 max-w-[82vw] h-full bg-[#FAFAFA] border-r border-neutral-200 p-4 shadow-xl overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {renderSidebarContent(false)}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area (independent scroll container so sidebar & window never shift) */}
+      <div
+        ref={mainPaneRef}
+        className="flex-1 min-w-0 flex flex-col bg-white lg:h-full lg:overflow-y-auto [scrollbar-gutter:stable]"
+      >
+        {/* Mobile Header */}
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white/95 backdrop-blur-md px-4 py-2.5 lg:hidden">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+              aria-label="Open admin menu"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <TopSAASLogo size={24} imgClassName="rounded-md" />
+            <span className="text-sm font-bold text-neutral-950">{viewTitles[activeView]}</span>
+          </div>
+          <div className="flex items-center gap-2">
             {onRefreshSubmissions && (
               <button
                 type="button"
                 disabled={isRefreshing}
                 onClick={handleManualRefresh}
-                title="Fetch latest pending and approved submissions from Supabase"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900/90 px-3 py-1.5 text-xs font-bold text-neutral-300 hover:text-white hover:bg-neutral-800 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-600 hover:bg-neutral-50 cursor-pointer disabled:opacity-50"
+                aria-label="Refresh submissions"
               >
-                <RotateCcw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-mint-400' : 'text-neutral-400'}`} />
-                <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+                <RotateCcw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               </button>
             )}
+            <button
+              type="button"
+              onClick={onOpenSubmitModal}
+              className="inline-flex items-center gap-1 rounded-lg bg-neutral-950 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New</span>
+            </button>
           </div>
-        </div>
+        </header>
 
-        {/* Future Launch Feedback Toast */}
-        {futureLaunchToast && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-xs text-sky-900 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="flex items-center gap-2">
-              <Rocket className="h-4 w-4 text-sky-600 shrink-0" />
-              <span className="font-semibold">{futureLaunchToast}</span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {activeView !== 'future' && (
+        <main className="w-full flex-1 px-4 py-5 sm:px-6 sm:py-5 space-y-4 pb-16">
+          {/* Page Title & Top Right Actions (fixed top anchor across all views) */}
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-950">
+              {viewTitles[activeView]}
+            </h1>
+
+            <div className="hidden lg:flex items-center gap-2">
+              {onRefreshSubmissions && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveView('future');
-                    setFutureLaunchToast(null);
-                  }}
-                  className="rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-sky-700 cursor-pointer"
+                  disabled={isRefreshing}
+                  onClick={handleManualRefresh}
+                  title="Fetch latest submissions from Supabase"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  View Future Launches &rarr;
+                  <RotateCcw className={`h-3.5 w-3.5 text-neutral-500 ${isRefreshing ? 'animate-spin' : ''}`} />
+                  <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => setFutureLaunchToast(null)}
-                className="text-sky-600 hover:text-sky-900"
+                onClick={onOpenSubmitModal}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-neutral-950 px-3.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-2xs"
               >
-                <X className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
+                <span>New submission</span>
               </button>
             </div>
           </div>
-        )}
 
-        {/* ============================================================ */}
-        {/* SUBMISSIONS QUEUE & REVIEW VIEW */}
-        {/* ============================================================ */}
-        {activeView === 'submissions' && (
-          <>
-            {/* Submissions Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-500 mb-1">
-                  <span>Pending Approval</span>
-                  <Clock className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-neutral-900">{pendingCount}</div>
-                <p className="text-[11px] text-neutral-500 mt-1">Awaiting approval</p>
+          {/* Future Launch Feedback Toast */}
+          {futureLaunchToast && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
+              <div className="flex items-center gap-2">
+                <Rocket className="h-4 w-4 text-sky-600 shrink-0" />
+                <span className="font-medium">{futureLaunchToast}</span>
               </div>
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-emerald-600 mb-1">
-                  <span>Approved Submissions</span>
-                  <CheckCircle2 className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-neutral-900">{approvedCount}</div>
-                <p className="text-[11px] text-neutral-500 mt-1">Active on live directory</p>
-              </div>
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-red-500 mb-1">
-                  <span>Rejected Submissions</span>
-                  <XCircle className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-neutral-900">{rejectedCount}</div>
-                <p className="text-[11px] text-neutral-500 mt-1">Declined listings</p>
-              </div>
-              <div
-                onClick={() => {
-                  setShowOnlyAutoRelaunch((prev) => !prev);
-                  playSound('click', soundEnabled);
-                }}
-                className={`rounded-xl border p-4 shadow-2xs cursor-pointer transition-all ${showOnlyAutoRelaunch
-                  ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-500/20'
-                  : 'border-neutral-200 bg-white hover:border-blue-300'
-                  }`}
-              >
-                <div className="flex items-center justify-between text-xs font-bold text-blue-600 mb-1">
-                  <span>Auto-Relaunch Paid</span>
-                  <Rocket className="h-4 w-4 text-blue-600" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-blue-950">{autoRelaunchCount}</div>
-                <p className="text-[11px] text-blue-700 font-semibold mt-1">
-                  {showOnlyAutoRelaunch ? '✓ Filter active (Click to clear)' : 'Click to monitor subscribers'}
-                </p>
+              <div className="flex items-center gap-2 shrink-0">
+                {activeView !== 'future' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchView('future');
+                      setFutureLaunchToast(null);
+                    }}
+                    className="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-700 cursor-pointer"
+                  >
+                    View Future Launches
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setFutureLaunchToast(null)}
+                  className="text-sky-600 hover:text-sky-900 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             </div>
+          )}
 
-            {/* Submissions Filter & Search */}
-            <div className="rounded-xl border border-neutral-200 bg-white p-3.5 sm:p-4 flex flex-col gap-3">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search submissions by name, tagline, URL..."
-                    className="w-full rounded-lg border border-neutral-200 bg-white pl-8.5 pr-3 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-mint-500 focus:outline-none focus:ring-1 focus:ring-mint-500/30"
+          {/* ============================================================ */}
+          {/* DASHBOARD OVERVIEW VIEW */}
+          {/* ============================================================ */}
+          {activeView === 'dashboard' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('submissions');
+                    setStatusFilter('under_review');
+                    setShowOnlyAutoRelaunch(false);
+                  }}
+                  className="rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+                    <span>Pending</span>
+                    <Clock className="h-3.5 w-3.5 text-amber-500" />
+                  </div>
+                  <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
+                    {pendingCount}
+                  </div>
+                  <div className="mt-1 text-[11px] text-neutral-400">Awaiting review</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('future')}
+                  className="rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+                    <span>Scheduled</span>
+                    <Rocket className="h-3.5 w-3.5 text-sky-500" />
+                  </div>
+                  <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
+                    {allFutureLaunches.length}
+                  </div>
+                  <div className="mt-1 text-[11px] text-neutral-400">Future queue</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('products')}
+                  className="rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+                    <span>Published</span>
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                  </div>
+                  <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
+                    {directoryProducts.length}
+                  </div>
+                  <div className="mt-1 text-[11px] text-neutral-400">Live directory tools</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('sponsors')}
+                  className="rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+                    <span>Active Sponsors</span>
+                    <Megaphone className="h-3.5 w-3.5 text-blue-600" />
+                  </div>
+                  <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
+                    {activeSponsorsCount}
+                  </div>
+                  <div className="mt-1 text-[11px] text-neutral-400">Sidebar placements</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('submissions');
+                    setShowOnlyAutoRelaunch(true);
+                    setStatusFilter('all');
+                  }}
+                  className="col-span-2 lg:col-span-1 rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+                    <span>Auto-Relaunch</span>
+                    <Sparkles className="h-3.5 w-3.5 text-mint-600" />
+                  </div>
+                  <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
+                    {autoRelaunchCount}
+                  </div>
+                  <div className="mt-1 text-[11px] text-neutral-400">Paid subscribers</div>
+                </button>
+              </div>
+
+              {/* Recent Pending Queue Preview */}
+              <div className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
+                <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-semibold text-neutral-950">Pending Review Queue</h2>
+                    <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] font-medium text-neutral-600">
+                      {pendingCount}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveView('submissions');
+                      setStatusFilter('under_review');
+                      setShowOnlyAutoRelaunch(false);
+                    }}
+                    className="text-xs font-medium text-neutral-600 hover:text-neutral-950 cursor-pointer"
+                  >
+                    View all
+                  </button>
+                </div>
+
+                {pendingCount === 0 ? (
+                  <div className="p-8 text-center text-xs text-neutral-500">
+                    All caught up — no pending submissions in the queue.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-neutral-100">
+                    {submissions
+                      .filter((s) => (s.status || 'under_review') === 'under_review')
+                      .sort((a, b) => (b.submittedAt ?? 0) - (a.submittedAt ?? 0))
+                      .slice(0, 6)
+                      .map((sub) => {
+                        const logoSrc = sub.logoUrl || getWebsiteFavicon(sub.url);
+                        return (
+                          <div
+                            key={sub.id}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 hover:bg-neutral-50/70 transition-colors"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <ProductLogo
+                                src={logoSrc}
+                                alt={sub.name}
+                                containerClassName="h-8 w-8 rounded-lg border border-neutral-200 bg-white shrink-0 overflow-hidden flex items-center justify-center"
+                                iconClassName="h-4 w-4 text-neutral-400"
+                              />
+                              <div className="min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setViewingDetailsSubmission(sub)}
+                                  className="text-xs font-semibold text-neutral-950 hover:underline truncate block text-left cursor-pointer"
+                                >
+                                  {sub.name}
+                                </button>
+                                <div className="text-[11px] text-neutral-400 truncate">
+                                  {formatCleanDomain(sub.url)} · {sub.category}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                              <button
+                                type="button"
+                                onClick={() => setViewingDetailsSubmission(sub)}
+                                className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                              >
+                                Details
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleAccept(sub)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                              >
+                                <Check className="h-3 w-3" />
+                                <span>Approve</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* SUBMISSIONS QUEUE & REVIEW VIEW */}
+          {/* ============================================================ */}
+          {activeView === 'submissions' && (
+            <div className="space-y-4">
+              {/* Underlined Status Tabs */}
+              <div className="flex items-center gap-5 overflow-x-auto border-b border-neutral-200 scrollbar-none">
+                {(
+                  [
+                    {
+                      key: 'all',
+                      label: 'All',
+                      count: submissions.length,
+                      active: statusFilter === 'all' && !showOnlyAutoRelaunch,
+                      tone: 'neutral',
+                      onClick: () => {
+                        setShowOnlyAutoRelaunch(false);
+                        setStatusFilter('all');
+                      },
+                    },
+                    {
+                      key: 'under_review',
+                      label: 'Pending',
+                      count: pendingCount,
+                      active: statusFilter === 'under_review' && !showOnlyAutoRelaunch,
+                      tone: pendingCount > 0 ? 'amber' : 'neutral',
+                      onClick: () => {
+                        setShowOnlyAutoRelaunch(false);
+                        setStatusFilter('under_review');
+                      },
+                    },
+                    {
+                      key: 'approved',
+                      label: 'Approved',
+                      count: approvedCount,
+                      active: statusFilter === 'approved' && !showOnlyAutoRelaunch,
+                      tone: 'neutral',
+                      onClick: () => {
+                        setShowOnlyAutoRelaunch(false);
+                        setStatusFilter('approved');
+                      },
+                    },
+                    {
+                      key: 'rejected',
+                      label: 'Rejected',
+                      count: rejectedCount,
+                      active: statusFilter === 'rejected' && !showOnlyAutoRelaunch,
+                      tone: 'neutral',
+                      onClick: () => {
+                        setShowOnlyAutoRelaunch(false);
+                        setStatusFilter('rejected');
+                      },
+                    },
+                    {
+                      key: 'relaunch',
+                      label: 'Paid / Auto-Relaunch',
+                      count: autoRelaunchCount,
+                      active: showOnlyAutoRelaunch,
+                      tone: 'neutral',
+                      onClick: () => {
+                        setShowOnlyAutoRelaunch(true);
+                        setStatusFilter('all');
+                      },
+                    },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      tab.onClick();
+                      playSound('click', soundEnabled);
+                    }}
+                    className={`relative flex items-center gap-2 pb-2.5 text-xs transition-colors whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
+                      tab.active
+                        ? 'border-neutral-950 font-semibold text-neutral-950'
+                        : 'border-transparent font-medium text-neutral-500 hover:text-neutral-900'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold font-mono-num ${
+                        tab.tone === 'amber'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-neutral-100 text-neutral-600'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Filter & Toolbar Row */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                  <div className="relative w-full sm:w-64">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Name or URL..."
+                      className="h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  <CategoryFilterPopover
+                    value={selectedCategory}
+                    options={ADMIN_CATEGORIES}
+                    onChange={setSelectedCategory}
                   />
-                  {searchQuery && (
-                    <button type="button" onClick={() => setSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950">
+
+                  {(selectedCategory !== 'All' || searchQuery.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory('All');
+                        setSearchQuery('');
+                      }}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                    >
                       <X className="h-3 w-3" />
+                      <span>Reset</span>
                     </button>
                   )}
                 </div>
 
-                {/* Status Tabs */}
-                <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-                  <button
-                    type="button"
-                    onClick={() => { setStatusFilter('under_review'); playSound('click', soundEnabled); }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${statusFilter === 'under_review' && !showOnlyAutoRelaunch
-                      ? 'bg-amber-400 text-black font-black'
-                      : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
-                      }`}
-                  >
-                    <span>Pending Approval</span>
-                    <span className="rounded-full bg-black/20 px-1.5 py-0.2 text-[9px]">{pendingCount}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setStatusFilter('approved'); playSound('click', soundEnabled); }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${statusFilter === 'approved' && !showOnlyAutoRelaunch
-                      ? 'bg-emerald-500 text-black font-black'
-                      : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
-                      }`}
-                  >
-                    <span>Approved</span>
-                    <span className="rounded-full bg-black/20 px-1.5 py-0.2 text-[9px]">{approvedCount}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setStatusFilter('rejected'); playSound('click', soundEnabled); }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${statusFilter === 'rejected' && !showOnlyAutoRelaunch
-                      ? 'bg-red-500 text-white font-black'
-                      : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
-                      }`}
-                  >
-                    <span>Rejected</span>
-                    <span className="rounded-full bg-black/20 px-1.5 py-0.2 text-[9px]">{rejectedCount}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setStatusFilter('all'); playSound('click', soundEnabled); }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${statusFilter === 'all' && !showOnlyAutoRelaunch
-                      ? 'bg-white text-black font-black'
-                      : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
-                      }`}
-                  >
-                    <span>All</span>
-                    <span className="rounded-full bg-black/20 px-1.5 py-0.2 text-[9px]">{submissions.length}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowOnlyAutoRelaunch((prev) => !prev);
-                      playSound('click', soundEnabled);
-                    }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${showOnlyAutoRelaunch
-                      ? 'bg-blue-600 text-white font-black shadow-xs ring-2 ring-blue-400/40'
-                      : 'bg-neutral-800 text-blue-300 hover:bg-neutral-700'
-                      }`}
-                  >
-                    <Rocket className="h-3 w-3 text-blue-400" />
-                    <span>Auto-Relaunch Paid</span>
-                    <span className={`rounded-full px-1.5 py-0.2 text-[9px] ${showOnlyAutoRelaunch ? 'bg-white/20 text-white' : 'bg-black/20 text-blue-200'}`}>
-                      {autoRelaunchCount}
-                    </span>
-                  </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs text-neutral-700">
+                    <ArrowUpDown className="h-3.5 w-3.5 text-neutral-400" />
+                    <select
+                      value={submissionSort}
+                      onChange={(e) => setSubmissionSort(e.target.value as 'newest' | 'oldest' | 'name')}
+                      className="bg-transparent text-xs font-medium text-neutral-800 focus:outline-none cursor-pointer"
+                      aria-label="Sort submissions"
+                    >
+                      <option value="newest">Created (Newest)</option>
+                      <option value="oldest">Created (Oldest)</option>
+                      <option value="name">Name (A-Z)</option>
+                    </select>
+                  </div>
+
+                  <div className="hidden md:block">
+                    <ColumnsToggleMenu
+                      columns={[
+                        { key: 'status', label: 'Status' },
+                        { key: 'tier', label: 'Tier' },
+                        { key: 'category', label: 'Categories' },
+                        { key: 'owner', label: 'Owner' },
+                        { key: 'launch', label: 'Launch' },
+                        { key: 'created', label: 'Created' },
+                      ]}
+                      visible={visibleSubCols}
+                      onToggle={(key) =>
+                        setVisibleSubCols((prev) => ({ ...prev, [key]: prev[key] === false }))
+                      }
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Category Filter */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-t border-neutral-200 pt-2.5">
-                {(['All', 'AI Tools', 'Developer Tools', 'Productivity', 'Design & UI', 'SaaS & Indie', 'Crypto & Web3'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${selectedCategory === cat
-                      ? 'bg-mint-500 text-white'
-                      : 'bg-neutral-100 text-neutral-500 hover:text-neutral-950 hover:bg-neutral-700'
-                      }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Submissions List */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="text-xs font-bold  text-neutral-400">
-                  Submissions Queue
-                  <span className="ml-1.5 font-normal text-neutral-500">({filteredSubmissions.length})</span>
-                </h2>
-                <span className="text-[11px] text-neutral-500">
-                  Approve submissions to add them immediately to the live directory.
-                </span>
-              </div>
-
+              {/* Submissions Table */}
               {filteredSubmissions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-neutral-200 bg-white p-10 text-center space-y-3">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-800 text-neutral-400">
-                    <Clock className="h-6 w-6" />
+                <div className="rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center space-y-3">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500">
+                    <Clock className="h-5 w-5" />
                   </div>
                   <div className="space-y-1">
-                    <h3 className="text-sm font-black text-neutral-950">No submissions found</h3>
-                    <p className="text-xs text-neutral-400 max-w-sm mx-auto">
+                    <h3 className="text-sm font-semibold text-neutral-950">No submissions found</h3>
+                    <p className="text-xs text-neutral-500 max-w-sm mx-auto">
                       {submissions.length > 0
-                        ? 'No submissions match your current filters (status or category).'
-                        : 'All pending launches have been reviewed! New submissions will appear here.'}
+                        ? 'No submissions match your current status, category, or search filters.'
+                        : 'All pending launches have been reviewed. New submissions will appear here.'}
                     </p>
                     {submissions.length > 0 && (
                       <button
                         type="button"
                         onClick={() => {
                           setStatusFilter('all');
+                          setShowOnlyAutoRelaunch(false);
                           setSelectedCategory('All');
                           setSearchQuery('');
                         }}
-                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-mint-500 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-mint-600 active:scale-95 transition-all cursor-pointer"
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 cursor-pointer"
                       >
                         Reset Filters ({submissions.length} total)
                       </button>
@@ -1244,813 +1773,885 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {filteredSubmissions.map((sub) => {
-                    const logoSrc = sub.logoUrl || getWebsiteFavicon(sub.url);
-                    const isUnderReview = sub.status === 'under_review';
-                    const isApproved = sub.status === 'approved';
-                    const isRejected = sub.status === 'rejected';
-                    // A submission's listing is always `prod-<id>` — an id lookup, not a URL match.
-                    const liveProduct = products.find((p) => p.id === publishedProductId(sub.id));
+                <>
+                  {/* Mobile Card List (< md) */}
+                  <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
+                    {filteredSubmissions.map((sub) => {
+                      const logoSrc = sub.logoUrl || getWebsiteFavicon(sub.url);
+                      const isUnderReview = (sub.status || 'under_review') === 'under_review';
+                      const isApproved = sub.status === 'approved';
+                      const isRejected = sub.status === 'rejected';
+                      const liveProduct = products.find((p) => p.id === publishedProductId(sub.id));
+                      const launched = isLaunched(sub);
 
-                    return (
-                      <div
-                        key={sub.id}
-                        className={`rounded-xl border bg-white p-4 sm:p-5 transition-all space-y-3 ${isUnderReview
-                          ? 'border-amber-500/50 shadow-md shadow-amber-500/5'
-                          : isApproved
-                            ? 'border-neutral-200'
-                            : 'border-red-900/40 opacity-80'
-                          }`}
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                          {/* Left: Info */}
-                          <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setViewingDetailsSubmission(sub);
-                                playSound('click', soundEnabled);
-                              }}
-                              className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm hover:border-mint-500/60 transition-all cursor-pointer group"
-                              title="Click to view full details"
-                            >
-                              <ProductLogo
-                                src={logoSrc}
-                                alt={sub.name}
-                                containerClassName="h-full w-full flex items-center justify-center"
-                                iconClassName="h-5 w-5 text-neutral-400 shrink-0 group-hover:scale-110 transition-transform"
-                              />
-                            </button>
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
+                      return (
+                        <div key={`m-${sub.id}`} className="p-3.5 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2.5">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setViewingDetailsSubmission(sub);
+                                  playSound('click', soundEnabled);
+                                }}
+                                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                              >
+                                <ProductLogo
+                                  src={logoSrc}
+                                  alt={sub.name}
+                                  containerClassName="h-full w-full flex items-center justify-center"
+                                  iconClassName="h-4 w-4 text-neutral-400"
+                                />
+                              </button>
+                              <div className="min-w-0">
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setViewingDetailsSubmission(sub);
                                     playSound('click', soundEnabled);
                                   }}
-                                  className="text-base font-black text-neutral-950 tracking-tight truncate hover:text-mint-600 text-left cursor-pointer transition-colors"
+                                  className="block truncate text-xs font-semibold text-neutral-950 text-left"
                                 >
                                   {sub.name}
                                 </button>
-
-                                {/* Status Pill */}
-                                {isUnderReview && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                                    <Clock className="h-3 w-3" /> Pending Approval
-                                  </span>
-                                )}
-                                {isApproved && (
-                                  isLaunched(sub) ? (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                                      <CheckCircle2 className="h-3 w-3" />
-                                      <span>Approved & Live {liveProduct?.rank ? `(Rank #${liveProduct.rank})` : ''}</span>
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-[10px] font-bold text-sky-400">
-                                      <Rocket className="h-3 w-3" />
-                                      <span>Approved &amp; In Future Queue ({sub.scheduledLaunchWeek ? `Week ${sub.scheduledLaunchWeek}` : 'Scheduled'})</span>
-                                    </span>
-                                  )
-                                )}
-                                {isRejected && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/30 px-2 py-0.5 text-[10px] font-bold text-red-300">
-                                    <XCircle className="h-3 w-3" /> Rejected
-                                  </span>
-                                )}
-
-                                <span className="rounded-md bg-neutral-800 border border-neutral-200 px-2 py-0.5 text-[10px] font-bold text-neutral-300">
-                                  {sub.category}
-                                </span>
-
-                                {(sub.autoRelaunch || sub.autoRelaunchPaid) && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 border border-blue-500/30 px-2 py-0.5 text-[10px] font-bold text-blue-600">
-                                    <Rocket className="h-3 w-3 text-blue-600" />
-                                    <span>Auto-Relaunch Paid ($5/week)</span>
-                                  </span>
-                                )}
-
-                                {sub.offerDiscount && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-mint-500/15 border border-mint-500/40 px-2 py-0.5 text-[10px] font-bold text-mint-600">
-                                    <Tag className="h-3 w-3" />
-                                    <span>Offer: {sub.offerDiscount}</span>
-                                    {sub.offerCode && <span className="font-mono text-mint-700">({sub.offerCode})</span>}
-                                  </span>
-                                )}
+                                <div className="truncate text-[11px] text-neutral-400">
+                                  {formatCleanDomain(sub.url)}
+                                </div>
                               </div>
-
-                              <p className="text-xs text-neutral-300 font-medium line-clamp-2">{sub.tagline}</p>
-
-                              {/* Submitter & URL Meta */}
-                              <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-neutral-400">
-                                <a
-                                  href={sub.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-mint-600 font-semibold hover:underline"
-                                >
-                                  <Globe className="h-3 w-3 text-neutral-400" />
-                                  <span className="truncate max-w-[200px]">{sub.url}</span>
-                                  <ExternalLink className="h-2.5 w-2.5" />
-                                </a>
-
-                                {sub.backerName && (
-                                  <span className="inline-flex items-center gap-1 text-neutral-400">
-                                    <User className="h-3 w-3" />
-                                    <span>{sub.backerName}</span>
-                                  </span>
-                                )}
-
-                                {sub.backerEmail && (
-                                  <span className="inline-flex items-center gap-1 text-neutral-500">
-                                    <Mail className="h-3 w-3" />
-                                    <span>{sub.backerEmail}</span>
-                                  </span>
-                                )}
-
-                                <span className="text-neutral-500">
-                                  Submitted {formatTimestamp(sub.submittedAt)}
-                                </span>
-
-                                {(sub.scheduledLaunchWeek != null || sub.scheduledLaunchDate != null) && (() => {
-                                  const weekInfo = sub.scheduledLaunchWeek != null
-                                    ? getWeekByNumber(Number(sub.scheduledLaunchWeek))
-                                    : getWeekInfo(Number(sub.scheduledLaunchDate!));
-                                  return (
-                                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
-                                      <Calendar className="h-3 w-3" />
-                                      <span>Launch: {formatWeekDateRange(weekInfo, '–')} ({weekInfo.label})</span>
-                                    </span>
-                                  );
-                                })()}
-
-                                {(sub.autoRelaunch || sub.autoRelaunchPaid) && (
-                                  <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10.5px] font-bold text-blue-800">
-                                    <Rocket className="h-3 w-3 text-blue-600" />
-                                    <span>Auto-Relaunch: Active ($5/week)</span>
-                                  </span>
-                                )}
-                              </div>
+                            </div>
+                            <div className="shrink-0">
+                              {isUnderReview && <StatusPill label="Pending" tone="amber" />}
+                              {isApproved &&
+                                (launched ? (
+                                  <StatusPill
+                                    label={liveProduct?.rank ? `Live #${liveProduct.rank}` : 'Live'}
+                                    tone="emerald"
+                                  />
+                                ) : (
+                                  <StatusPill label="Scheduled" tone="sky" />
+                                ))}
+                              {isRejected && <StatusPill label="Rejected" tone="red" />}
                             </div>
                           </div>
 
-                          {/* Right: Actions */}
-                          <div className="flex items-center gap-2 self-end sm:self-center shrink-0 flex-wrap">
-                            {/* View Details Button (Always accessible) */}
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
+                            <span>{sub.category}</span>
+                            <span>·</span>
+                            <span>{formatTimestamp(sub.submittedAt)}</span>
+                            {(sub.autoRelaunch || sub.autoRelaunchPaid) && (
+                              <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                                Auto-Relaunch
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                             <button
                               type="button"
-                              onClick={() => {
-                                setViewingDetailsSubmission(sub);
-                                playSound('click', soundEnabled);
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-mint-500/60 hover:text-mint-700 hover:bg-mint-50/30 transition-all cursor-pointer shadow-2xs"
-                              title="View full submission details, media, and pitch"
+                              onClick={() => setViewingDetailsSubmission(sub)}
+                              className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
                             >
-                              <Eye className="h-3.5 w-3.5 text-mint-600" />
-                              <span>Details</span>
+                              Details
                             </button>
-
                             {isUnderReview && (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => handleAccept(sub)}
-                                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-black text-white hover:bg-emerald-400 active:scale-[0.98] transition-all cursor-pointer shadow-sm"
-                                  title="Approve and publish to live directory"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
                                 >
-                                  <Check className="h-3.5 w-3.5 stroke-[3]" />
-                                  <span>Approve & Go Live</span>
+                                  <Check className="h-3 w-3" />
+                                  <span>Approve</span>
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEdit(sub)}
-                                  className="rounded-xl border border-neutral-200 bg-neutral-100 p-2 text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer"
-                                  title="Edit details before approving"
+                                  className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
                                 >
-                                  <Edit3 className="h-3.5 w-3.5" />
+                                  Edit
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleReject(sub.id)}
-                                  className="rounded-xl border border-neutral-200 bg-neutral-100 p-2 text-neutral-400 hover:text-red-400 hover:border-red-400/60 hover:bg-red-500/10 transition-all cursor-pointer"
-                                  title="Reject submission"
+                                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600"
                                 >
-                                  <X className="h-3.5 w-3.5" />
+                                  Reject
                                 </button>
                               </>
                             )}
-
                             {isApproved && (
                               <>
-                                <a
-                                  href={`/products/${getProductSlug(liveProduct) || getProductSlug(sub) || liveProduct?.id || sub.id}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="rounded-xl border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-mint-500/60 hover:text-mint-700 hover:bg-mint-50/30 transition-all cursor-pointer flex items-center gap-1"
-                                >
-                                  <ExternalLink className="h-3 w-3" />
-                                  <span>View Page</span>
-                                </a>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEdit(sub)}
-                                  className="rounded-xl border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer flex items-center gap-1"
+                                  className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
                                 >
-                                  <Edit3 className="h-3 w-3" />
-                                  <span>Edit</span>
+                                  Edit
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setRevokeTarget(sub)}
-                                  className="rounded-xl border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-bold text-red-400 hover:border-red-400/60 hover:bg-red-500/10 transition-all cursor-pointer"
+                                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600"
                                 >
-                                  Revoke Approval
+                                  Revoke
                                 </button>
                               </>
                             )}
-
                             {isRejected && (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => handleAccept(sub)}
-                                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-white transition-all cursor-pointer"
+                                  className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"
                                 >
-                                  <RotateCcw className="h-3 w-3" />
-                                  <span>Restore & Approve</span>
+                                  Restore
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteSubmission(sub)}
-                                  className="rounded-xl border border-neutral-200 bg-neutral-100 p-2 text-neutral-400 hover:text-red-400 hover:border-red-400/60 hover:bg-red-500/10 transition-all cursor-pointer"
-                                  title="Delete submission record"
+                                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Delete
                                 </button>
                               </>
                             )}
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table (>= md) */}
+                  <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                    <table className="w-full min-w-[780px] border-collapse text-left">
+                    <thead>
+                      <tr className="border-b border-neutral-200 bg-neutral-50/60 text-[11px] font-medium text-neutral-500">
+                        <th className="py-2.5 pl-4 pr-3 font-medium">Tool</th>
+                        {visibleSubCols.status !== false && <th className="px-3 py-2.5 font-medium">Status</th>}
+                        {visibleSubCols.tier !== false && <th className="px-3 py-2.5 font-medium">Tier</th>}
+                        {visibleSubCols.category !== false && <th className="px-3 py-2.5 font-medium">Categories</th>}
+                        {visibleSubCols.owner !== false && <th className="px-3 py-2.5 font-medium">Owner</th>}
+                        {visibleSubCols.launch !== false && <th className="px-3 py-2.5 font-medium">Launch</th>}
+                        {visibleSubCols.created !== false && <th className="px-3 py-2.5 font-medium">Created</th>}
+                        <th className="py-2.5 pl-3 pr-4 text-right font-medium">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-100 text-xs">
+                      {filteredSubmissions.map((sub) => {
+                        const logoSrc = sub.logoUrl || getWebsiteFavicon(sub.url);
+                        const isUnderReview = (sub.status || 'under_review') === 'under_review';
+                        const isApproved = sub.status === 'approved';
+                        const isRejected = sub.status === 'rejected';
+                        const liveProduct = products.find((p) => p.id === publishedProductId(sub.id));
+                        const launched = isLaunched(sub);
+                        const weekInfo =
+                          sub.scheduledLaunchWeek != null
+                            ? getWeekByNumber(Number(sub.scheduledLaunchWeek))
+                            : sub.scheduledLaunchDate != null
+                              ? getWeekInfo(Number(sub.scheduledLaunchDate))
+                              : null;
+
+                        return (
+                          <tr key={sub.id} className="group hover:bg-neutral-50/70 transition-colors">
+                            {/* Tool */}
+                            <td className="py-3 pl-4 pr-3 max-w-[320px] xl:max-w-[420px]">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setViewingDetailsSubmission(sub);
+                                    playSound('click', soundEnabled);
+                                  }}
+                                  className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 cursor-pointer"
+                                  title="Inspect submission details"
+                                >
+                                  <ProductLogo
+                                    src={logoSrc}
+                                    alt={sub.name}
+                                    containerClassName="h-full w-full flex items-center justify-center"
+                                    iconClassName="h-4 w-4 text-neutral-400"
+                                  />
+                                </button>
+                                <div className="min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setViewingDetailsSubmission(sub);
+                                      playSound('click', soundEnabled);
+                                    }}
+                                    className="block truncate font-semibold text-neutral-950 hover:text-mint-600 text-left cursor-pointer"
+                                  >
+                                    {sub.name}
+                                  </button>
+                                  <a
+                                    href={sub.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="block truncate text-[11px] text-neutral-400 hover:text-neutral-600 hover:underline"
+                                  >
+                                    {formatCleanDomain(sub.url)}
+                                  </a>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Status */}
+                            {visibleSubCols.status !== false && (
+                              <td className="px-3 py-3 whitespace-nowrap">
+                                {isUnderReview && <StatusPill label="Pending" tone="amber" />}
+                                {isApproved &&
+                                  (launched ? (
+                                    <StatusPill
+                                      label={liveProduct?.rank ? `Published #${liveProduct.rank}` : 'Published'}
+                                      tone="emerald"
+                                    />
+                                  ) : (
+                                    <StatusPill label="Scheduled" tone="sky" />
+                                  ))}
+                                {isRejected && <StatusPill label="Rejected" tone="red" />}
+                              </td>
+                            )}
+
+                            {/* Tier */}
+                            {visibleSubCols.tier !== false && (
+                              <td className="px-3 py-3 whitespace-nowrap">
+                                <div className="flex items-center gap-1.5">
+                                  {sub.autoRelaunch || sub.autoRelaunchPaid ? (
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200/80 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                                      <Rocket className="h-3 w-3" />
+                                      <span>Auto-Relaunch</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-xs text-neutral-500">Free</span>
+                                  )}
+                                  {sub.offerDiscount && (
+                                    <span
+                                      className="inline-flex items-center gap-1 rounded-md bg-mint-50 border border-mint-200 px-1.5 py-0.5 text-[10px] font-semibold text-mint-700"
+                                      title={sub.offerCode ? `Code: ${sub.offerCode}` : undefined}
+                                    >
+                                      {sub.offerDiscount}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            )}
+
+                            {/* Categories */}
+                            {visibleSubCols.category !== false && (
+                              <td className="px-3 py-3 text-xs text-neutral-600 max-w-[160px] truncate">
+                                {sub.category}
+                              </td>
+                            )}
+
+                            {/* Owner */}
+                            {visibleSubCols.owner !== false && (
+                              <td className="px-3 py-3">
+                                <OwnerBadge name={sub.backerName || sub.creatorName} email={sub.backerEmail} />
+                              </td>
+                            )}
+
+                            {/* Launch */}
+                            {visibleSubCols.launch !== false && (
+                              <td className="px-3 py-3 whitespace-nowrap text-xs text-neutral-500">
+                                {weekInfo ? (
+                                  <span title={formatWeekDateRange(weekInfo, '–')}>
+                                    {weekInfo.label} · {formatShortDate(weekInfo.start)}
+                                  </span>
+                                ) : (
+                                  <span>{formatShortDate(sub.submittedAt)}</span>
+                                )}
+                              </td>
+                            )}
+
+                            {/* Created */}
+                            {visibleSubCols.created !== false && (
+                              <td className="px-3 py-3 whitespace-nowrap text-xs text-neutral-500">
+                                {formatTimestamp(sub.submittedAt)}
+                              </td>
+                            )}
+
+                            {/* Actions */}
+                            <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setViewingDetailsSubmission(sub);
+                                    playSound('click', soundEnabled);
+                                  }}
+                                  className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                                  title="Inspect full details"
+                                >
+                                  Details
+                                </button>
+
+                                {isUnderReview && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleAccept(sub)}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                                      title="Approve and publish"
+                                    >
+                                      <Check className="h-3 w-3" />
+                                      <span>Approve</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenEdit(sub)}
+                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                      title="Edit submission"
+                                    >
+                                      <Edit3 className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleReject(sub.id)}
+                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                                      title="Reject submission"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </>
+                                )}
+
+                                {isApproved && (
+                                  <>
+                                    <a
+                                      href={`/products/${getProductSlug(liveProduct) || getProductSlug(sub) || liveProduct?.id || sub.id}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                      title="View live product page"
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenEdit(sub)}
+                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                      title="Edit submission"
+                                    >
+                                      <Edit3 className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setRevokeTarget(sub)}
+                                      className="rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                                    >
+                                      Revoke
+                                    </button>
+                                  </>
+                                )}
+
+                                {isRejected && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleAccept(sub)}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                                    >
+                                      <RotateCcw className="h-3 w-3" />
+                                      <span>Restore</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteSubmission(sub)}
+                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                                      title="Delete permanently"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
+                </>
               )}
             </div>
-          </>
-        )}
+          )}
 
         {/* ============================================================ */}
         {/* FUTURE LAUNCHES VIEW */}
         {/* ============================================================ */}
         {activeView === 'future' && (
-          <>
-            {/* Future Launches Metrics */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-sky-500 mb-1">
-                  <span>Total Scheduled</span>
-                  <Rocket className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-neutral-950">
-                  {allFutureLaunches.length}
-                </div>
-                <p className="text-[11px] text-neutral-400 mt-1">Pending future launches</p>
-              </div>
-
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-emerald-500 mb-1">
-                  <span>Next Launch</span>
-                  <Calendar className="h-4 w-4" />
-                </div>
-                <div className="text-sm sm:text-base font-black text-neutral-950 truncate">
-                  {allFutureLaunches.length > 0
-                    ? `Week ${allFutureLaunches[0].targetWeekNumber}`
-                    : 'None queued'}
-                </div>
-                <p className="text-[11px] text-neutral-400 mt-1 truncate">
-                  {allFutureLaunches.length > 0
-                    ? `${formatRemainingMs(Math.max(0, allFutureLaunches[0].targetLaunchMs - Date.now()))} remaining`
-                    : 'No upcoming launches'}
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-mint-600 mb-1">
-                  <span>Approved &amp; Scheduled</span>
-                  <CheckCircle2 className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-mint-600">
-                  {allFutureLaunches.filter((x) => x.isApproved).length}
-                </div>
-                <p className="text-[11px] text-neutral-400 mt-1">Ready for automatic release</p>
-              </div>
-
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-500 mb-1">
-                  <span>Under Review</span>
-                  <Clock className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-amber-500">
-                  {allFutureLaunches.filter((x) => !x.isApproved).length}
-                </div>
-                <p className="text-[11px] text-neutral-400 mt-1">Future date submissions</p>
-              </div>
+          <div className="space-y-4">
+            {/* Underlined Status Tabs */}
+            <div className="flex items-center gap-5 overflow-x-auto border-b border-neutral-200 scrollbar-none">
+              {(
+                [
+                  { key: 'all' as const, label: 'All', count: allFutureLaunches.length },
+                  {
+                    key: 'scheduled' as const,
+                    label: 'Scheduled',
+                    count: allFutureLaunches.filter((x) => x.isApproved).length,
+                  },
+                  {
+                    key: 'under_review' as const,
+                    label: 'Under Review',
+                    count: allFutureLaunches.filter((x) => !x.isApproved).length,
+                  },
+                ] as const
+              ).map((tab) => {
+                const active = futureStatusFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      setFutureStatusFilter(tab.key);
+                      playSound('click', soundEnabled);
+                    }}
+                    className={`relative flex items-center gap-2 pb-2.5 text-xs transition-colors whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
+                      active
+                        ? 'border-neutral-950 font-semibold text-neutral-950'
+                        : 'border-transparent font-medium text-neutral-500 hover:text-neutral-900'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold font-mono-num text-neutral-600">
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Explanation Banner */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 via-white to-sky-50/30 p-3.5">
-              <div className="flex items-start sm:items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white shadow-xs">
-                  <Rocket className="h-4 w-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-neutral-900">
-                    Future Launches Pipeline
-                  </h4>
-                  <p className="text-[11px] text-neutral-600">
-                    Projects here are scheduled for future launch weeks and are automatically sorted by their launch date. When their launch week begins, they publish live to the public leaderboard automatically.
-                  </p>
-                </div>
-              </div>
-              <div className="shrink-0 flex items-center gap-2">
-                <span className="text-[11px] font-medium text-neutral-500">
-                  Sorted: Soonest first
-                </span>
-              </div>
-            </div>
-
-            {/* Future Launches Search & Filters */}
-            <div className="rounded-xl border border-neutral-200 bg-white p-3.5 sm:p-4 flex flex-col gap-3">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
+            {/* Filter & Toolbar Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                   <input
                     type="text"
                     value={futureSearchQuery}
                     onChange={(e) => setFutureSearchQuery(e.target.value)}
-                    placeholder="Search future launches by name, category, or URL..."
-                    className="w-full rounded-lg border border-neutral-200 bg-white pl-8.5 pr-3 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-sky-500/30"
+                    placeholder="Name or URL..."
+                    className="h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
                   />
                   {futureSearchQuery && (
-                    <button type="button" onClick={() => setFutureSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950">
+                    <button
+                      type="button"
+                      onClick={() => setFutureSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                    >
                       <X className="h-3 w-3" />
                     </button>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                  {/* Status Filter */}
-                  <div className="flex items-center gap-1 rounded-lg bg-neutral-100 p-1 border border-neutral-200">
-                    <button
-                      type="button"
-                      onClick={() => setFutureStatusFilter('all')}
-                      className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${futureStatusFilter === 'all'
-                        ? 'bg-neutral-950 text-white shadow-xs'
-                        : 'text-neutral-500 hover:text-neutral-950'
-                        }`}
-                    >
-                      All ({allFutureLaunches.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFutureStatusFilter('scheduled')}
-                      className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${futureStatusFilter === 'scheduled'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-neutral-500 hover:text-neutral-950'
-                        }`}
-                    >
-                      Approved ({allFutureLaunches.filter((x) => x.isApproved).length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFutureStatusFilter('under_review')}
-                      className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${futureStatusFilter === 'under_review'
-                        ? 'bg-amber-500 text-white shadow-xs'
-                        : 'text-neutral-500 hover:text-neutral-950'
-                        }`}
-                    >
-                      Under Review ({allFutureLaunches.filter((x) => !x.isApproved).length})
-                    </button>
-                  </div>
+                <CategoryFilterPopover
+                  value={futureCategoryFilter}
+                  options={ADMIN_CATEGORIES}
+                  onChange={setFutureCategoryFilter}
+                />
 
-                  {/* Sort Order Selector */}
-                  <div className="flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-700">
-                    <ArrowUpDown className="h-3.5 w-3.5 text-neutral-400" />
-                    <select
-                      value={futureSortOrder}
-                      onChange={(e) => setFutureSortOrder(e.target.value as any)}
-                      className="bg-transparent text-xs font-bold text-neutral-900 focus:outline-none cursor-pointer"
-                    >
-                      <option value="date_asc">Launch Date (Soonest first)</option>
-                      <option value="date_desc">Launch Date (Furthest first)</option>
-                      <option value="name">Product Name (A-Z)</option>
-                    </select>
-                  </div>
-                </div>
+                {(futureCategoryFilter !== 'All' || futureSearchQuery.trim()) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFutureCategoryFilter('All');
+                      setFutureSearchQuery('');
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                    <span>Reset</span>
+                  </button>
+                )}
               </div>
 
-              {/* Categories */}
-              <div className="flex items-center gap-1.5 w-full overflow-x-auto pb-1 sm:pb-0">
-                {(['All', 'AI Tools', 'Developer Tools', 'Productivity', 'Design & UI', 'SaaS & Indie', 'Crypto & Web3'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setFutureCategoryFilter(cat)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${futureCategoryFilter === cat
-                      ? 'bg-sky-600 text-white'
-                      : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                      }`}
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs text-neutral-700">
+                  <ArrowUpDown className="h-3.5 w-3.5 text-neutral-400" />
+                  <select
+                    value={futureSortOrder}
+                    onChange={(e) => setFutureSortOrder(e.target.value as 'date_asc' | 'date_desc' | 'name')}
+                    className="bg-transparent text-xs font-medium text-neutral-800 focus:outline-none cursor-pointer"
                   >
-                    {cat}
-                  </button>
-                ))}
+                    <option value="date_asc">Launch (Soonest)</option>
+                    <option value="date_desc">Launch (Furthest)</option>
+                    <option value="name">Name (A-Z)</option>
+                  </select>
+                </div>
+
+                <div className="hidden md:block">
+                  <ColumnsToggleMenu
+                    columns={[
+                      { key: 'status', label: 'Status' },
+                      { key: 'launchWeek', label: 'Launch Week' },
+                      { key: 'countdown', label: 'Countdown' },
+                      { key: 'category', label: 'Categories' },
+                      { key: 'owner', label: 'Owner' },
+                    ]}
+                    visible={visibleFutureCols}
+                    onToggle={(key) =>
+                      setVisibleFutureCols((prev) => ({ ...prev, [key]: prev[key] === false }))
+                    }
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Future Launches List (Arranged by Date) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="text-xs font-bold text-neutral-600 flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-sky-500" />
-                  <span>Scheduled Future Launches</span>
-                  <span className="font-normal text-neutral-400">({filteredFutureLaunches.length})</span>
-                </h2>
-                <span className="text-[11px] text-neutral-500">
-                  Arranged chronologically by launch date
-                </span>
-              </div>
-
-              {filteredFutureLaunches.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-neutral-200 bg-white p-10 text-center space-y-3">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                    <Rocket className="h-6 w-6" />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-black text-neutral-950">No future launches found</h3>
-                    <p className="text-xs text-neutral-500 max-w-sm mx-auto">
-                      {allFutureLaunches.length > 0
-                        ? 'No launches match your current filters. Try resetting search or category.'
-                        : 'When you approve a submission scheduled for a future week or date, it will automatically appear here sorted by launch date.'}
-                    </p>
-                  </div>
+            {/* Future Launches Table */}
+            {filteredFutureLaunches.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center space-y-3">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                  <Rocket className="h-5 w-5" />
                 </div>
-              ) : (
-                <div className="space-y-3">
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-neutral-950">No future launches found</h3>
+                  <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                    {allFutureLaunches.length > 0
+                      ? 'No launches match your current filters. Try resetting search or category.'
+                      : 'Approved submissions scheduled for future weeks appear here sorted by launch date.'}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Mobile Card List (< md) */}
+                <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
                   {filteredFutureLaunches.map((item) => {
                     const logoSrc = item.logoUrl || getWebsiteFavicon(item.url);
                     const weekInfo = getWeekByNumber(item.targetWeekNumber);
-                    const dateRangeStr = formatWeekDateRange(weekInfo);
+                    const dateRangeStr = formatWeekDateRange(weekInfo, '–');
                     const remainingMs = Math.max(0, item.targetLaunchMs - Date.now());
-                    const targetDateStr = new Date(item.targetLaunchMs).toLocaleDateString('en-US', {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    });
 
                     return (
-                      <div
-                        key={item.id}
-                        className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs hover:border-sky-300 transition-all space-y-3"
-                      >
-                        {/* Top Timing & Status Bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-xs font-black text-sky-800">
-                              <Calendar className="h-3.5 w-3.5 text-sky-600" />
-                              <span>Week {item.targetWeekNumber} ({dateRangeStr})</span>
-                            </span>
-
-                            <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 border border-neutral-200 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600">
-                              <Clock className="h-3 w-3 text-neutral-400" />
-                              <span>Launches in {formatRemainingMs(remainingMs)}</span>
-                            </span>
-                          </div>
-
-                          <div>
-                            {item.isApproved ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                                <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                                <span>Approved &amp; Scheduled</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">
-                                <Clock className="h-3 w-3 text-amber-600" />
-                                <span>Pending Approval (Future)</span>
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Middle: Project Info & Actions */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                          <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div key={`mf-${item.id}`} className="p-3.5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <button
                               type="button"
-                              onClick={() => {
-                                handleViewFutureDetails(item);
-                                playSound('click', soundEnabled);
-                              }}
-                              className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xs hover:border-sky-400 transition-all cursor-pointer group"
+                              onClick={() => handleViewFutureDetails(item)}
+                              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white"
                             >
                               <ProductLogo
                                 src={logoSrc}
                                 alt={item.name}
                                 containerClassName="h-full w-full flex items-center justify-center"
-                                iconClassName="h-5 w-5 text-neutral-400 group-hover:scale-110 transition-transform"
+                                iconClassName="h-4 w-4 text-neutral-400"
                               />
                             </button>
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => handleViewFutureDetails(item)}
+                                className="block truncate text-xs font-semibold text-neutral-950 text-left"
+                              >
+                                {item.name}
+                              </button>
+                              <div className="truncate text-[11px] text-neutral-400">
+                                {formatCleanDomain(item.url)}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="shrink-0">
+                            {item.isApproved ? (
+                              <StatusPill label="Scheduled" tone="sky" />
+                            ) : (
+                              <StatusPill label="Pending" tone="amber" />
+                            )}
+                          </div>
+                        </div>
 
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
+                          <span className="font-medium text-neutral-700">
+                            Week {item.targetWeekNumber} ({dateRangeStr})
+                          </span>
+                          <span>·</span>
+                          <span className="font-mono-num">in {formatRemainingMs(remainingMs)}</span>
+                          <span>·</span>
+                          <span>{item.category}</span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => handlePublishFutureItemLive(item)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+                          >
+                            <Rocket className="h-3 w-3" />
+                            <span>Publish Live</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenReschedule(item)}
+                            className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
+                          >
+                            Reschedule
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleViewFutureDetails(item)}
+                            className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
+                          >
+                            Details
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelistFutureItem(item)}
+                            className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table (>= md) */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                  <table className="w-full min-w-[760px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-neutral-200 bg-neutral-50/60 text-[11px] font-medium text-neutral-500">
+                      <th className="py-2.5 pl-4 pr-3 font-medium">Tool</th>
+                      {visibleFutureCols.status !== false && <th className="px-3 py-2.5 font-medium">Status</th>}
+                      {visibleFutureCols.launchWeek !== false && <th className="px-3 py-2.5 font-medium">Launch Week</th>}
+                      {visibleFutureCols.countdown !== false && <th className="px-3 py-2.5 font-medium">Countdown</th>}
+                      {visibleFutureCols.category !== false && <th className="px-3 py-2.5 font-medium">Categories</th>}
+                      {visibleFutureCols.owner !== false && <th className="px-3 py-2.5 font-medium">Owner</th>}
+                      <th className="py-2.5 pl-3 pr-4 text-right font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100 text-xs">
+                    {filteredFutureLaunches.map((item) => {
+                      const logoSrc = item.logoUrl || getWebsiteFavicon(item.url);
+                      const weekInfo = getWeekByNumber(item.targetWeekNumber);
+                      const dateRangeStr = formatWeekDateRange(weekInfo, '–');
+                      const remainingMs = Math.max(0, item.targetLaunchMs - Date.now());
+
+                      return (
+                        <tr key={item.id} className="group hover:bg-neutral-50/70 transition-colors">
+                          <td className="py-3 pl-4 pr-3 max-w-[320px] xl:max-w-[420px]">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleViewFutureDetails(item);
+                                  playSound('click', soundEnabled);
+                                }}
+                                className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 cursor-pointer"
+                              >
+                                <ProductLogo
+                                  src={logoSrc}
+                                  alt={item.name}
+                                  containerClassName="h-full w-full flex items-center justify-center"
+                                  iconClassName="h-4 w-4 text-neutral-400"
+                                />
+                              </button>
+                              <div className="min-w-0">
                                 <button
                                   type="button"
                                   onClick={() => {
                                     handleViewFutureDetails(item);
                                     playSound('click', soundEnabled);
                                   }}
-                                  className="text-base font-black text-neutral-950 tracking-tight hover:text-sky-600 cursor-pointer transition-colors text-left"
+                                  className="block truncate font-semibold text-neutral-950 hover:text-sky-600 text-left cursor-pointer"
                                 >
                                   {item.name}
                                 </button>
-                                <span className="rounded-md bg-neutral-100 border border-neutral-200 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
-                                  {item.category}
-                                </span>
-                                {item.pricingModel && (
-                                  <span className="rounded-md bg-neutral-100 border border-neutral-200 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
-                                    {item.pricingModel}
-                                  </span>
-                                )}
-                                {item.autoRelaunch && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                                    <Rocket className="h-2.5 w-2.5" /> Auto-Relaunch
-                                  </span>
-                                )}
-                              </div>
-
-                              <p className="text-xs text-neutral-600 line-clamp-2">
-                                {item.tagline}
-                              </p>
-
-                              <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-neutral-500">
                                 <a
                                   href={item.url.startsWith('http') ? item.url : `https://${item.url}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-sky-600 hover:underline"
-                                  onClick={(e) => e.stopPropagation()}
+                                  className="block truncate text-[11px] text-neutral-400 hover:text-neutral-600 hover:underline"
                                 >
-                                  <Globe className="h-3 w-3" />
-                                  <span className="truncate max-w-[200px]">{item.url.replace(/^https?:\/\//i, '')}</span>
-                                  <ExternalLink className="h-2.5 w-2.5" />
+                                  {formatCleanDomain(item.url)}
                                 </a>
-
-                                <span className="text-neutral-300">•</span>
-                                <span>Target Launch: {targetDateStr}</span>
-
-                                {item.creatorName && (
-                                  <>
-                                    <span className="text-neutral-300">•</span>
-                                    <span className="inline-flex items-center gap-1">
-                                      <User className="h-3 w-3 text-neutral-400" />
-                                      {item.creatorName}
-                                    </span>
-                                  </>
-                                )}
                               </div>
                             </div>
-                          </div>
+                          </td>
 
-                          {/* Action Buttons */}
-                          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 self-start sm:self-center">
-                            {/* Publish Live Now */}
-                            <button
-                              type="button"
-                              onClick={() => handlePublishFutureItemLive(item)}
-                              title="Override schedule and launch immediately to live directory"
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-all cursor-pointer"
-                            >
-                              <Rocket className="h-3.5 w-3.5" />
-                              <span>Publish Live Now</span>
-                            </button>
+                          {visibleFutureCols.status !== false && (
+                            <td className="px-3 py-3 whitespace-nowrap">
+                              {item.isApproved ? (
+                                <StatusPill label="Scheduled" tone="sky" />
+                              ) : (
+                                <StatusPill label="Pending" tone="amber" />
+                              )}
+                            </td>
+                          )}
 
-                            {/* Reschedule Date/Week */}
-                            <button
-                              type="button"
-                              onClick={() => handleOpenReschedule(item)}
-                              title="Change scheduled launch week"
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 active:scale-95 px-3 py-1.5 text-xs font-bold text-neutral-700 transition-all cursor-pointer"
-                            >
-                              <Calendar className="h-3.5 w-3.5 text-sky-600" />
-                              <span>Reschedule</span>
-                            </button>
+                          {visibleFutureCols.launchWeek !== false && (
+                            <td className="px-3 py-3 whitespace-nowrap text-xs text-neutral-700 font-medium">
+                              Week {item.targetWeekNumber} · {dateRangeStr}
+                            </td>
+                          )}
 
-                            {/* View Details */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                handleViewFutureDetails(item);
-                                playSound('click', soundEnabled);
-                              }}
-                              title="Inspect full details, screenshots, and pitch"
-                              className="inline-flex items-center justify-center rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 p-2 text-neutral-600 hover:text-neutral-900 transition-colors cursor-pointer"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </button>
+                          {visibleFutureCols.countdown !== false && (
+                            <td className="px-3 py-3 whitespace-nowrap text-xs text-neutral-500 font-mono-num">
+                              in {formatRemainingMs(remainingMs)}
+                            </td>
+                          )}
 
-                            {/* Delist / Reject */}
-                            <button
-                              type="button"
-                              onClick={() => handleDelistFutureItem(item)}
-                              title="Remove or reject from future queue"
-                              className="inline-flex items-center justify-center rounded-lg border border-neutral-200 bg-white hover:border-red-300 hover:bg-red-50 p-2 text-neutral-400 hover:text-red-600 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </>
+                          {visibleFutureCols.category !== false && (
+                            <td className="px-3 py-3 text-xs text-neutral-600 max-w-[160px] truncate">
+                              {item.category}
+                            </td>
+                          )}
+
+                          {visibleFutureCols.owner !== false && (
+                            <td className="px-3 py-3">
+                              <OwnerBadge name={item.creatorName} email={item.userEmail} />
+                            </td>
+                          )}
+
+                          <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handlePublishFutureItemLive(item)}
+                                title="Publish live immediately"
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer"
+                              >
+                                <Rocket className="h-3 w-3" />
+                                <span>Publish Live</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenReschedule(item)}
+                                title="Reschedule launch week"
+                                className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                              >
+                                Reschedule
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleViewFutureDetails(item);
+                                  playSound('click', soundEnabled);
+                                }}
+                                title="View details"
+                                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelistFutureItem(item)}
+                                title="Remove from queue"
+                                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              </>
+            )}
+          </div>
         )}
 
         {/* ============================================================ */}
         {/* LIVE PRODUCTS MANAGEMENT VIEW */}
         {/* ============================================================ */}
         {activeView === 'products' && (
-          <>
-            {/* Products Metrics */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-400 mb-1">
-                  <span>Top 3</span>
-                  <Trophy className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-white">3</div>
-                <p className="text-[11px] text-neutral-400 mt-1">Top 3 ranking products</p>
-              </div>
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-emerald-500 mb-1">
-                  <span>Live Products</span>
-                  <CheckCircle2 className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-white">{products.filter((p) => !isSponsorOnlyProduct(p)).length}</div>
-                <p className="text-[11px] text-neutral-400 mt-1">In the directory</p>
-              </div>
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-mint-600 mb-1">
-                  <span>Verified Startups</span>
-                  <VerifiedBadge className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-mint-600">
-                  {products.filter((p) => p.verified).length}
-                </div>
-                <p className="text-[11px] text-neutral-400 mt-1">Verified with badge</p>
-              </div>
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
-                <div className="flex items-center justify-between text-xs font-bold text-neutral-400 mb-1">
-                  <span>Total Upvotes</span>
-                  <ArrowUpDown className="h-4 w-4" />
-                </div>
-                <div className="text-2xl sm:text-3xl font-black text-white">
-                  {products.reduce((sum, p) => sum + (p.upvotes ?? 0), 0).toLocaleString()}
-                </div>
-                <p className="text-[11px] text-neutral-400 mt-1">Across all products</p>
-              </div>
+          <div className="space-y-4">
+            {/* Underlined Status Tabs */}
+            <div className="flex items-center gap-5 overflow-x-auto border-b border-neutral-200 scrollbar-none">
+              {(
+                [
+                  { key: 'all' as const, label: 'All', count: sortedProducts.length },
+                  {
+                    key: 'verified' as const,
+                    label: 'Verified',
+                    count: sortedProducts.filter((p) => p.verified).length,
+                  },
+                  {
+                    key: 'unverified' as const,
+                    label: 'Unverified',
+                    count: sortedProducts.filter((p) => !p.verified).length,
+                  },
+                  {
+                    key: 'relaunch' as const,
+                    label: 'Auto-Relaunch',
+                    count: sortedProducts.filter((p) => p.autoRelaunch || p.autoRelaunchPaid).length,
+                  },
+                ] as const
+              ).map((tab) => {
+                const active = productVerifiedFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      setProductVerifiedFilter(tab.key);
+                      playSound('click', soundEnabled);
+                    }}
+                    className={`relative flex items-center gap-2 pb-2.5 text-xs transition-colors whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
+                      active
+                        ? 'border-neutral-950 font-semibold text-neutral-950'
+                        : 'border-transparent font-medium text-neutral-500 hover:text-neutral-900'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold font-mono-num text-neutral-600">
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Featured Spotlight Summary Banner */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-amber-300/80 bg-gradient-to-r from-amber-50/50 via-amber-50/20 to-white p-3 mb-2">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500 text-white shadow-2xs">
-                  <Crown className="h-4 w-4" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-neutral-950">
-                    Featured Spotlight: {activeFeaturedProducts.length > 0 ? `${activeFeaturedProducts.length} tool${activeFeaturedProducts.length > 1 ? 's' : ''} active` : isEmptyFeatured ? 'Empty (Hidden)' : 'Default Open Spotlight Banner'}
-                  </span>
-                  <p className="text-[11px] text-neutral-500">
-                    {activeFeaturedProducts.length > 0
-                      ? activeFeaturedProducts.map((p) => p.name).join(', ')
-                      : 'You can feature any product below using the "Feature" button.'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveView('featured');
-                  playSound('click', soundEnabled);
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer self-start sm:self-auto"
-              >
-                <span>Manage Featured</span>
-                <Crown className="h-3 w-3" />
-              </button>
-            </div>
-
-            {/* Products Search & Filter */}
-            <div className="rounded-xl border border-neutral-200 bg-white p-3.5 sm:p-4 flex flex-col gap-3">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="relative w-full sm:w-80">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
+            {/* Filter & Toolbar Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                   <input
                     type="text"
                     value={productSearchQuery}
                     onChange={(e) => setProductSearchQuery(e.target.value)}
-                    placeholder="Search live products by name, category, or URL..."
-                    className="w-full rounded-lg border border-neutral-200 bg-white pl-8.5 pr-3 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-mint-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-mint-500/30"
+                    placeholder="Name or URL..."
+                    className="h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
                   />
                   {productSearchQuery && (
-                    <button type="button" onClick={() => setProductSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-950">
+                    <button
+                      type="button"
+                      onClick={() => setProductSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                    >
                       <X className="h-3 w-3" />
                     </button>
                   )}
                 </div>
 
-                {/* Verified Filter Toggles */}
-                <div className="flex items-center gap-1 w-full sm:w-auto shrink-0 rounded-lg bg-neutral-100 p-1 border border-neutral-200 overflow-x-auto">
+                <CategoryFilterPopover
+                  value={productCategoryFilter}
+                  options={ADMIN_CATEGORIES}
+                  onChange={setProductCategoryFilter}
+                />
+
+                {(productCategoryFilter !== 'All' || productSearchQuery.trim()) && (
                   <button
                     type="button"
-                    onClick={() => setProductVerifiedFilter('all')}
-                    className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${productVerifiedFilter === 'all'
-                      ? 'bg-neutral-950 text-white shadow-xs'
-                      : 'text-neutral-500 hover:text-neutral-950'
-                      }`}
+                    onClick={() => {
+                      setProductCategoryFilter('All');
+                      setProductSearchQuery('');
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
                   >
-                    All ({products.length})
+                    <X className="h-3 w-3" />
+                    <span>Reset</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setProductVerifiedFilter('verified')}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${productVerifiedFilter === 'verified'
-                      ? 'bg-mint-500 text-white shadow-xs'
-                      : 'text-neutral-500 hover:text-neutral-950'
-                      }`}
-                  >
-                    <VerifiedBadge className="h-3 w-3" />
-                    <span>Verified ({products.filter((p) => p.verified).length})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setProductVerifiedFilter('unverified')}
-                    className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${productVerifiedFilter === 'unverified'
-                      ? 'bg-neutral-950 text-white shadow-xs'
-                      : 'text-neutral-500 hover:text-neutral-950'
-                      }`}
-                  >
-                    Unverified ({products.filter((p) => !p.verified).length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setProductVerifiedFilter(productVerifiedFilter === 'relaunch' ? 'all' : 'relaunch')}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${productVerifiedFilter === 'relaunch'
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-neutral-500 hover:text-neutral-950'
-                      }`}
-                  >
-                    <Rocket className="h-3 w-3" />
-                    <span>Auto-Relaunch ({products.filter((p) => p.autoRelaunch || p.autoRelaunchPaid).length})</span>
-                  </button>
-                </div>
+                )}
               </div>
 
-              {/* Categories */}
-              <div className="flex items-center gap-1.5 w-full overflow-x-auto pb-1 sm:pb-0">
-                {(['All', 'AI Tools', 'Developer Tools', 'Productivity', 'Design & UI', 'SaaS & Indie', 'Crypto & Web3'] as const).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setProductCategoryFilter(cat)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${productCategoryFilter === cat
-                      ? 'bg-mint-500 text-white'
-                      : 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
-                      }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Products Table */}
-            <div className="space-y-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
-                <div>
-                  <h2 className="text-xs font-bold  text-neutral-400 flex items-center gap-1.5">
-                    <span>Live Products Management</span>
-                    <span className="font-normal text-neutral-500">({filteredProducts.length})</span>
-                  </h2>
-                  <p className="text-[11px] text-neutral-500 hidden sm:block mt-0.5">
-                    Products ranked sequentially. Use ▲/▼ buttons to reorder rankings directly on the live leaderboard.
-                  </p>
-                </div>
+              <div className="flex items-center gap-2 shrink-0">
                 {onAutoRankByUpvotes && (
                   <button
                     type="button"
@@ -2059,268 +2660,405 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         onAutoRankByUpvotes();
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 transition-colors cursor-pointer"
-                    title="Automatically re-index all products based on upvote standings"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                    title="Re-index all products by upvote standings"
                   >
                     <ArrowUpDown className="h-3.5 w-3.5 text-mint-600" />
-                    <span>Auto-Rank by Upvotes</span>
+                    <span>Auto-Rank</span>
                   </button>
                 )}
-              </div>
-              {filteredProducts.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-neutral-200 bg-white p-8 sm:p-12 text-center space-y-3">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-800 text-neutral-400">
-                    <AlertCircle className="h-6 w-6" />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-black text-neutral-950">No products found</h3>
-                    <p className="text-xs text-neutral-400 max-w-sm mx-auto">Try changing your search or category filter.</p>
-                  </div>
+
+                <div className="hidden md:block">
+                  <ColumnsToggleMenu
+                    columns={[
+                      { key: 'status', label: 'Status' },
+                      { key: 'category', label: 'Categories' },
+                      { key: 'upvotes', label: 'Upvotes' },
+                    ]}
+                    visible={visibleProductCols}
+                    onToggle={(key) =>
+                      setVisibleProductCols((prev) => ({ ...prev, [key]: prev[key] === false }))
+                    }
+                  />
                 </div>
-              ) : (
-                <div className="space-y-2">
+              </div>
+            </div>
+
+            {/* Products Table */}
+            {filteredProducts.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center space-y-3">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500">
+                  <AlertCircle className="h-5 w-5" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold text-neutral-950">No products found</h3>
+                  <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+                    Try changing your search or category filter.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Mobile Card List (< md) */}
+                <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
                   {filteredProducts.map((product) => {
-                    const isTopThree = (product.rank ?? 0) <= 3;
                     const logoSrc = product.logoUrl || getWebsiteFavicon(product.url);
+                    const currentIndex = sortedProducts.findIndex((p) => p.id === product.id);
+                    const displayRank = product.rank || (currentIndex >= 0 ? currentIndex + 1 : 1);
+                    const canMoveUp = currentIndex > 0;
+                    const canMoveDown = currentIndex >= 0 && currentIndex < sortedProducts.length - 1;
+                    const isFeat = activeFeaturedIds.includes(product.id);
+                    const activeSponsor = sponsors.find(
+                      (s) => s.productId === product.id && s.status === 'active' && s.expiresAt > Date.now()
+                    );
 
-                    const productRow = (
-                      <div
-                        key={product.id}
-                        className="rounded-xl border border-neutral-200 bg-white p-4 transition-all hover:border-neutral-200"
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                          {/* Rank Badge + Move Up/Down Controls */}
-                          {(() => {
-                            const currentIndex = sortedProducts.findIndex((p) => p.id === product.id);
-                            const displayRank = product.rank || (currentIndex >= 0 ? currentIndex + 1 : 1);
-                            const canMoveUp = currentIndex > 0;
-                            const canMoveDown = currentIndex >= 0 && currentIndex < sortedProducts.length - 1;
-
-                            return (
-                              <div className="flex items-center gap-2 shrink-0">
-                                {displayRank === 1 || displayRank === 2 || displayRank === 3 ? (
-                                  <RankMedal rank={displayRank as 1 | 2 | 3} className="h-9 w-9" />
-                                ) : (
-                                  <div className="flex h-9 w-9 items-center justify-center rounded-lg font-black text-sm shadow-2xs bg-neutral-800 text-neutral-300">
-                                    #{displayRank}
-                                  </div>
-                                )}
-
-                                {onAssignRank && (
-                                  <div className="flex flex-col gap-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleMoveUp(product)}
-                                      disabled={!canMoveUp}
-                                      className={`rounded p-1 text-xs transition-colors cursor-pointer ${!canMoveUp
-                                        ? 'text-neutral-600 cursor-not-allowed'
-                                        : 'text-neutral-400 hover:bg-neutral-800 hover:text-white'
-                                        }`}
-                                      title="Move Up in Rank"
-                                    >
-                                      <ChevronUp className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleMoveDown(product)}
-                                      disabled={!canMoveDown}
-                                      className={`rounded p-1 text-xs transition-colors cursor-pointer ${!canMoveDown
-                                        ? 'text-neutral-600 cursor-not-allowed'
-                                        : 'text-neutral-400 hover:bg-neutral-800 hover:text-white'
-                                        }`}
-                                      title="Move Down in Rank"
-                                    >
-                                      <ChevronDown className="h-3.5 w-3.5" />
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })()}
-
-                          {/* Product Info */}
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                    return (
+                      <div key={`mp-${product.id}`} className="p-3.5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-100 font-mono-num text-[11px] font-bold text-neutral-700">
+                              #{displayRank}
+                            </span>
                             <ProductLogo
                               src={logoSrc}
                               alt={product.name}
-                              containerClassName="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-2xs"
-                              iconClassName="h-5 w-5 text-black shrink-0"
+                              containerClassName="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                              iconClassName="h-4 w-4 text-neutral-400"
                             />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <h3 className="text-sm font-black text-neutral-950 tracking-tight truncate">{product.name}</h3>
-                                {product.verified && <VerifiedBadge className="h-4 w-4 shrink-0" title="Verified Startup" />}
-                                {isTopThree && (
-                                  <span className="rounded-md bg-white/10 border border-white/30 px-1.5 py-0.5 text-[9px] font-bold text-white shrink-0">
-                                    Top {product.rank}
-                                  </span>
-                                )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1">
+                                <span className="truncate text-xs font-semibold text-neutral-950">
+                                  {product.name}
+                                </span>
+                                {product.verified && <VerifiedBadge className="h-3.5 w-3.5 shrink-0" />}
                               </div>
-                              <p className="text-xs text-neutral-400 truncate">{product.tagline}</p>
+                              <div className="truncate text-[11px] text-neutral-400">
+                                {formatCleanDomain(product.url)}
+                              </div>
                             </div>
                           </div>
 
-                          {/* Meta: Category & Upvotes & Score */}
-                          <div className="flex items-center gap-3 shrink-0 text-[11px] text-neutral-500">
-                            <span className="rounded-md bg-neutral-800 border border-neutral-200 px-2 py-0.5 font-bold text-neutral-300">
-                              {product.category}
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="inline-flex items-center gap-0.5 font-mono-num text-xs font-semibold text-neutral-700 mr-1">
+                              <ChevronUp className="h-3.5 w-3.5 text-mint-600" />
+                              {product.upvotes ?? 0}
                             </span>
-
-                            <div className="flex items-center gap-1 font-bold">
-                              <ChevronUp className="h-3.5 w-3.5 text-mint-500 shrink-0" />
-                              <span className="font-mono-num">{product.upvotes ?? 0}</span>
-                              <span className="text-neutral-400">upvotes</span>
-                            </div>
-                          </div>
-
-                          {/* Actions */}
-                          <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                            {(() => {
-                              const linkedSponsor = sponsorByProductId.get(product.id);
-                              if (!linkedSponsor) return null;
-                              const isPaused = linkedSponsor.status === 'paused';
-                              const remainingMs = isPaused
-                                ? linkedSponsor.pausedRemainingMs ?? Math.max(0, linkedSponsor.expiresAt - Date.now())
-                                : Math.max(0, linkedSponsor.expiresAt - Date.now());
-                              return (
+                            {onAssignRank && (
+                              <>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    playSound('click', soundEnabled);
-                                    setActiveView('sponsors');
-                                  }}
-                                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold transition-all cursor-pointer shadow-2xs ${isPaused
-                                    ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                    : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
-                                    }`}
-                                  title={`Sponsor placements are managed in the Sponsors tab. This product has a ${linkedSponsor.status} ${linkedSponsor.tier} placement.`}
+                                  onClick={() => handleMoveUp(product)}
+                                  disabled={!canMoveUp}
+                                  className="rounded border border-neutral-200 p-1 text-neutral-600 disabled:opacity-30"
                                 >
-                                  {isPaused ? (
-                                    <Pause className="h-3 w-3 text-amber-600" />
-                                  ) : (
-                                    <Award className="h-3 w-3" />
-                                  )}
-                                  <span>
-                                    {isPaused ? 'Sponsor paused' : `Sponsored (${linkedSponsor.tier})`}
-                                    {' · '}
-                                    {formatRemainingMs(remainingMs)} left
-                                  </span>
+                                  <ChevronUp className="h-3 w-3" />
                                 </button>
-                              );
-                            })()}
-
-                            {/* Featured Spotlight Toggle */}
-                            {(() => {
-                              const isFeat = activeFeaturedIds.includes(product.id);
-                              const featRank = isFeat ? activeFeaturedIds.indexOf(product.id) + 1 : null;
-                              return (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    if (isFeat) {
-                                      handleRemoveFeatured(product.id);
-                                    } else {
-                                      handleAddFeatured(product.id);
-                                    }
-                                  }}
-                                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${isFeat
-                                    ? 'border-amber-400 bg-amber-50 text-amber-800 shadow-2xs hover:bg-amber-100 hover:border-amber-500'
-                                    : 'border-neutral-200 bg-white text-neutral-600 hover:border-amber-400 hover:text-amber-700 hover:bg-amber-50/50'
-                                    }`}
-                                  title={
-                                    isFeat
-                                      ? `"${product.name}" is #${featRank} Featured — click to remove`
-                                      : `Click to add "${product.name}" to Featured spotlight`
-                                  }
+                                  onClick={() => handleMoveDown(product)}
+                                  disabled={!canMoveDown}
+                                  className="rounded border border-neutral-200 p-1 text-neutral-600 disabled:opacity-30"
                                 >
-                                  <Crown className={`h-3.5 w-3.5 shrink-0 ${isFeat ? 'text-amber-500 fill-amber-500' : 'text-neutral-400'}`} />
-                                  <span>{isFeat ? `Featured (#${featRank})` : 'Feature'}</span>
+                                  <ChevronDown className="h-3 w-3" />
                                 </button>
-                              );
-                            })()}
-
-                            {(() => {
-                              const activeSponsor = sponsors.find(
-                                (s) => s.productId === product.id && s.status === 'active' && s.expiresAt > Date.now()
-                              );
-                              return (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (activeSponsor) {
-                                      playSound('click', soundEnabled);
-                                      onEndSponsor(activeSponsor.id);
-                                    } else {
-                                      openAssignSponsorModal(product);
-                                    }
-                                  }}
-                                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${activeSponsor
-                                    ? 'border-blue-500/50 bg-blue-50 text-blue-700 hover:bg-blue-100 shadow-2xs'
-                                    : 'border-neutral-200 bg-neutral-100 text-neutral-500 hover:border-blue-400 hover:text-blue-700 hover:bg-blue-50/60'
-                                    }`}
-                                  title={
-                                    activeSponsor
-                                      ? `"${product.name}" is Sponsored — click to end sponsor placement`
-                                      : `Assign "${product.name}" to Sidebar Sponsor rail`
-                                  }
-                                >
-                                  <Megaphone className={`h-3.5 w-3.5 shrink-0 ${activeSponsor ? 'text-blue-600' : 'text-neutral-400'}`} />
-                                  <span>{activeSponsor ? 'Sponsored' : 'Sponsor'}</span>
-                                </button>
-                              );
-                            })()}
-
-                            {onToggleVerified && (
-                              <button
-                                type="button"
-                                onClick={() => onToggleVerified(product.id, !product.verified)}
-                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${product.verified
-                                  ? 'border-mint-500/50 bg-mint-500/10 text-mint-600 hover:bg-mint-500/20 hover:border-mint-400 shadow-2xs'
-                                  : 'border-neutral-200 bg-neutral-100 text-neutral-500 hover:border-mint-500/60 hover:text-mint-700'
-                                  }`}
-                                title={product.verified ? `"${product.name}" is verified — click to remove verification` : `Click to verify "${product.name}"`}
-                              >
-                                {product.verified ? (
-                                  <>
-                                    <VerifiedBadge className="h-3.5 w-3.5 shrink-0" />
-                                    <span>Verified</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <BadgeCheck className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
-                                    <span>Verify</span>
-                                  </>
-                                )}
-                              </button>
+                              </>
                             )}
-                            <a
-                              href={product.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="rounded-lg border border-neutral-200 bg-white p-2 text-neutral-400 hover:border-mint-500/60 hover:text-white transition-all cursor-pointer"
-                              title="Visit website"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-500">
+                          <span>{product.category}</span>
+                          {isFeat && <StatusPill label="Featured" tone="amber" />}
+                          {activeSponsor && <StatusPill label={`Sponsor (${activeSponsor.tier})`} tone="blue" />}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              isFeat ? handleRemoveFeatured(product.id) : handleAddFeatured(product.id)
+                            }
+                            className={`rounded-lg border px-2 py-1 text-[11px] font-medium ${
+                              isFeat
+                                ? 'border-amber-300 bg-amber-50 text-amber-800'
+                                : 'border-neutral-200 bg-white text-neutral-700'
+                            }`}
+                          >
+                            {isFeat ? 'Featured' : 'Feature'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              activeSponsor ? onEndSponsor(activeSponsor.id) : openAssignSponsorModal(product)
+                            }
+                            className={`rounded-lg border px-2 py-1 text-[11px] font-medium ${
+                              activeSponsor
+                                ? 'border-blue-200 bg-blue-50 text-blue-700'
+                                : 'border-neutral-200 bg-white text-neutral-700'
+                            }`}
+                          >
+                            {activeSponsor ? 'Sponsored' : 'Sponsor'}
+                          </button>
+                          {onToggleVerified && (
                             <button
                               type="button"
-                              onClick={() => handleDelist(product)}
-                              className="rounded-lg border border-neutral-200 bg-white p-2 text-neutral-400 hover:text-red-400 hover:border-red-400/70 hover:bg-red-500/10 transition-all cursor-pointer"
-                              title={`Delist "${product.name}" from directory`}
+                              onClick={() => onToggleVerified(product.id, !product.verified)}
+                              className={`rounded-lg border px-2 py-1 text-[11px] font-medium ${
+                                product.verified
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  : 'border-neutral-200 bg-white text-neutral-700'
+                              }`}
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              {product.verified ? 'Verified' : 'Verify'}
                             </button>
-                          </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDelist(product)}
+                            className="rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600"
+                          >
+                            Delist
+                          </button>
                         </div>
                       </div>
                     );
-
-                    return productRow;
                   })}
                 </div>
-              )}
-            </div>
-          </>
+
+                {/* Desktop Table (>= md) */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                  <table className="w-full min-w-[780px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-neutral-200 bg-neutral-50/60 text-[11px] font-medium text-neutral-500">
+                      <th className="py-2.5 pl-4 pr-2 font-medium w-24">Rank</th>
+                      <th className="px-3 py-2.5 font-medium">Tool</th>
+                      {visibleProductCols.status !== false && <th className="px-3 py-2.5 font-medium">Status</th>}
+                      {visibleProductCols.category !== false && <th className="px-3 py-2.5 font-medium">Categories</th>}
+                      {visibleProductCols.upvotes !== false && <th className="px-3 py-2.5 font-medium">Upvotes</th>}
+                      <th className="py-2.5 pl-3 pr-4 text-right font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100 text-xs">
+                    {filteredProducts.map((product) => {
+                      const logoSrc = product.logoUrl || getWebsiteFavicon(product.url);
+                      const currentIndex = sortedProducts.findIndex((p) => p.id === product.id);
+                      const displayRank = product.rank || (currentIndex >= 0 ? currentIndex + 1 : 1);
+                      const canMoveUp = currentIndex > 0;
+                      const canMoveDown = currentIndex >= 0 && currentIndex < sortedProducts.length - 1;
+                      const linkedSponsor = sponsorByProductId.get(product.id);
+                      const isFeat = activeFeaturedIds.includes(product.id);
+                      const featRank = isFeat ? activeFeaturedIds.indexOf(product.id) + 1 : null;
+                      const activeSponsor = sponsors.find(
+                        (s) => s.productId === product.id && s.status === 'active' && s.expiresAt > Date.now()
+                      );
+
+                      return (
+                        <tr key={product.id} className="group hover:bg-neutral-50/70 transition-colors">
+                          {/* Rank */}
+                          <td className="py-3 pl-4 pr-2 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              {displayRank === 1 || displayRank === 2 || displayRank === 3 ? (
+                                <RankMedal rank={displayRank as 1 | 2 | 3} className="h-7 w-7" />
+                              ) : (
+                                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 font-mono-num text-[11px] font-bold text-neutral-600">
+                                  #{displayRank}
+                                </span>
+                              )}
+
+                              {onAssignRank && (
+                                <div className="flex flex-col">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMoveUp(product)}
+                                    disabled={!canMoveUp}
+                                    className={`rounded p-0.5 transition-colors ${
+                                      !canMoveUp
+                                        ? 'text-neutral-200 cursor-not-allowed'
+                                        : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer'
+                                    }`}
+                                    title="Move Up"
+                                  >
+                                    <ChevronUp className="h-3 w-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMoveDown(product)}
+                                    disabled={!canMoveDown}
+                                    className={`rounded p-0.5 transition-colors ${
+                                      !canMoveDown
+                                        ? 'text-neutral-200 cursor-not-allowed'
+                                        : 'text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer'
+                                    }`}
+                                    title="Move Down"
+                                  >
+                                    <ChevronDown className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* Tool */}
+                          <td className="px-3 py-3 max-w-[340px] xl:max-w-[440px]">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <ProductLogo
+                                src={logoSrc}
+                                alt={product.name}
+                                containerClassName="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-2xs"
+                                iconClassName="h-4 w-4 text-neutral-400 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="truncate font-semibold text-neutral-950">
+                                    {product.name}
+                                  </span>
+                                  {product.verified && (
+                                    <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />
+                                  )}
+                                </div>
+                                <a
+                                  href={product.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="block truncate text-[11px] text-neutral-400 hover:text-neutral-600 hover:underline"
+                                >
+                                  {formatCleanDomain(product.url)}
+                                </a>
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Status / Placements */}
+                          {visibleProductCols.status !== false && (
+                            <td className="px-3 py-3 whitespace-nowrap">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {product.verified ? (
+                                  <StatusPill label="Verified" tone="emerald" />
+                                ) : (
+                                  <StatusPill label="Published" tone="neutral" />
+                                )}
+                                {isFeat && (
+                                  <StatusPill label={`Featured #${featRank}`} tone="amber" />
+                                )}
+                                {linkedSponsor && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      playSound('click', soundEnabled);
+                                      setActiveView('sponsors');
+                                    }}
+                                    className="cursor-pointer"
+                                    title="Manage in Sponsors tab"
+                                  >
+                                    <StatusPill
+                                      label={linkedSponsor.status === 'paused' ? 'Paused Sponsor' : `Sponsor (${linkedSponsor.tier})`}
+                                      tone={linkedSponsor.status === 'paused' ? 'amber' : 'blue'}
+                                    />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          )}
+
+                          {/* Categories */}
+                          {visibleProductCols.category !== false && (
+                            <td className="px-3 py-3 text-xs text-neutral-600 max-w-[160px] truncate">
+                              {product.category}
+                            </td>
+                          )}
+
+                          {/* Upvotes */}
+                          {visibleProductCols.upvotes !== false && (
+                            <td className="px-3 py-3 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 font-mono-num text-xs font-semibold text-neutral-700">
+                                <ChevronUp className="h-3.5 w-3.5 text-mint-600" />
+                                {product.upvotes ?? 0}
+                              </span>
+                            </td>
+                          )}
+
+                          {/* Actions */}
+                          <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  isFeat ? handleRemoveFeatured(product.id) : handleAddFeatured(product.id)
+                                }
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                                  isFeat
+                                    ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                    : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                                }`}
+                              >
+                                <Crown className={`h-3 w-3 ${isFeat ? 'text-amber-500 fill-amber-500' : 'text-neutral-400'}`} />
+                                <span>{isFeat ? 'Featured' : 'Feature'}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (activeSponsor) {
+                                    playSound('click', soundEnabled);
+                                    onEndSponsor(activeSponsor.id);
+                                  } else {
+                                    openAssignSponsorModal(product);
+                                  }
+                                }}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                                  activeSponsor
+                                    ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+                                    : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                                }`}
+                              >
+                                <Megaphone className={`h-3 w-3 ${activeSponsor ? 'text-blue-600' : 'text-neutral-400'}`} />
+                                <span>{activeSponsor ? 'Sponsored' : 'Sponsor'}</span>
+                              </button>
+
+                              {onToggleVerified && (
+                                <button
+                                  type="button"
+                                  onClick={() => onToggleVerified(product.id, !product.verified)}
+                                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                                    product.verified
+                                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                                  }`}
+                                >
+                                  <BadgeCheck className={`h-3 w-3 ${product.verified ? 'text-emerald-600' : 'text-neutral-400'}`} />
+                                  <span>{product.verified ? 'Verified' : 'Verify'}</span>
+                                </button>
+                              )}
+
+                              <a
+                                href={product.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                title="Visit website"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDelist(product)}
+                                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                                title={`Delist "${product.name}"`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              </>
+            )}
+          </div>
         )}
 
         {/* ============================================================ */}
@@ -3014,46 +3752,54 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             onSetSponsorOrder={onSetSponsorOrder}
           />
         )}
-      </main>
+        </main>
+      </div>
+
+      {/* Command Palette (⌘K / Ctrl+K) */}
+      <AdminCommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        items={commandItems}
+      />
 
       {/* Edit Submission Modal */}
       {editingSubmission && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto font-sans">
-          <div className="relative w-full max-w-md rounded-2xl border border-neutral-200 bg-white shadow-2xl p-5 sm:p-6 text-neutral-100 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-black/50 backdrop-blur-xs overflow-y-auto font-sans">
+          <div className="relative w-full max-w-md rounded-2xl border border-neutral-200 bg-white shadow-2xl p-5 sm:p-6 text-neutral-900 animate-in fade-in zoom-in-95 duration-150">
             <button
               type="button"
               onClick={() => setEditingSubmission(null)}
-              className="absolute right-3.5 top-3.5 rounded-xl p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors cursor-pointer"
+              className="absolute right-3.5 top-3.5 rounded-xl p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
 
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-800 text-mint-600 border border-neutral-200 font-bold text-xs shadow-2xs">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-100 text-neutral-800 border border-neutral-200 font-bold text-xs shadow-2xs">
                 <Edit3 className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-base font-black text-neutral-950">Edit Submission</h3>
-                <p className="text-xs text-neutral-400">Modify details before approving</p>
+                <h3 className="text-base font-bold text-neutral-950">Edit Submission</h3>
+                <p className="text-xs text-neutral-500">Modify details before approving</p>
               </div>
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-neutral-300 mb-1">Website Name</label>
-                <input type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-white focus:border-mint-500 focus:outline-none focus:ring-1 focus:ring-mint-500" />
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">Website Name</label>
+                <input type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-neutral-300 mb-1">Website URL</label>
-                <input type="text" required value={editUrl} onChange={(e) => setEditUrl(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-white focus:border-mint-500 focus:outline-none focus:ring-1 focus:ring-mint-500" />
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">Website URL</label>
+                <input type="text" required value={editUrl} onChange={(e) => setEditUrl(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-neutral-300 mb-1">Tagline</label>
-                <textarea required rows={2} value={editTagline} onChange={(e) => setEditTagline(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-white focus:border-mint-500 focus:outline-none focus:ring-1 focus:ring-mint-500" />
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">Tagline</label>
+                <textarea required rows={2} value={editTagline} onChange={(e) => setEditTagline(e.target.value)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-neutral-300 mb-1">Category</label>
-                <select value={editCategory} onChange={(e) => setEditCategory(e.target.value as Category)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-white focus:border-mint-500 focus:outline-none focus:ring-1 focus:ring-mint-500">
+                <label className="block text-xs font-semibold text-neutral-700 mb-1">Category</label>
+                <select value={editCategory} onChange={(e) => setEditCategory(e.target.value as Category)} className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20">
                   <option value="AI Tools">AI Tools</option>
                   <option value="Developer Tools">Developer Tools</option>
                   <option value="Productivity">Productivity</option>
@@ -3064,57 +3810,57 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               </div>
 
               {/* Offer / Discount Details */}
-              <div className="rounded-xl border border-neutral-200 bg-white p-3 space-y-2.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400">
+              <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700">
                   <Tag className="h-3.5 w-3.5" />
                   <span>Offer / Discount Details (Optional)</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[10px] font-medium text-neutral-400 mb-0.5">Discount Offer</label>
+                    <label className="block text-[10px] font-medium text-neutral-500 mb-0.5">Discount Offer</label>
                     <input
                       type="text"
                       placeholder="e.g. 20% OFF"
                       value={editOfferDiscount}
                       onChange={(e) => setEditOfferDiscount(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-mint-500 focus:outline-none"
+                      className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-neutral-400 mb-0.5">Promo / Coupon Code</label>
+                    <label className="block text-[10px] font-medium text-neutral-500 mb-0.5">Promo / Coupon Code</label>
                     <input
                       type="text"
                       placeholder="e.g. TOPSAAS20"
                       value={editOfferCode}
                       onChange={(e) => setEditOfferCode(e.target.value.toUpperCase())}
-                      className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-mono text-neutral-900 placeholder-neutral-400 focus:border-mint-500 focus:outline-none"
+                      className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-mono text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-neutral-400 mb-0.5">Redeem URL (if different)</label>
+                  <label className="block text-[10px] font-medium text-neutral-500 mb-0.5">Redeem URL (if different)</label>
                   <input
                     type="url"
                     placeholder="https://example.com/pricing?code=TOPSAAS"
                     value={editOfferUrl}
                     onChange={(e) => setEditOfferUrl(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-mint-500 focus:outline-none"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-neutral-400 mb-0.5">Offer Terms / Description</label>
+                  <label className="block text-[10px] font-medium text-neutral-500 mb-0.5">Offer Terms / Description</label>
                   <input
                     type="text"
                     placeholder="e.g. First 3 months for early adopters"
                     value={editOfferDetails}
                     onChange={(e) => setEditOfferDetails(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-mint-500 focus:outline-none"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
                   />
                 </div>
               </div>
               <div className="pt-2 flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setEditingSubmission(null)} className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50">Cancel</button>
-                <button type="submit" className="rounded-xl bg-white px-4 py-2 text-xs font-black text-black hover:bg-neutral-200">Save Changes</button>
+                <button type="button" onClick={() => setEditingSubmission(null)} className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer">Cancel</button>
+                <button type="submit" className="rounded-xl bg-neutral-950 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 cursor-pointer">Save Changes</button>
               </div>
             </form>
           </div>
@@ -3123,20 +3869,20 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
       {/* Revoke Confirmation Modal */}
       {revokeTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md font-sans">
-          <div className="relative w-full max-w-sm rounded-2xl border border-neutral-200 bg-white shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-150 text-white">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-950/40 border border-red-800/60 mb-4">
-              <XCircle className="h-6 w-6 text-red-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs font-sans">
+          <div className="relative w-full max-w-sm rounded-2xl border border-neutral-200 bg-white shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-150 text-neutral-900">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 border border-red-200 mb-4">
+              <XCircle className="h-6 w-6 text-red-600" />
             </div>
-            <h3 className="text-base font-black text-neutral-950 mb-1">Revoke Approval?</h3>
-            <p className="text-xs text-neutral-400 mb-5">
-              <span className="font-bold text-white">{revokeTarget.name}</span> will be removed from the live directory. This action can be undone by restoring the submission.
+            <h3 className="text-base font-bold text-neutral-950 mb-1">Revoke Approval?</h3>
+            <p className="text-xs text-neutral-500 mb-5">
+              <span className="font-semibold text-neutral-900">{revokeTarget.name}</span> will be removed from the live directory. This action can be undone by restoring the submission.
             </p>
             <div className="flex items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => setRevokeTarget(null)}
-                className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer"
+                className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-all cursor-pointer"
               >
                 Cancel
               </button>
@@ -3146,7 +3892,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   handleReject(revokeTarget.id);
                   setRevokeTarget(null);
                 }}
-                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-neutral-950 hover:bg-red-700 transition-all cursor-pointer active:scale-[0.98]"
+                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 transition-all cursor-pointer active:scale-[0.98]"
               >
                 Yes, Revoke
               </button>
@@ -3169,55 +3915,48 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
         return (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto font-sans"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-xs overflow-y-auto font-sans"
             onClick={() => setViewingDetailsSubmission(null)}
           >
             <div
-              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden text-white animate-in fade-in zoom-in-95 duration-150"
+              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden text-neutral-900 animate-in fade-in zoom-in-95 duration-150"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
-              <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-neutral-200 bg-[#242424]">
+              <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-neutral-200 bg-neutral-50/70">
                 <div className="flex items-start gap-4 min-w-0">
                   <ProductLogo
                     src={logoSrc}
                     alt={sub.name}
-                    containerClassName="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 shadow-md"
+                    containerClassName="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs"
                     iconClassName="h-7 w-7 text-neutral-400 shrink-0"
                   />
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">{sub.name}</h2>
+                      <h2 className="text-xl sm:text-2xl font-bold text-neutral-950 tracking-tight">{sub.name}</h2>
 
-                      {isUnderReview && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-500/40 px-2.5 py-0.5 text-xs font-bold text-amber-300">
-                          <Clock className="h-3.5 w-3.5" /> Pending Approval
-                        </span>
-                      )}
+                      {isUnderReview && <StatusPill label="Pending Approval" tone="amber" />}
                       {isApproved && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-xs font-bold text-emerald-300">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Approved & Live {liveProduct?.rank ? `(#${liveProduct.rank})` : ''}
-                        </span>
+                        <StatusPill
+                          label={`Approved & Live${liveProduct?.rank ? ` (#${liveProduct.rank})` : ''}`}
+                          tone="emerald"
+                        />
                       )}
-                      {isRejected && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 border border-red-500/40 px-2.5 py-0.5 text-xs font-bold text-red-300">
-                          <XCircle className="h-3.5 w-3.5" /> Rejected
-                        </span>
-                      )}
+                      {isRejected && <StatusPill label="Rejected" tone="red" />}
 
-                      <span className="rounded-lg bg-neutral-800 border border-neutral-200 px-2.5 py-0.5 text-xs font-bold text-neutral-300">
+                      <span className="rounded-lg bg-neutral-100 border border-neutral-200 px-2.5 py-0.5 text-xs font-semibold text-neutral-700">
                         {sub.category}
                       </span>
                     </div>
 
-                    <p className="text-sm text-neutral-300 font-medium">{sub.tagline}</p>
+                    <p className="text-sm text-neutral-600 font-medium">{sub.tagline}</p>
 
-                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-neutral-400">
+                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-neutral-500">
                       <a
                         href={sub.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-mint-600 font-bold hover:underline"
+                        className="inline-flex items-center gap-1 text-mint-600 font-semibold hover:underline"
                       >
                         <Globe className="h-3.5 w-3.5 text-mint-600" />
                         <span>{sub.url}</span>
@@ -3231,15 +3970,15 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewingDetailsSubmission(null)}
-                  className="rounded-xl border border-neutral-200 bg-white p-2 text-neutral-500 hover:text-neutral-950 hover:bg-neutral-700 transition-all cursor-pointer shrink-0"
+                  className="rounded-xl border border-neutral-200 bg-white p-2 text-neutral-500 hover:text-neutral-950 hover:bg-neutral-100 transition-all cursor-pointer shrink-0"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
               {/* Action Toolbar Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 border-b border-neutral-200 bg-neutral-100">
-                <span className="text-xs font-bold text-neutral-400">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 border-b border-neutral-200 bg-neutral-50">
+                <span className="text-xs font-semibold text-neutral-500">
                   Admin Actions for this Launch:
                 </span>
 
@@ -3273,7 +4012,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           handleReject(sub.id);
                           setViewingDetailsSubmission({ ...sub, status: 'rejected' });
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-400 hover:bg-red-500/20 hover:border-red-500 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 hover:border-red-300 transition-all cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" />
                         <span>Reject</span>
@@ -3289,7 +4028,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           onClick={() => onToggleVerified(liveProduct.id, !liveProduct.verified)}
                           className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${liveProduct.verified
                             ? 'border-mint-500/50 bg-mint-500/10 text-mint-600 hover:bg-mint-500/20 shadow-2xs'
-                            : 'border-neutral-200 bg-white text-neutral-300 hover:border-mint-500/50 hover:text-white'
+                            : 'border-neutral-200 bg-white text-neutral-700 hover:border-mint-500/50 hover:text-neutral-950'
                             }`}
                           title={liveProduct.verified ? 'Verified Startup — click to remove verification' : 'Click to mark as Verified Startup'}
                         >
@@ -3328,7 +4067,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       <button
                         type="button"
                         onClick={() => setRevokeTarget(sub)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-400 hover:bg-red-500/20 hover:border-red-500 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 hover:border-red-300 transition-all cursor-pointer"
                       >
                         Revoke Approval
                       </button>
@@ -3343,7 +4082,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           handleAccept(sub);
                           setViewingDetailsSubmission({ ...sub, status: 'approved' });
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-white transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span>Restore & Approve</span>
@@ -3476,14 +4215,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
                 {/* 2. Special Promo Offer / Discount Deal */}
                 {(sub.offerDiscount || sub.offerCode || sub.offerUrl || sub.offerDetails) && (
-                  <div className="rounded-xl border border-mint-500/40 bg-[#1a2a25] p-4 sm:p-5 space-y-3">
-                    <div className="flex items-center justify-between border-b border-mint-500/30 pb-2.5">
+                  <div className="rounded-xl border border-mint-200 bg-mint-50/50 p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-mint-200/70 pb-2.5">
                       <div className="flex items-center gap-2">
                         <Tag className="h-4 w-4 text-mint-600" />
-                        <h3 className="text-xs font-black  text-mint-600">Exclusive TopSAAS Offer</h3>
+                        <h3 className="text-xs font-bold text-mint-700">Exclusive TopSAAS Offer</h3>
                       </div>
                       {sub.offerDiscount && (
-                        <span className="rounded-full bg-mint-500 text-white px-2.5 py-0.5 text-xs font-black">
+                        <span className="rounded-full bg-mint-600 text-white px-2.5 py-0.5 text-xs font-bold">
                           {sub.offerDiscount}
                         </span>
                       )}
@@ -3492,15 +4231,15 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       {sub.offerCode && (
                         <div>
-                          <label className="block text-[10px] font-bold text-neutral-400  mb-1">Promo / Discount Code</label>
+                          <label className="block text-[10px] font-bold text-neutral-500 mb-1">Promo / Discount Code</label>
                           <button
                             type="button"
                             onClick={() => handleCopyOfferCode(sub.offerCode!)}
-                            className="w-full flex items-center justify-between gap-2 rounded-lg border-2 border-dashed border-mint-400/80 bg-neutral-100 px-3 py-2 text-xs font-mono font-bold text-mint-600 hover:bg-mint-400/10 transition-all cursor-pointer"
+                            className="w-full flex items-center justify-between gap-2 rounded-lg border border-dashed border-mint-400 bg-white px-3 py-2 text-xs font-mono font-bold text-mint-700 hover:bg-mint-50 transition-all cursor-pointer"
                           >
                             <span>{sub.offerCode}</span>
                             {copiedOfferCode ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-sans font-black text-emerald-400 bg-emerald-500/20 px-1.5 py-0.5 rounded">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-sans font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
                                 <Check className="h-3 w-3" /> Copied!
                               </span>
                             ) : (
@@ -3512,12 +4251,12 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
                       {sub.offerUrl && (
                         <div>
-                          <label className="block text-[10px] font-bold text-neutral-400  mb-1">Redeem Deal URL</label>
+                          <label className="block text-[10px] font-bold text-neutral-500 mb-1">Redeem Deal URL</label>
                           <a
                             href={sub.offerUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-2 text-xs font-medium text-mint-600 hover:underline"
+                            className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-mint-600 hover:underline"
                           >
                             <span className="truncate">{sub.offerUrl}</span>
                             <ExternalLink className="h-3 w-3 shrink-0" />
@@ -3527,8 +4266,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     </div>
 
                     {sub.offerDetails && (
-                      <div className="text-xs text-neutral-300 pt-1">
-                        <span className="font-bold text-neutral-400">Offer Terms: </span>
+                      <div className="text-xs text-neutral-700 pt-1">
+                        <span className="font-semibold text-neutral-900">Offer Terms: </span>
                         {sub.offerDetails}
                       </div>
                     )}
@@ -3668,14 +4407,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       {sub.targetAudience && (
                         <div>
-                          <span className="block font-bold text-[10px] tracking-wider text-neutral-400 mb-1">Target Audience</span>
-                          <p className="text-neutral-200 bg-white p-2.5 rounded-lg border border-neutral-200">{sub.targetAudience}</p>
+                          <span className="block font-bold text-[10px] tracking-wider text-neutral-500 mb-1">Target Audience</span>
+                          <p className="text-neutral-800 bg-white p-2.5 rounded-lg border border-neutral-200">{sub.targetAudience}</p>
                         </div>
                       )}
                       {sub.pricingModel && (
                         <div>
-                          <span className="block font-bold text-[10px] tracking-wider text-neutral-400 mb-1">Pricing Model</span>
-                          <p className="text-neutral-200 bg-white p-2.5 rounded-lg border border-neutral-200">{sub.pricingModel}</p>
+                          <span className="block font-bold text-[10px] tracking-wider text-neutral-500 mb-1">Pricing Model</span>
+                          <p className="text-neutral-800 bg-white p-2.5 rounded-lg border border-neutral-200">{sub.pricingModel}</p>
                         </div>
                       )}
                     </div>
@@ -3683,48 +4422,48 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 </div>
 
                 {/* 6. Founder Profile & Submitter Metadata */}
-                <div className="rounded-xl border border-neutral-200 bg-neutral-100 p-4 sm:p-5 space-y-3">
+                <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 sm:p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-neutral-200/60 pb-2.5">
                     <User className="h-4 w-4 text-mint-600" />
-                    <h3 className="text-xs font-black  text-neutral-950">Founder & Submitter Details</h3>
+                    <h3 className="text-xs font-bold text-neutral-950">Founder & Submitter Details</h3>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <div className="flex items-center gap-3 bg-white p-3 rounded-lg border border-neutral-200">
                       {sub.creatorAvatar ? (
-                        <img src={sub.creatorAvatar} alt={sub.creatorName || 'Founder'} className="h-10 w-10 rounded-full object-cover border border-neutral-600" />
+                        <img src={sub.creatorAvatar} alt={sub.creatorName || 'Founder'} className="h-10 w-10 rounded-full object-cover border border-neutral-200" />
                       ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-mint-500 text-white font-black text-sm">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-mint-500 text-white font-bold text-sm">
                           {(sub.creatorName || sub.backerName || 'F')[0].toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0">
-                        <div className="font-bold text-white truncate">{sub.creatorName || sub.backerName || 'Maker'}</div>
-                        <div className="text-[11px] text-neutral-400">{sub.creatorRole || 'Founder / Maker'}</div>
+                        <div className="font-semibold text-neutral-950 truncate">{sub.creatorName || sub.backerName || 'Maker'}</div>
+                        <div className="text-[11px] text-neutral-500">{sub.creatorRole || 'Founder / Maker'}</div>
                         {sub.creatorXHandle && (
-                          <div className="text-[10px] text-sky-400">@{sub.creatorXHandle.replace('@', '')}</div>
+                          <div className="text-[10px] text-sky-600">@{sub.creatorXHandle.replace('@', '')}</div>
                         )}
                       </div>
                     </div>
 
-                    <div className="space-y-1 bg-white p-3 rounded-lg border border-neutral-200 text-neutral-300">
+                    <div className="space-y-1 bg-white p-3 rounded-lg border border-neutral-200 text-neutral-700">
                       <div><span className="text-neutral-500">Submitter Backer:</span> {sub.backerName || 'Community Creator'}</div>
                       {sub.backerEmail && <div><span className="text-neutral-500">Contact Email:</span> {sub.backerEmail}</div>}
-                      <div><span className="text-neutral-500">Submission ID:</span> <span className="font-mono text-[10px]">{sub.id}</span></div>
+                      <div><span className="text-neutral-500">Submission ID:</span> <span className="font-mono text-[10px] text-neutral-600">{sub.id}</span></div>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Modal Footer */}
-              <div className="flex items-center justify-between p-4 border-t border-neutral-200 bg-[#242424]">
-                <span className="text-xs text-neutral-400">
-                  Status: <span className="font-bold text-white capitalize">{sub.status || 'under_review'}</span>
+              <div className="flex items-center justify-between p-4 border-t border-neutral-200 bg-neutral-50">
+                <span className="text-xs text-neutral-500">
+                  Status: <span className="font-semibold text-neutral-900 capitalize">{(sub.status || 'under_review').replace('_', ' ')}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setViewingDetailsSubmission(null)}
-                  className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer"
+                  className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-all cursor-pointer"
                 >
                   Close Preview
                 </button>

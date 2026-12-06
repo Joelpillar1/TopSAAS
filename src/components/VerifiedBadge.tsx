@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface VerifiedBadgeProps {
   className?: string;
@@ -13,6 +13,8 @@ export const VerifiedBadge: React.FC<VerifiedBadgeProps> = ({
   title,
   variant = 'blue',
 }) => {
+  const rawGradientId = useId();
+  const gradientId = `gold-rosette-${rawGradientId.replace(/:/g, '')}`;
   const isGold = variant === 'gold';
   const defaultTitle = isGold ? 'Golden Verified Sponsor' : 'Verified Startup';
   const resolvedTitle = title || defaultTitle;
@@ -32,7 +34,7 @@ export const VerifiedBadge: React.FC<VerifiedBadgeProps> = ({
         aria-label={resolvedTitle}
       >
         <defs>
-          <linearGradient id="gold-rosette-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FBBF24" />
             <stop offset="50%" stopColor="#F59E0B" />
             <stop offset="100%" stopColor="#D97706" />
@@ -41,7 +43,7 @@ export const VerifiedBadge: React.FC<VerifiedBadgeProps> = ({
         {/* Scalloped rosette starburst badge in TopSAAS primary blue or lustrous gold */}
         <path
           d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
-          fill={isGold ? 'url(#gold-rosette-gradient)' : '#2563eb'}
+          fill={isGold ? `url(#${gradientId})` : '#2563eb'}
         />
         {/* Crisp white checkmark inside */}
         <path

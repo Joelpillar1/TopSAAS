@@ -70,8 +70,16 @@ export const ProductDetailDrawer: React.FC<ProductDetailDrawerProps> = ({
                 <h3 className="text-xl font-black text-black tracking-tight truncate">
                   {product.name}
                 </h3>
-                {product.verified && (
-                  <VerifiedBadge className="h-4 w-4 shrink-0" title="Verified Startup" />
+                {(product.featured || product.isSponsored) ? (
+                  <VerifiedBadge
+                    variant="gold"
+                    className="h-4 w-4 shrink-0"
+                    title={product.isSponsored ? 'Golden Verified Sponsor' : 'Featured Verified'}
+                  />
+                ) : (
+                  product.verified && (
+                    <VerifiedBadge className="h-4 w-4 shrink-0" title="Verified Startup" />
+                  )
                 )}
               </div>
               <div className="flex items-center gap-2 mt-0.5">

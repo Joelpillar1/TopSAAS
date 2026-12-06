@@ -3,6 +3,7 @@ import { ArrowUpRight, Star } from 'lucide-react';
 import { Product } from '../types';
 import { playSound } from '../utils/sound';
 import { ProductLogo } from './ProductLogo';
+import { VerifiedBadge } from './VerifiedBadge';
 import { CardShimmer } from './CardShimmer';
 import { getWebsiteFavicon } from '../utils/logo';
 import { openOutboundUrl } from '../utils/referral';
@@ -59,7 +60,7 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
             handleClick();
           }
         }}
-        className="group relative flex w-full min-h-[120px] sm:min-h-[136px] justify-between flex-col overflow-hidden rounded-2xl border border-neutral-300/80 bg-gradient-to-b from-neutral-100/90 via-neutral-50/50 to-neutral-100/80 p-4 sm:p-5 text-left transition-all duration-300 ease-out cursor-pointer hover:border-neutral-400 hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 shadow-[0_1px_4px_rgba(0,0,0,0.03)]"
+        className="group relative flex w-full min-h-[120px] sm:min-h-[136px] justify-between flex-col overflow-hidden rounded-2xl border border-neutral-300/80 bg-gradient-to-b from-neutral-100/90 via-neutral-50/50 to-neutral-100/80 p-4 sm:p-5 text-left transition-all duration-300 ease-out cursor-pointer hover:-translate-y-0.5 hover:border-neutral-400 hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 shadow-[0_1px_4px_rgba(0,0,0,0.03)]"
       >
         {/* Featured/Sponsor Card Left-to-Right Interval Shimmer */}
         <CardShimmer delay="sponsor" />
@@ -109,20 +110,23 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
 
           {/* Name & Tagline */}
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[15px] sm:text-base font-bold tracking-tight text-neutral-950 group-hover:text-blue-600 transition-colors">
-              <a
-                href={`/products/${getProductSlug(product)}`}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleClick();
-                }}
-                className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 rounded-sm"
-              >
-                {product.name}
-              </a>
-            </h3>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h3 className="truncate text-[15px] sm:text-base font-bold tracking-tight text-neutral-950 group-hover:text-blue-600 transition-colors">
+                <a
+                  href={`/products/${getProductSlug(product)}`}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleClick();
+                  }}
+                  className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 rounded-sm"
+                >
+                  {product.name}
+                </a>
+              </h3>
+              <VerifiedBadge variant="gold" className="h-4 w-4 shrink-0" title="Featured Verified" />
+            </div>
             <p className="mt-0.5 truncate text-[12.5px] sm:text-[13px] font-normal text-neutral-600 group-hover:text-neutral-700 transition-colors">
               {product.tagline}
             </p>
@@ -144,7 +148,7 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
           handleClick();
         }
       }}
-      className="group relative flex w-full min-h-[120px] sm:min-h-[136px] justify-between flex-col overflow-hidden rounded-2xl border border-dashed border-neutral-300/90 bg-gradient-to-b from-neutral-100/90 via-neutral-50/50 to-neutral-100/80 p-4 sm:p-5 text-left transition-all duration-300 ease-out cursor-pointer hover:border-neutral-400 hover:shadow-[0_8px_26px_rgba(0,0,0,0.05)] focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 shadow-2xs"
+      className="group relative flex w-full min-h-[120px] sm:min-h-[136px] justify-between flex-col overflow-hidden rounded-2xl border border-dashed border-neutral-300/90 bg-gradient-to-b from-neutral-100/90 via-neutral-50/50 to-neutral-100/80 p-4 sm:p-5 text-left transition-all duration-300 ease-out cursor-pointer hover:-translate-y-0.5 hover:border-neutral-400 hover:shadow-[0_8px_26px_rgba(0,0,0,0.05)] focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 shadow-2xs"
     >
       {/* Subtle Background Grid */}
       <GridPattern
