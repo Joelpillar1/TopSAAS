@@ -36,9 +36,9 @@ interface CardSnowState {
 }
 
 const BIN_WIDTH = 4;
-const MAX_SNOW_HEIGHT = 8.5;
-const CAP_PAD_TOP = 12;
-const CAP_INNER_HEIGHT = 28;
+const MAX_SNOW_HEIGHT = 5.5;
+const CAP_PAD_TOP = 10;
+const CAP_INNER_HEIGHT = 24;
 const CAP_TOTAL_HEIGHT = CAP_PAD_TOP + CAP_INNER_HEIGHT;
 
 function cardTopEdgeY(localX: number, cardTop: number, width: number, r: number): number {
@@ -192,12 +192,12 @@ function createFlake(
   startRandomY: boolean,
   cardRects: Array<{ left: number; width: number }>
 ): Flake {
-  const isCrystal = Math.random() < 0.22;
-  const radius = isCrystal ? 2.8 + Math.random() * 2.2 : 2.0 + Math.random() * 2.4;
-  const canLand = Math.random() < 0.68;
+  const isCrystal = Math.random() < 0.16;
+  const radius = isCrystal ? 2.1 + Math.random() * 1.4 : 1.4 + Math.random() * 1.6;
+  const canLand = Math.random() < 0.52;
 
   let x = Math.random() * width;
-  if (canLand && cardRects.length > 0 && Math.random() < 0.45) {
+  if (canLand && cardRects.length > 0 && Math.random() < 0.35) {
     const target = cardRects[Math.floor(Math.random() * cardRects.length)];
     if (target.width > 0) {
       x = target.left + Math.random() * target.width;
@@ -210,11 +210,11 @@ function createFlake(
     y,
     prevY: y,
     radius,
-    speedY: 36 + Math.random() * 44,
-    swayAmp: 6 + Math.random() * 14,
-    swayFreq: 0.55 + Math.random() * 0.85,
+    speedY: 26 + Math.random() * 30,
+    swayAmp: 5 + Math.random() * 10,
+    swayFreq: 0.45 + Math.random() * 0.7,
     phase: Math.random() * Math.PI * 2,
-    opacity: 0.58 + Math.random() * 0.34,
+    opacity: 0.34 + Math.random() * 0.28,
     isCrystal,
     rot: Math.random() * Math.PI * 2,
     rotSpeed: (Math.random() - 0.5) * 0.9,
@@ -233,7 +233,7 @@ function drawCrystal(
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-  ctx.strokeStyle = `rgba(59, 130, 246, ${opacity * 0.72})`;
+  ctx.strokeStyle = `rgba(59, 130, 246, ${opacity * 0.48})`;
   ctx.lineWidth = Math.max(1, r * 0.25);
   ctx.lineCap = 'round';
 
@@ -288,8 +288,8 @@ function drawCardAccumulatedSnow(state: CardSnowState) {
   }
 
   // Subtle frost wash inside the top edge of the card proportional to snow depth
-  const frostAlpha = Math.min(0.26, (maxH / MAX_SNOW_HEIGHT) * 0.26);
-  const frostH = Math.min(26, Math.max(0, height - 2));
+  const frostAlpha = Math.min(0.14, (maxH / MAX_SNOW_HEIGHT) * 0.14);
+  const frostH = Math.min(20, Math.max(0, height - 2));
   if (frostH > 0) {
     ctx.save();
     ctx.beginPath();
@@ -299,7 +299,7 @@ function drawCardAccumulatedSnow(state: CardSnowState) {
       0,
       0,
     ]);
-    const innerFrost = ctx.createLinearGradient(0, baseTopY, 0, baseTopY + 26);
+    const innerFrost = ctx.createLinearGradient(0, baseTopY, 0, baseTopY + 20);
     innerFrost.addColorStop(0, `rgba(186, 230, 253, ${frostAlpha})`);
     innerFrost.addColorStop(1, 'rgba(186, 230, 253, 0)');
     ctx.fillStyle = innerFrost;
@@ -444,7 +444,7 @@ export const SnowfallOverlay: React.FC = () => {
 
       refreshCardList();
       const visibleRects = getVisibleCardRects();
-      const targetCount = width < 640 ? 52 : width < 1280 ? 80 : 108;
+      const targetCount = width < 640 ? 22 : width < 1280 ? 36 : 48;
 
       if (flakes.length === 0) {
         flakes = Array.from({ length: targetCount }, () =>
@@ -545,8 +545,8 @@ export const SnowfallOverlay: React.FC = () => {
 
         // Gentle background accumulation if card is off-screen
         if (relBottom < 0 || relTop > height) {
-          if (Math.random() < dt * 3.5) {
-            addSnowAt(state, Math.random() * rect.width, 1.3);
+          if (Math.random() < dt * 1.4) {
+            addSnowAt(state, Math.random() * rect.width, 0.9);
           }
           relaxSnow(state);
           if (state.dirty) {
@@ -635,8 +635,8 @@ export const SnowfallOverlay: React.FC = () => {
           ctx.arc(swayX, f.y, f.radius, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = `rgba(59, 130, 246, ${f.opacity * 0.28})`;
-          ctx.lineWidth = 0.65;
+          ctx.strokeStyle = `rgba(59, 130, 246, ${f.opacity * 0.16})`;
+          ctx.lineWidth = 0.55;
           ctx.stroke();
         }
       }
@@ -650,8 +650,8 @@ export const SnowfallOverlay: React.FC = () => {
           continue;
         }
         const t = p.age / p.maxAge;
-        const r = p.radius * (1 + t * 0.9);
-        const alpha = (1 - t) * 0.65;
+        const r = p.radius * (1 + t * 0.7);
+        const alpha = (1 - t) * 0.36;
         ctx.fillStyle = `rgba(186, 230, 253, ${alpha})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
