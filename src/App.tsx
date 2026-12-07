@@ -1553,7 +1553,16 @@ export default function App() {
 
             const additions = missing.map((s, i) => submissionToProduct(s, prev.length + i + 1));
             const next = [...prev, ...additions];
-            additions.forEach((p) => { insertProductDirect(p).catch(() => { }); });
+            // Hydrate full submission fields before persisting so rich details are never nulled
+            missing.forEach((s, i) => {
+              const rank = prev.length + i + 1;
+              loadSubmissionById(s.id)
+                .then((fullSub) => {
+                  const fullProd = submissionToProduct(fullSub || s, rank);
+                  return insertProductDirect(fullProd);
+                })
+                .catch(() => { });
+            });
             saveAllProducts(next).catch(() => { });
             return next;
           });
@@ -4397,6 +4406,7 @@ export default function App() {
               <HomeHero
                 totalProducts={directoryProducts.length}
                 totalCategories={directoryCategories.length}
+                products={directoryProducts}
                 searchQuery={searchQuery}
                 onSearchChange={(v) => {
                   setSearchQuery(v);

@@ -562,6 +562,26 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
   });
   const [showAllVerifiedFeatures, setShowAllVerifiedFeatures] = useState(false);
   const [showAllStarterFeatures, setShowAllStarterFeatures] = useState(false);
+  const hasCustomWeekPickRef = useRef(false);
+
+  const selectFreePlan = () => {
+    playSound('click', soundEnabled);
+    setSubmissionPlan('free');
+  };
+
+  const selectPaidPlan = () => {
+    playSound('click', soundEnabled);
+    setSubmissionPlan('paid_19');
+    setAutoRelaunch(false);
+    if (!hasCustomWeekPickRef.current) {
+      const currentWeek = getWeekInfo();
+      setForm((prev) => ({
+        ...prev,
+        scheduledLaunchWeek: currentWeek.weekNumber,
+        scheduledLaunchDate: currentWeek.start,
+      }));
+    }
+  };
 
   // ── OpenAI Auto-fill States ──
   const [isAutofilling, setIsAutofilling] = useState(false);
@@ -2471,10 +2491,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch pt-3">
                   {/* Option 1: Starter (Free Forever) */}
                   <div
-                    onClick={() => {
-                      playSound('click', soundEnabled);
-                      setSubmissionPlan('free');
-                    }}
+                    onClick={selectFreePlan}
                     className={`relative rounded-3xl border transition-all cursor-pointer flex flex-col justify-between p-5 sm:p-6 ${submissionPlan === 'free'
                       ? 'border-neutral-900 bg-white shadow-xl shadow-neutral-900/5 ring-2 ring-neutral-950'
                       : 'border-neutral-200/90 bg-white hover:border-neutral-300 hover:shadow-md'
@@ -2573,8 +2590,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        playSound('click', soundEnabled);
-                        setSubmissionPlan('free');
+                        selectFreePlan();
                       }}
                       className={`w-full rounded-2xl py-3 px-4 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${submissionPlan === 'free'
                         ? 'border border-neutral-900 bg-neutral-950 text-white shadow-xs'
@@ -2587,11 +2603,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
                   {/* Option 2: Verified Launch ($9 / Product · One-time) with Overlapping Tag */}
                   <div
-                    onClick={() => {
-                      playSound('click', soundEnabled);
-                      setSubmissionPlan('paid_19');
-                      setAutoRelaunch(false);
-                    }}
+                    onClick={selectPaidPlan}
                     className={`relative rounded-3xl border transition-all cursor-pointer flex flex-col justify-between p-5 sm:p-6 bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-white ${submissionPlan === 'paid_19'
                       ? 'border-blue-600 shadow-xl shadow-blue-500/10 ring-2 ring-blue-600'
                       : 'border-slate-200/90 hover:border-blue-300 hover:shadow-md'
@@ -2686,9 +2698,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        playSound('click', soundEnabled);
-                        setSubmissionPlan('paid_19');
-                        setAutoRelaunch(false);
+                        selectPaidPlan();
                       }}
                       className="btn-primary w-full rounded-2xl py-3 px-4 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
@@ -2702,7 +2712,11 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs">
                 <LaunchWeekSelector
                   selectedWeekNumber={form.scheduledLaunchWeek}
-                  onSelectWeek={(weekNum, weekStartDate) => {
+                  allowAnyWeek={submissionPlan === 'paid_19' || autoRelaunch}
+                  onSelectWeek={(weekNum, weekStartDate, isUserInteraction) => {
+                    if (isUserInteraction) {
+                      hasCustomWeekPickRef.current = true;
+                    }
                     setForm((prev) => ({
                       ...prev,
                       scheduledLaunchWeek: weekNum,

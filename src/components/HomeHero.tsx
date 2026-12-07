@@ -1,8 +1,14 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { Globe } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { GridPattern } from '@/components/ui/grid-pattern';
-import { playSound } from '../utils/sound';
+import { Product } from '../types';
+import {
+  CommunityAvatar,
+  fetchCommunityAvatars,
+  getCachedCommunityAvatars,
+  isExcludedCommunityAvatar,
+  isUsableAvatarUrl,
+} from '../utils/db';
 import grokPng from '../assets/llms/grok.png';
 import claudePng from '../assets/llms/claude.png';
 import chatgptPng from '../assets/llms/chatgpt.png';
@@ -10,14 +16,14 @@ import geminiPng from '../assets/llms/gemini.png';
 import googlePng from '../assets/llms/google.png';
 import bingPng from '../assets/llms/bing.png';
 import perplexityPng from '../assets/llms/perplexity.png';
+import macLouPng from '../assets/mac-lou.png';
 
-const PLACEHOLDERS = [
-  'https://yourstartup.com',
-  'https://formbot.ai',
-  'https://devmetrics.io',
-  'https://saasflow.app',
-  'https://promptengine.co',
-];
+const LEAD_FOUNDER_AVATAR: CommunityAvatar = {
+  name: 'Mac Lou (MailCheap Founder)',
+  url: macLouPng,
+};
+
+const MAX_DISPLAY_AVATARS = 17;
 
 const AI_LOGOS = [
   { name: 'Grok', src: grokPng, isSquircle: true },
@@ -32,10 +38,11 @@ const AI_LOGOS = [
 interface HomeHeroProps {
   totalProducts: number;
   totalCategories: number;
+  products?: Product[];
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
-  onOpenSubmit: (initialUrl?: string) => void;
-  soundEnabled: boolean;
+  onOpenSubmit?: (initialUrl?: string) => void;
+  soundEnabled?: boolean;
   dealsCount?: number;
   stealsOnly?: boolean;
   onToggleSteals?: () => void;
@@ -43,57 +50,17 @@ interface HomeHeroProps {
 }
 
 export const HomeHero: React.FC<HomeHeroProps> = ({
-  totalCategories,
-  onOpenSubmit,
-  soundEnabled,
-  dealsCount = 0,
-  stealsOnly = false,
-  onToggleSteals,
+  totalProducts,
   className,
 }) => {
-  const [launchUrl, setLaunchUrl] = useState('');
-  const [placeholderText, setPlaceholderText] = useState('https://yourstartup.com');
-  const [isFocused, setIsFocused] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (isFocused || launchUrl) return;
-
-    let wordIdx = 0;
-    let charIdx = 0;
-    let isDeleting = false;
-    let timeoutId: ReturnType<typeof setTimeout>;
-
-    const tick = () => {
-      const currentWord = PLACEHOLDERS[wordIdx];
-
-      if (isDeleting) {
-        setPlaceholderText(currentWord.substring(0, charIdx - 1));
-        charIdx--;
-      } else {
-        setPlaceholderText(currentWord.substring(0, charIdx + 1));
-        charIdx++;
-      }
-
-      let speed = isDeleting ? 35 : 70;
-
-      if (!isDeleting && charIdx === currentWord.length) {
-        speed = 2200;
-        isDeleting = true;
-      } else if (isDeleting && charIdx === 0) {
-        isDeleting = false;
-        wordIdx = (wordIdx + 1) % PLACEHOLDERS.length;
-        speed = 350;
-      }
-
-      timeoutId = setTimeout(tick, speed);
-    };
-
-    timeoutId = setTimeout(tick, 1000);
-    return () => clearTimeout(timeoutId);
-  }, [isFocused, launchUrl]);
-
   const [activeLogoIdx, setActiveLogoIdx] = useState(0);
+  const [profileAvatars, setProfileAvatars] = useState<CommunityAvatar[]>(
+    () => getCachedCommunityAvatars(60)?.avatars || []
+  );
+  const [totalUsers, setTotalUsers] = useState<number>(
+    () => getCachedCommunityAvatars(60)?.totalUsers || 0
+  );
+  const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -102,16 +69,41 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const handleSubmitLaunch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = launchUrl.trim();
-    if (!trimmed) {
-      inputRef.current?.focus();
-      return;
+  useEffect(() => {
+    let mounted = true;
+    fetchCommunityAvatars(60).then((res) => {
+      if (!mounted) return;
+      if (res.avatars.length > 0) setProfileAvatars(res.avatars);
+      if (res.totalUsers > 0) setTotalUsers(res.totalUsers);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const displayAvatars = useMemo(() => {
+    const seen = new Set<string>([LEAD_FOUNDER_AVATAR.url]);
+    const pooled: CommunityAvatar[] = [LEAD_FOUNDER_AVATAR];
+
+    for (const p of profileAvatars) {
+      const cleanUrl = isUsableAvatarUrl(p.url);
+      if (!cleanUrl) continue;
+      if (isExcludedCommunityAvatar(p.name, cleanUrl)) continue;
+      if (seen.has(cleanUrl) || failedUrls.has(cleanUrl)) continue;
+      seen.add(cleanUrl);
+      pooled.push({ name: p.name || 'TopSAAS Maker', url: cleanUrl });
     }
-    playSound('click', soundEnabled);
-    onOpenSubmit(trimmed);
-  };
+
+    return pooled.slice(0, MAX_DISPLAY_AVATARS);
+  }, [profileAvatars, failedUrls]);
+
+  const rawCommunityCount = Math.max(totalUsers, totalProducts);
+  const roundedCount =
+    rawCommunityCount >= 100
+      ? `${Math.floor(rawCommunityCount / 10) * 10}+`
+      : rawCommunityCount > 0
+        ? `${rawCommunityCount}+`
+        : '190+';
 
   return (
     <section
@@ -188,34 +180,50 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
           Get your startup discovered by early adopters and indexed by Google, Bing, AI search, and LLMs.
         </p>
 
-        {/* Launch Now input and button */}
-        <form
-          onSubmit={handleSubmitLaunch}
-          className="relative mt-4 w-full max-w-lg flex items-center rounded-xl sm:rounded-2xl border border-neutral-300 bg-white p-1 shadow-2xs transition-all focus-within:border-mint-500 focus-within:ring-4 focus-within:ring-mint-500/10 hover:border-neutral-400"
-        >
-          <div className="flex items-center pl-2.5 pr-2 text-neutral-400">
-            <Globe className="h-4 w-4 shrink-0" />
-          </div>
-          <input
-            ref={inputRef}
-            type="text"
-            value={launchUrl}
-            onChange={(e) => setLaunchUrl(e.target.value)}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            placeholder={placeholderText}
-            aria-label="Your SaaS website URL"
-            required
-            className="w-full bg-transparent py-1.5 text-sm font-semibold text-neutral-900 placeholder-neutral-400 outline-none"
-          />
-          <button
-            type="submit"
-            data-ml-goal="launch_cta_click"
-            className="shrink-0 btn-primary px-4 sm:px-4.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg sm:rounded-xl"
+        {/* Community avatar stack + trust line */}
+        <div className="mt-5 flex flex-col items-center justify-center">
+          <div
+            className="flex items-center justify-center -space-x-2 sm:-space-x-2.5"
+            aria-label="TopSAAS founders and makers"
           >
-            Launch Now
-          </button>
-        </form>
+            {displayAvatars.map((avatar, idx) => (
+              <div
+                key={avatar.url}
+                title={avatar.name}
+                className={cn(
+                  'relative h-8 w-8 sm:h-10 sm:w-10 rounded-full ring-2 ring-white bg-neutral-100 overflow-hidden shrink-0 shadow-2xs transition-transform duration-150 hover:z-20 hover:scale-110',
+                  idx >= 11 && 'hidden sm:block'
+                )}
+              >
+                <img
+                  src={avatar.url}
+                  alt={avatar.name}
+                  width={40}
+                  height={40}
+                  loading="eager"
+                  referrerPolicy="no-referrer"
+                  onError={() => {
+                    if (avatar.url === LEAD_FOUNDER_AVATAR.url) return;
+                    setFailedUrls((prev) => {
+                      if (prev.has(avatar.url)) return prev;
+                      const next = new Set(prev);
+                      next.add(avatar.url);
+                      return next;
+                    });
+                  }}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ))}
+          </div>
+          <p className="mt-2.5 text-xs sm:text-sm font-medium text-neutral-500">
+            Trusted by{' '}
+            <span className="font-bold text-neutral-950">
+              {roundedCount} founders &amp; makers
+            </span>{' '}
+            worldwide
+          </p>
+        </div>
       </div>
     </section>
   );

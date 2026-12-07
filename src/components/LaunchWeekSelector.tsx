@@ -7,10 +7,11 @@ import { isSponsorOnlyProduct, publishedProductId } from '../utils/db';
 
 interface LaunchWeekSelectorProps {
   selectedWeekNumber?: number;
-  onSelectWeek: (weekNumber: number, weekStartDate: number) => void;
+  onSelectWeek: (weekNumber: number, weekStartDate: number, isUserInteraction?: boolean) => void;
   products?: Product[];
   submissions?: WebsiteSubmission[];
   soundEnabled?: boolean;
+  allowAnyWeek?: boolean;
 }
 
 export interface LaunchSlot {
@@ -19,7 +20,9 @@ export interface LaunchSlot {
   start: number;
   end: number;
   dateRange: string;
+  isPast: boolean;
   isFull: boolean;
+  isDisabled: boolean;
   taken: number;
   available: number;
   cap: number;
@@ -51,6 +54,7 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
   products = [],
   submissions = [],
   soundEnabled = false,
+  allowAnyWeek = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -134,10 +138,15 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
       const taken = Math.min(cap, count);
       const available = isPast ? 0 : Math.max(0, cap - count);
       const isFull = isPast || available === 0;
+      const isDisabled = isPast || (!allowAnyWeek && isFull);
 
-      const label = isFull
-        ? `${dateRange} · full (0/${cap} available)`
-        : `${dateRange} · ${available}/${cap} available`;
+      const label = isPast
+        ? `${dateRange} · ended`
+        : isFull
+          ? allowAnyWeek
+            ? `${dateRange} · Available (Priority Access)`
+            : `${dateRange} · full (0/${cap} available)`
+          : `${dateRange} · ${available}/${cap} available`;
 
       result.push({
         id: slotId,
@@ -145,7 +154,9 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
         start: startMs,
         end: endMs,
         dateRange,
+        isPast,
         isFull,
+        isDisabled,
         taken,
         available,
         cap,
@@ -154,14 +165,14 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
     }
 
     return result;
-  }, [products, submissions]);
+  }, [products, submissions, allowAnyWeek]);
 
-  // Find the selected slot or default to the first available (non-full) slot
-  const firstAvailableSlot = useMemo(() => slots.find((s) => !s.isFull) || slots[0], [slots]);
+  // Find the selected slot or default to the first selectable slot
+  const firstAvailableSlot = useMemo(() => slots.find((s) => !s.isDisabled) || slots[0], [slots]);
 
   const activeSlot = useMemo(() => {
     if (selectedWeekNumber) {
-      const match = slots.find((s) => s.weekNumber === selectedWeekNumber && !s.isFull);
+      const match = slots.find((s) => s.weekNumber === selectedWeekNumber && !s.isDisabled);
       if (match) return match;
     }
     return firstAvailableSlot;
@@ -188,9 +199,18 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
     <div className="font-sans">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <label className="text-sm font-semibold text-neutral-900">Launch week</label>
+          <div className="flex items-center gap-2 flex-wrap">
+            <label className="text-sm font-semibold text-neutral-900">Launch week</label>
+            {allowAnyWeek && (
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                All weeks unlocked
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
-            Pick the week your product goes live. New rounds start every Monday.
+            {allowAnyWeek
+              ? 'Paid plan active: choose any launch week—including this week or full rounds.'
+              : 'Pick the week your product goes live. New rounds start every Monday.'}
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[10px] font-bold text-neutral-600">
@@ -243,15 +263,15 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
                   type="button"
                   role="option"
                   aria-selected={isSelected}
-                  disabled={slot.isFull}
+                  disabled={slot.isDisabled}
                   onClick={() => {
-                    if (slot.isFull) return;
+                    if (slot.isDisabled) return;
                     playSound('click', soundEnabled);
-                    onSelectWeek(slot.weekNumber, slot.start);
+                    onSelectWeek(slot.weekNumber, slot.start, true);
                     setIsOpen(false);
                   }}
                   className={`flex items-center justify-between gap-2 w-full px-3.5 py-2 text-left text-xs sm:text-[13px] transition-colors select-none ${
-                    slot.isFull
+                    slot.isDisabled
                       ? 'cursor-not-allowed bg-neutral-50/80 text-neutral-400'
                       : isSelected
                         ? 'bg-blue-600 text-white font-medium cursor-pointer'
@@ -261,11 +281,21 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
                   <span className="truncate">
                     {slot.label}
                   </span>
-                  {slot.isFull && (
+                  {slot.isDisabled ? (
                     <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-neutral-200/80 text-neutral-500">
-                      Full
+                      {slot.isPast ? 'Ended' : 'Full'}
                     </span>
-                  )}
+                  ) : slot.isFull && allowAnyWeek ? (
+                    <span
+                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                        isSelected
+                          ? 'bg-white/20 text-white'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}
+                    >
+                      Priority
+                    </span>
+                  ) : null}
                 </button>
               );
             })}

@@ -2738,3 +2738,143 @@ export async function deletePaidOrder(orderId: string): Promise<boolean> {
     return false;
   }
 }
+
+export interface CommunityAvatar {
+  name: string;
+  url: string;
+}
+
+export interface CommunityAvatarsResult {
+  avatars: CommunityAvatar[];
+  totalUsers: number;
+}
+
+const EXCLUDED_AVATAR_NAMES = new Set([
+  'joel pillar',
+  'sso support',
+  'ssojet support',
+  'teasa ai',
+  'free tool zones',
+  'freetoolzones',
+  'zhamin',
+  'good lang',
+  'goodlang',
+  'good liang',
+]);
+
+const EXCLUDED_AVATAR_URL_SUBSTRINGS = [
+  'ACg8ocLTZuE0YEj6SF4t7_UCSD5oXqt84sSC1oIpOnhUTW0FriTlNA', // Joel Pillar
+  'ACg8ocJAEYPmRhdYtTnkvq8qX8KAgMVXtzbmDpoy6li9vEy615dwAEX8', // Joel Pillar / TopSAAS
+  'avatar-5f58aa27-afc1-49bf-89ba-9-1794659157327-ptx1bp.jpg', // Joel Pillar
+  'ACg8ocLFLFz1lvR6wi6HCf5TxaGmc_JdNk4EpidZ3Izl-YFJsq6P0A', // SSOJet Support
+  'ACg8ocLat3I76SpeX5_K5EAWYJ09CpnvyXRFsHfvKRmhDJtThdTUtQ', // Teasa Ai
+  'ACg8ocKjwyaMmWeJDFCUS-qwrFbs7KKk_SzJtupqJtez3cLoUbpS5A', // Free tool Zones
+  'ACg8ocJ0y2pQYS9oW_f2Ep4pgIi-WMnEWG-pcRa5Imzu3OMozLwwng', // zhamin
+  'ACg8ocIbZAyQUdUwQ8T-qPlDt_4lX_qF_srjGnyPEbHMuR33Z82_lA', // Good Liang
+];
+
+export const isExcludedCommunityAvatar = (name?: string | null, url?: string | null): boolean => {
+  const normalizedName = (name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  if (EXCLUDED_AVATAR_NAMES.has(normalizedName)) return true;
+  if (url) {
+    for (const token of EXCLUDED_AVATAR_URL_SUBSTRINGS) {
+      if (url.includes(token)) return true;
+    }
+  }
+  return false;
+};
+
+export const isUsableAvatarUrl = (raw?: string | null): string | null => {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  if (/ui-avatars\.com|gravatar\.com\/avatar\/0{32}|default[-_]?avatar/i.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+};
+
+const COMMUNITY_AVATARS_CACHE_VERSION = 'v3';
+
+export const getCachedCommunityAvatars = (limit = 60): CommunityAvatarsResult | null =>
+  getCached<CommunityAvatarsResult>(
+    `community_avatars_${COMMUNITY_AVATARS_CACHE_VERSION}_${limit}`,
+    CACHE_TTL.PRODUCTS
+  );
+
+const verifyHasRealProfilePicture = async (url: string): Promise<boolean> => {
+  const isGoogleAvatar = /googleusercontent\.com/i.test(url);
+  const isSupabaseAvatar = /supabase\.co\/storage\//i.test(url);
+  try {
+    const res = await fetch(url, { method: 'HEAD' });
+    if (!res.ok) return false;
+    if (isSupabaseAvatar) return true;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    const len = Number(res.headers.get('content-length') || 0);
+    // Google OAuth returns tiny solid-color initial-letter PNGs (~400-2600 B) for users without a photo
+    if (ct.includes('png')) {
+      return len >= 3800;
+    }
+    return len === 0 || len >= 1600;
+  } catch {
+    // Allow non-Google custom avatar URLs if CORS blocks HEAD; image onError still guards rendering
+    return !isGoogleAvatar;
+  }
+};
+
+/**
+ * Fetch users who actually have custom profile pictures on TopSAAS (filters out Google monogram placeholders).
+ */
+export async function fetchCommunityAvatars(limit = 60): Promise<CommunityAvatarsResult> {
+  const cacheKey = `community_avatars_${COMMUNITY_AVATARS_CACHE_VERSION}_${limit}`;
+  const cached = getCached<CommunityAvatarsResult>(cacheKey, CACHE_TTL.PRODUCTS);
+  if (cached) return cached;
+
+  try {
+    const { data, count, error } = await supabase
+      .from('profiles')
+      .select('full_name, avatar_url', { count: 'exact' })
+      .not('avatar_url', 'is', null)
+      .neq('avatar_url', '')
+      .order('updated_at', { ascending: false })
+      .limit(limit);
+
+    if (error || !data) {
+      return getCached<CommunityAvatarsResult>(cacheKey, Infinity) || { avatars: [], totalUsers: 0 };
+    }
+
+    const seen = new Set<string>();
+    const candidates: CommunityAvatar[] = [];
+    for (const row of data as Array<{ full_name?: string | null; avatar_url?: string | null }>) {
+      const cleanUrl = isUsableAvatarUrl(row.avatar_url);
+      const displayName = (row.full_name || 'TopSAAS Maker').trim() || 'TopSAAS Maker';
+      if (!cleanUrl || seen.has(cleanUrl) || isExcludedCommunityAvatar(displayName, cleanUrl)) continue;
+      seen.add(cleanUrl);
+      candidates.push({ name: displayName, url: cleanUrl });
+    }
+
+    const verified: CommunityAvatar[] = [];
+    const batchSize = 24;
+    for (let i = 0; i < candidates.length && verified.length < 24; i += batchSize) {
+      const slice = candidates.slice(i, i + batchSize);
+      const checks = await Promise.all(
+        slice.map(async (item) => ({
+          item,
+          ok: await verifyHasRealProfilePicture(item.url),
+        }))
+      );
+      for (const c of checks) {
+        if (c.ok) verified.push(c.item);
+      }
+    }
+
+    const result: CommunityAvatarsResult = {
+      avatars: verified,
+      totalUsers: typeof count === 'number' && count > 0 ? count : verified.length,
+    };
+    setCached(cacheKey, result);
+    return result;
+  } catch {
+    return getCached<CommunityAvatarsResult>(cacheKey, Infinity) || { avatars: [], totalUsers: 0 };
+  }
+}
