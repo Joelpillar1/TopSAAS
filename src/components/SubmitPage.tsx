@@ -255,6 +255,7 @@ function processImageFile(
 interface SubmitPageProps {
   isSignedIn: boolean;
   userId?: string;
+  userEmail?: string;
   defaultCreatorName?: string;
   defaultCreatorAvatar?: string;
   onBack: () => void;
@@ -289,6 +290,7 @@ function FieldError({ message }: { message?: string }) {
 export const SubmitPage: React.FC<SubmitPageProps> = ({
   isSignedIn,
   userId,
+  userEmail,
   defaultCreatorName = '',
   defaultCreatorAvatar = '',
   onBack,
@@ -512,7 +514,19 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
     const isCurrent = currentWeekLaunches.length > 0;
     const candidates = isCurrent ? currentWeekLaunches : unvotedLive;
 
+    const spotlightRankForCurrentWeek = (p: Product): number => {
+      // For the remainder of Week 6, showcase nixm and MailCheap at the top of the /submit upvote prompt
+      if (currentWeek.weekNumber === 6) {
+        const key = `${p.id} ${p.name}`.toLowerCase();
+        if (key.includes('prod-sub-1796602965794-1-4z38ng') || p.name.trim().toLowerCase() === 'nixm') return 0;
+        if (key.includes('prod-sub-1796573505378-1-bela4c') || p.name.trim().toLowerCase() === 'mailcheap') return 1;
+      }
+      return 2;
+    };
+
     const sorted = candidates.sort((a, b) => {
+      const spotDiff = spotlightRankForCurrentWeek(a) - spotlightRankForCurrentWeek(b);
+      if (spotDiff !== 0) return spotDiff;
       const rankA = a.rank ?? 9999;
       const rankB = b.rank ?? 9999;
       if (rankA !== rankB) return rankA - rankB;
@@ -936,6 +950,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
           localStorage.setItem('topsaas_pending_paid_submission', JSON.stringify({
             id: newId,
             name: form.name.trim(),
+            url: form.url.trim(),
+            email: userEmail || undefined,
             plan: 'onetime',
           }));
 
@@ -943,7 +959,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
             planType: 'onetime',
             productName: form.name.trim(),
             targetProductId: newId,
-            customerEmail: form.creatorXHandle || undefined,
+            customerEmail: userEmail || undefined,
+            placement: 'verified',
           });
         }
       } catch (err: any) {
@@ -1006,8 +1023,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
       if (form.chromeWebStore.trim()) socials.push({ platform: 'chrome_web_store', url: cleanUrl(form.chromeWebStore) });
       const finalCategory = (form.categories[0] || form.category.split(',')[0]?.trim() || '') as Category;
 
-      const isRelaunch = overrideAutoRelaunch !== undefined ? overrideAutoRelaunch : (submissionPlan === 'paid_19' ? true : autoRelaunch);
-      const isPaid = overridePaid !== undefined ? overridePaid : (submissionPlan === 'paid_19' ? true : autoRelaunchPaid);
+      const isRelaunch = overrideAutoRelaunch !== undefined ? overrideAutoRelaunch : autoRelaunch;
+      const isPaid = overridePaid !== undefined ? overridePaid : autoRelaunchPaid;
 
       const newId = await onSubmit({
         name: form.name.trim(),
@@ -1109,6 +1126,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         JSON.stringify({
           id: launched.id,
           name: launched.name,
+          url: form.url.trim(),
+          email: userEmail || undefined,
           plan: 'onetime',
         })
       );
@@ -1117,7 +1136,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         planType: 'onetime',
         productName: launched.name,
         targetProductId: launched.id,
-        customerEmail: form.creatorXHandle || undefined,
+        customerEmail: userEmail || undefined,
+        placement: 'verified',
       });
     } catch (err: any) {
       console.error('Fast-Track upgrade checkout error:', err);
@@ -2939,7 +2959,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                           }`}
                         >
                           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-[11px] font-black text-neutral-600 font-mono-num">
-                            #{prod.rank ?? index + 1}
+                            #{index + 1}
                           </div>
 
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xs">

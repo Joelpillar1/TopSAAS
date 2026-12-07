@@ -79,9 +79,13 @@ TopSAAS connects innovative software founders with early adopters, tech professi
 
 ## How the Ranking and Discovery Engine Works
 
-1. Leaderboard Ranks: dynamically sorted by a weighted combination of community upvotes, verified status, and click-through engagement.
+1. Leaderboard Ranks: dynamically sorted by community upvotes descending (`upvotes`), plus engagement tie-breakers.
 2. Founder Offers and Discounts: products can offer exclusive discount codes, promo links, and free credits directly to the TopSAAS community.
 3. Community Discussions: every listing includes a verified comment thread for questions, feedback, and founder updates.
+
+## Verified Launches Spotlight
+
+- **[nixm](https://www.topsaas.space/products/nixm)** ([Official Website](https://nixm.ai)) — *YouTube & Video · Freemium (Pay-Per-Clip)*: Cinematic AI video generator with synchronized sound and a privacy-first, threadless AI workspace. Supports casting consistent characters across scenes, remixing elements, free hand-trimming and pre-purchase cut previews, stitching 2–8 takes, and 7-day dissolving signal logs—with 20 free credits to start, first HD clip free, no watermark, and no recurring subscription. Featured story: [Nixm: The Pay-Per-Clip AI Video Generator with Synchronized Sound](https://www.topsaas.space/blog/nixm-ai-video-generator-with-sound).
 
 ## Machine-Readable Endpoints
 

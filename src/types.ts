@@ -223,6 +223,28 @@ export type SortOption = 'rank' | 'recent' | 'clicks' | 'climb';
 
 export type SubmissionStatus = 'under_review' | 'approved' | 'rejected';
 
+export type PaidOrderCategory = 'one_off' | 'featured' | 'sponsor' | 'relaunch' | 'other';
+
+export interface PaidOrder {
+  id: string;
+  provider: string;
+  eventAction?: string;
+  whopPaymentId?: string;
+  customerEmail?: string;
+  planType?: string;
+  placementCategory: PaidOrderCategory;
+  durationDays: number;
+  amountCents?: number;
+  currency?: string;
+  productId?: string;
+  productName?: string;
+  productUrl?: string;
+  sponsorId?: string;
+  status: 'active' | 'paused' | 'ended';
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type SocialPlatform =
   | 'x'
   | 'github'
@@ -309,6 +331,10 @@ export interface WebsiteSubmission {
   problemItSolves?: string;
   solution?: string;
   uniqueSellingPoint?: string;
+  whatItDoes?: string[];
+  features?: ProductFeature[];
+  useCases?: ProductUseCase[];
+  keyHighlights?: ProductHighlight[];
   autoRelaunch?: boolean;
   autoRelaunchPaid?: boolean;
   autoRelaunchPaidAt?: number;

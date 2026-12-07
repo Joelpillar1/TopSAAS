@@ -3,7 +3,7 @@ import {
   Clock,
   Rocket,
 } from 'lucide-react';
-import { BLOG_POSTS } from '../data/blogPosts';
+import { getSortedBlogPosts } from '../data/blogPosts';
 import { applyPageSeo } from '../utils/pageSeo';
 import { blogSeo } from '../utils/coreSeo';
 import { navigateTo } from '../utils/nav';
@@ -14,6 +14,8 @@ interface BlogListPageProps {
 }
 
 export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false }) => {
+  const sortedPosts = getSortedBlogPosts();
+
   // Page SEO & Schema.org JSON-LD (GEO / AEO optimized)
   useEffect(() => {
     const seo = blogSeo();
@@ -43,7 +45,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
           },
           {
             '@type': 'ItemList',
-            itemListElement: BLOG_POSTS.map((post, index) => ({
+            itemListElement: sortedPosts.map((post, index) => ({
               '@type': 'ListItem',
               position: index + 1,
               name: post.title,
@@ -78,7 +80,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
 
         {/* Articles List */}
         <div className="divide-y divide-neutral-200/80">
-          {BLOG_POSTS.map((post) => (
+          {sortedPosts.map((post) => (
             <article
               key={post.slug}
               onClick={() => handleOpenPost(post.slug)}

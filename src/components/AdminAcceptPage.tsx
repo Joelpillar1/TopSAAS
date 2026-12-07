@@ -3,10 +3,10 @@ import {
   ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, LayoutGrid, Mail, Tag, Play, Pause, Video, Copy, Image as ImageIcon, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket, Menu, PanelLeftClose, PanelLeftOpen, Upload
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { WebsiteSubmission, Category, Product, Sponsor, SponsorDraft, ProductSocial, SocialPlatform, SUBMISSION_CATEGORIES } from '../types';
+import { WebsiteSubmission, Category, Product, Sponsor, SponsorDraft, PaidOrder, ProductSocial, SocialPlatform, SUBMISSION_CATEGORIES } from '../types';
 import { playSound } from '../utils/sound';
 import { getWebsiteFavicon } from '../utils/logo';
-import { publishedProductId, loadSubmissionById, isSponsorOnlyProduct, getProductSlug } from '../utils/db';
+import { publishedProductId, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, submissionToProduct } from '../utils/db';
 import { getWeekByNumber, getWeekInfo, formatWeekDateRange, getWeekNumber, getWeeksRange } from '../utils/weeks';
 import { getCountdown, formatRemainingMs } from '../utils/countdown';
 import { RichText } from './RichText';
@@ -17,6 +17,7 @@ import { ProductLogo } from './ProductLogo';
 import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
 import { SponsorTrackerTab } from './SponsorTrackerTab';
+import { PaidStartupsTab } from './PaidStartupsTab';
 import { TopSAASLogo } from './TopSAASLogo';
 import {
   AdminCommandPalette,
@@ -116,6 +117,10 @@ interface AdminAcceptPageProps {
   onSetProductFeaturedPosition?: (productId: string, position: number) => void;
   onSignOutAdmin?: () => void;
   onRefreshSubmissions?: () => Promise<void>;
+  paidOrders?: PaidOrder[];
+  onToggleAutoRelaunch?: (id: string, enabled: boolean) => void;
+  onUpdatePaidOrderStatus?: (orderId: string, status: 'active' | 'paused' | 'ended') => Promise<void> | void;
+  onDeletePaidOrder?: (orderId: string) => Promise<void> | void;
 }
 
 export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
@@ -155,6 +160,10 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   onSetProductFeaturedPosition,
   onSignOutAdmin,
   onRefreshSubmissions,
+  paidOrders = [],
+  onToggleAutoRelaunch,
+  onUpdatePaidOrderStatus,
+  onDeletePaidOrder,
 }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -214,10 +223,37 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     (s) => s.status === 'active' && s.expiresAt > Date.now()
   ).length;
 
-  // Active view tab: dashboard vs submissions queue vs future launches vs products management vs featured vs sponsors
-  const [activeView, setActiveView] = useState<'dashboard' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors'>('submissions');
+  const paidStartupsCount = React.useMemo(() => {
+    const keys = new Set<string>();
+    const strip = (id?: string) => (id ? id.replace(/^prod-/, '') : '');
+    paidOrders.filter((o) => o.status !== 'ended').forEach((o) => {
+      keys.add(`${o.placementCategory}:${strip(o.productId) || o.sponsorId || o.id}`);
+    });
+    featuredProductIds.forEach((fid) => {
+      if (fid !== 'default' && !fid.startsWith('default_banner_') && fid !== 'empty') {
+        keys.add(`featured:${strip(fid)}`);
+      }
+    });
+    sponsors.forEach((s) => {
+      if (s.status !== 'ended' && (s.tier !== 'trial' || s.source === 'whop')) {
+        keys.add(`sponsor:${strip(s.productId) || s.id}`);
+      }
+    });
+    submissions.forEach((s) => {
+      if (s.verified) keys.add(`one_off:${strip(s.id)}`);
+      if (s.autoRelaunch || s.autoRelaunchPaid) keys.add(`relaunch:${strip(s.id)}`);
+    });
+    products.forEach((p) => {
+      if (p.verified) keys.add(`one_off:${strip(p.id)}`);
+      if (p.autoRelaunch || p.autoRelaunchPaid) keys.add(`relaunch:${strip(p.id)}`);
+    });
+    return keys.size;
+  }, [paidOrders, featuredProductIds, sponsors, submissions, products]);
+
+  // Active view tab: dashboard vs submissions queue vs future launches vs products management vs featured vs sponsors vs paid
+  const [activeView, setActiveView] = useState<'dashboard' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors' | 'paid'>('submissions');
   const mainPaneRef = React.useRef<HTMLDivElement>(null);
-  const switchView = (view: 'dashboard' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors') => {
+  const switchView = (view: 'dashboard' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors' | 'paid') => {
     setActiveView(view);
     setMobileSidebarOpen(false);
     mainPaneRef.current?.scrollTo({ top: 0 });
@@ -620,8 +656,32 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       if (isDefaultBannerId(id)) {
         return { kind: 'banner', id };
       }
-      const prod = products.find((p) => p.id === id);
-      return prod ? { kind: 'product', id, product: prod } : null;
+      const strip = (val: string) => val.replace(/^prod-/, '');
+      const prod = products.find((p) => p.id === id || strip(p.id) === strip(id));
+      if (prod) return { kind: 'product', id, product: prod };
+
+      const sub = submissions.find((s) => s.id === id || strip(s.id) === strip(id));
+      if (sub) {
+        return { kind: 'product', id, product: { ...submissionToProduct(sub, 1), id } };
+      }
+
+      // Fallback placeholder so stray featured IDs in site_settings are always visible & removable
+      return {
+        kind: 'product',
+        id,
+        product: {
+          id,
+          rank: 1,
+          name: `Featured ID (${id})`,
+          tagline: 'Unlisted or unapproved startup in Featured Spotlight — click Remove to clear.',
+          url: '',
+          category: 'SaaS',
+          clicks: 0,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          verified: false,
+        },
+      };
     })
     .filter((item): item is ActiveFeaturedItem => item !== null);
 
@@ -1072,6 +1132,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       group: 'Navigation',
       onSelect: () => setActiveView('sponsors'),
     },
+    {
+      id: 'nav-paid',
+      label: 'Paid Startups',
+      subtitle: `${paidStartupsCount} paid placements (One-Off, Featured, Sponsored)`,
+      group: 'Navigation',
+      onSelect: () => setActiveView('paid'),
+    },
     ...submissions.slice(0, 12).map((sub) => ({
       id: `sub-${sub.id}`,
       label: sub.name,
@@ -1103,6 +1170,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     products: 'Live Products',
     featured: 'Featured Spotlight',
     sponsors: 'Sponsors & Trials',
+    paid: 'Paid Startups',
   };
 
   const renderSidebarContent = (collapsed: boolean) => (
@@ -1243,6 +1311,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     label: 'Sponsors & Trials',
                     icon: Megaphone,
                     count: activeSponsorsCount,
+                    highlight: false,
+                  },
+                  {
+                    key: 'paid' as const,
+                    label: 'Paid Startups',
+                    icon: BadgeCheck,
+                    count: paidStartupsCount,
                     highlight: false,
                   },
                 ] as const
@@ -1564,20 +1639,19 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveView('submissions');
-                    setShowOnlyAutoRelaunch(true);
-                    setStatusFilter('all');
+                    switchView('paid');
+                    playSound('click', soundEnabled);
                   }}
                   className="col-span-2 lg:col-span-1 rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
-                    <span>Auto-Relaunch</span>
-                    <Sparkles className="h-3.5 w-3.5 text-mint-600" />
+                    <span>Paid Startups</span>
+                    <BadgeCheck className="h-3.5 w-3.5 text-emerald-600" />
                   </div>
                   <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
-                    {autoRelaunchCount}
+                    {paidStartupsCount}
                   </div>
-                  <div className="mt-1 text-[11px] text-neutral-400">Paid subscribers</div>
+                  <div className="mt-1 text-[11px] text-neutral-400">One-off, featured &amp; sponsored</div>
                 </button>
               </div>
 
@@ -1938,6 +2012,11 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 Auto-Relaunch
                               </span>
                             )}
+                            {sub.verified && (
+                              <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                Verified ($9)
+                              </span>
+                            )}
                           </div>
 
                           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -2111,7 +2190,12 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             {visibleSubCols.tier !== false && (
                               <td className="px-3 py-3 whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
-                                  {sub.autoRelaunch || sub.autoRelaunchPaid ? (
+                                  {sub.verified ? (
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                      <BadgeCheck className="h-3 w-3" />
+                                      <span>Verified ($9)</span>
+                                    </span>
+                                  ) : sub.autoRelaunch || sub.autoRelaunchPaid ? (
                                     <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200/80 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
                                       <Rocket className="h-3 w-3" />
                                       <span>Auto-Relaunch</span>
@@ -3845,6 +3929,37 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             onToggleSponsorRails={onToggleSponsorRails}
             sponsorOrderIds={sponsorOrderIds}
             onSetSponsorOrder={onSetSponsorOrder}
+          />
+        )}
+
+        {/* ============================================================ */}
+        {/* PAID STARTUPS UNIFIED VIEW */}
+        {/* ============================================================ */}
+        {activeView === 'paid' && (
+          <PaidStartupsTab
+            products={products.filter((p) => !isSponsorOnlyProduct(p))}
+            submissions={submissions}
+            sponsors={sponsors}
+            paidOrders={paidOrders}
+            featuredProductIds={activeFeaturedIds}
+            featuredExpiresAt={featuredExpiresAt}
+            soundEnabled={soundEnabled}
+            onSetFeaturedProducts={onSetFeaturedProducts}
+            onSetFeatured={onSetFeatured}
+            onToggleVerified={onToggleVerified}
+            onToggleAutoRelaunch={onToggleAutoRelaunch}
+            onAcceptSubmission={handleAccept}
+            onDeleteSubmission={onDeleteSubmission}
+            onDelistProduct={onDelistProduct}
+            onPauseSponsor={onPauseSponsor}
+            onUpdateSponsor={onUpdateSponsor}
+            onEndSponsor={onEndSponsor}
+            onUpdatePaidOrderStatus={onUpdatePaidOrderStatus || (async () => {})}
+            onDeletePaidOrder={onDeletePaidOrder || (async () => {})}
+            onInspectSubmission={(sub) => {
+              setViewingDetailsSubmission(sub);
+              playSound('click', soundEnabled);
+            }}
           />
         )}
         </main>

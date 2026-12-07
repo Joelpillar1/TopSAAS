@@ -58,6 +58,7 @@ serve(async (req: Request) => {
         planId === 'plan_81SmEHd2w16EG';
 
       const isFeatured =
+        rawPlanType === 'featured' ||
         rawPlanType.startsWith('featured') ||
         planId === 'plan_YGXtgHZnspc77' ||
         planId === 'plan_GBN00B27YgYdx';
@@ -80,11 +81,21 @@ serve(async (req: Request) => {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
 
-      // Handle Verified Launch ($19 Fast-Track)
+      // Handle Verified Launch ($9 Fast-Track)
+      const targetIds = targetProductId
+        ? Array.from(
+            new Set([
+              targetProductId,
+              String(targetProductId).replace(/^prod-/, ''),
+              `prod-${String(targetProductId).replace(/^prod-/, '')}`,
+            ])
+          )
+        : [];
+
       if (isVerifiedLaunch) {
-        if (targetProductId) {
-          await supabase.from('submissions').update({ verified: true }).eq('id', targetProductId);
-          await supabase.from('products').update({ verified: true }).eq('id', targetProductId);
+        if (targetIds.length > 0) {
+          await supabase.from('submissions').update({ verified: true }).in('id', targetIds);
+          await supabase.from('products').update({ verified: true }).in('id', targetIds);
         }
         if (productName) {
           await supabase.from('submissions').update({ verified: true }).ilike('name', productName);
@@ -102,9 +113,9 @@ serve(async (req: Request) => {
           is_relaunched: true,
           last_relaunched_at: now.getTime(),
         };
-        if (targetProductId) {
-          await supabase.from('submissions').update(relaunchPayload).eq('id', targetProductId);
-          await supabase.from('products').update(relaunchPayload).eq('id', targetProductId);
+        if (targetIds.length > 0) {
+          await supabase.from('submissions').update(relaunchPayload).in('id', targetIds);
+          await supabase.from('products').update(relaunchPayload).in('id', targetIds);
         }
         if (productName) {
           await supabase.from('submissions').update(relaunchPayload).ilike('name', productName);
@@ -297,18 +308,57 @@ serve(async (req: Request) => {
         }
       }
 
-      // Record transaction if sponsor_orders exists
+      // Record transaction in sponsor_orders ledger
       try {
-        await supabase.from('sponsor_orders').insert({
+        const placementCategory = isFeatured
+          ? 'featured'
+          : isVerifiedLaunch
+            ? 'one_off'
+            : isWeeklyRelaunch
+              ? 'relaunch'
+              : 'sponsor';
+        const resolvedName =
+          productRecord?.name ||
+          metadata.sponsor_name ||
+          customFields.sponsor_name ||
+          productName ||
+          null;
+        const resolvedUrl =
+          productRecord?.url ||
+          metadata.sponsor_url ||
+          customFields.sponsor_url ||
+          null;
+        const resolvedSponsorId = isSponsorPlan
+          ? metadata.sponsor_id || customFields.sponsor_id || `spn_${data.id || now.getTime()}`
+          : null;
+        const rawAmount = data.final_amount ?? data.subtotal ?? data.amount;
+        const amountCents =
+          rawAmount != null && !Number.isNaN(Number(rawAmount))
+            ? Math.round(Number(rawAmount) * 100)
+            : null;
+        const orderRow = {
           provider: 'whop',
           event_action: action,
           whop_payment_id: data.id || null,
           customer_email: email,
-          plan_type: rawPlanType,
-          duration_days: durationDays,
+          plan_type: rawPlanType || planId || null,
+          placement_category: placementCategory,
+          duration_days: isVerifiedLaunch ? 0 : durationDays,
+          amount_cents: amountCents,
+          currency: data.currency || 'usd',
           product_id: productRecord?.id || targetProductId || null,
+          product_name: resolvedName,
+          product_url: resolvedUrl,
+          sponsor_id: resolvedSponsorId,
+          status: 'active',
           payload: body,
-        });
+          updated_at: now.toISOString(),
+        };
+        if (data.id) {
+          await supabase.from('sponsor_orders').upsert(orderRow, { onConflict: 'whop_payment_id' });
+        } else {
+          await supabase.from('sponsor_orders').insert(orderRow);
+        }
       } catch (logErr) {
         console.warn('Could not write to sponsor_orders (optional):', logErr);
       }

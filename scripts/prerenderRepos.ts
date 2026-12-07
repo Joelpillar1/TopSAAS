@@ -40,7 +40,7 @@ import {
   SUBMIT_STEPS,
 } from '../src/data/corePageContent';
 import { INITIAL_PRODUCTS } from '../src/data/initialProducts';
-import { BLOG_POSTS, type BlogPost } from '../src/data/blogPosts';
+import { BLOG_POSTS, getSortedBlogPosts, type BlogPost } from '../src/data/blogPosts';
 import {
   BENTO_PDF_META,
   BENTO_TOOLS,
@@ -902,7 +902,20 @@ const productIntro = (product: Product): string =>
 
 const buildProductBody = (product: Product, siblings: Product[]): string => {
   const slug = getProductSlug(product);
-  const related = siblings.filter((p) => getProductSlug(p) !== slug).slice(0, 6);
+  const cats = (product.category || '')
+    .split(',')
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  const others = siblings.filter((p) => getProductSlug(p) !== slug);
+  const sameCategory = others.filter((p) =>
+    (p.category || '')
+      .split(',')
+      .map((c) => c.trim().toLowerCase())
+      .some((c) => cats.includes(c))
+  );
+  const seenSlugs = new Set(sameCategory.map((p) => getProductSlug(p)));
+  const fallbackOthers = others.filter((p) => !seenSlugs.has(getProductSlug(p)));
+  const related = [...sameCategory, ...fallbackOthers].slice(0, 6);
   const faqs = productFaqs(product);
   const facts = [
     product.category ? `Category: ${escapeHtml(product.category)}` : '',
@@ -931,7 +944,7 @@ ${facts.map((fact) => `            <li>${fact}</li>`).join('\n')}
           <p style="margin:0 0 1rem">Website: <a href="${escapeHtml(product.url)}" rel="noopener" style="${linkStyle}">${escapeHtml(product.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></p>
           <h2 style="${h2Style}">Frequently asked questions about ${escapeHtml(product.name)}</h2>
 ${faqList(faqs)}
-          <h2 style="${h2Style}">More SaaS products on TopSAAS</h2>
+          <h2 style="${h2Style}">Relevant Launches on TopSAAS</h2>
           <ul style="margin:0 0 1rem;padding-left:1.25rem">
 ${related
   .map(
@@ -1059,7 +1072,7 @@ ${BUILD_GUIDES.map(
           </ul>
           <h2 style="${h2Style}">Latest from the TopSAAS blog</h2>
           <ul style="margin:0 0 1rem;padding-left:1.25rem">
-${BLOG_POSTS.map(
+${getSortedBlogPosts().map(
   (post) =>
     `            <li><a href="/blog/${escapeHtml(post.slug)}" style="${linkStyle}">${escapeHtml(post.title)}</a>: ${escapeHtml(post.tagline)}</li>`
 ).join('\n')}
@@ -1854,7 +1867,7 @@ const buildBlogBody = (): string => `
           <p style="margin:0 0 1.5rem;color:#525252">Actionable, data-backed playbooks for solo founders and engineering teams: launch mechanics, verified directory distribution, open-source boilerplates, and scaling to $10k+ MRR.</p>
           <hr style="border:0;border-top:1px solid #e5e5e5;margin:1.5rem 0 2rem" />
           <div style="display:flex;flex-direction:column;gap:2rem">
-${BLOG_POSTS.map(
+${getSortedBlogPosts().map(
   (post) =>
     `            <article style="border-bottom:1px solid #e5e5e5;padding-bottom:2rem">
               <div style="${mutedStyle}font-size:0.8125rem;margin-bottom:0.375rem">${escapeHtml(post.publishedAt)} · ${escapeHtml(post.readTime)}</div>
@@ -1884,7 +1897,7 @@ const buildBlogJsonLd = (): string =>
         '@type': 'ItemList',
         name: 'TopSAAS articles',
         numberOfItems: BLOG_POSTS.length,
-        itemListElement: BLOG_POSTS.map((post, index) => ({
+        itemListElement: getSortedBlogPosts().map((post, index) => ({
           '@type': 'ListItem',
           position: index + 1,
           name: post.title,

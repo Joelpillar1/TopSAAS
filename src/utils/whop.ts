@@ -50,8 +50,8 @@ export interface CheckoutOptions {
   productName: string;
   targetProductId?: string;
   customerEmail?: string;
-  /** 'sponsor' placements must never be staged as featured products. */
-  placement?: 'featured' | 'sponsor';
+  /** Only 'featured' placements may activate the homepage featured spotlight. */
+  placement?: 'featured' | 'sponsor' | 'verified' | 'relaunch';
   sponsorId?: string;
   sponsorName?: string;
   sponsorUrl?: string;
@@ -275,11 +275,20 @@ export async function createCheckoutSession(
  * Saves pending sponsor product in localStorage and redirects user to Whop checkout.
  */
 export async function redirectToCheckout(options: CheckoutOptions): Promise<void> {
-  // Featured placements still reference a product. Sponsor placements are
-  // staged as sponsors and must never touch the products table.
-  if (options.targetProductId && options.placement !== 'sponsor') {
+  const planKey = normalizePlanKey(options.planType);
+  const isFeaturedPlacement =
+    options.placement === 'featured' ||
+    planKey === 'featured_1wk' ||
+    planKey === 'featured_1mo';
+
+  // Only Featured placements may stage topsaas_featured_pending.
+  // One-time Verified Launches, Weekly Relaunches, and Sponsors must NEVER be promoted to Featured.
+  if (options.targetProductId && isFeaturedPlacement) {
     localStorage.setItem('topsaas_featured_pending', options.targetProductId);
     localStorage.setItem('topsaas_featured_pending_plan', options.planType);
+  } else {
+    localStorage.removeItem('topsaas_featured_pending');
+    localStorage.removeItem('topsaas_featured_pending_plan');
   }
 
   const { checkout_url } = await createCheckoutSession(options);

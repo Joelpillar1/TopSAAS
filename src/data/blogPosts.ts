@@ -72,6 +72,218 @@ export interface BlogPost {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'nixm-ai-video-generator-with-sound',
+    title: 'Nixm: The Pay-Per-Clip AI Video Generator with Synchronized Sound',
+    seoTitle: 'Nixm: The Pay-Per-Clip AI Video Generator with Synchronized Sound | TopSAAS',
+    tagline:
+      'Create cinematic AI videos with synced sound using nixm: cast consistent characters across scenes, trim and preview cuts for free before paying, and run threadless private AI sessions.',
+    directAnswer:
+      'nixm is a pay-per-clip AI video generator with synchronized sound and a privacy-first, threadless AI workspace founded by Patrick Rousselet. Users start with 20 free credits and get their first HD clip free with zero watermarks and no recurring subscription. Its Cine Studio lets creators cast the same character across scenes, remix individual elements, trim and preview cuts for free before spending credits, stitch 2 to 8 takes together, and collaborate inside intent-locked AI sessions whose distilled logs dissolve after seven days.',
+    category: 'Product Review',
+    publishedAt: 'December 7, 2026',
+    updatedAt: 'December 7, 2026',
+    readTime: '8 min read',
+    featured: true,
+    coverGradient: 'from-neutral-900 via-slate-800 to-emerald-800',
+    coverImage: '/blog/nixm-ai-video-generator-with-sound.jpg',
+    tags: [
+      'AI Video Generator',
+      'nixm',
+      'Video Production',
+      'Private AI',
+      'Cinematic AI',
+      'Pay Per Clip',
+    ],
+    author: TOPSAAS_AUTHOR,
+    keyTakeaways: [
+      'nixm replaces recurring monthly AI video subscriptions with a transparent pay-per-clip credit model (20 free credits to start, first HD clip free, zero watermark).',
+      'HD renders cost 1 credit and 4K renders cost 2 credits across auto, landscape, and vertical formats from 3 to 30 seconds.',
+      'The Cine Studio preserves character continuity across shots via Cast, supports single-change Remix edits, and lets you trim and preview takes for free before paying.',
+      'Creators can stitch 2 to 8 takes into a finished multi-scene cut with an optional soundtrack directly inside the browser.',
+      'Alongside video, nixm introduces threadless AI "signals" — shareable intent-locked documents with no permanent chat transcript whose distilled logs dissolve after seven days.',
+    ],
+    intro: [
+      'Most AI video generators share two frustrating bottlenecks: they lock creators into recurring monthly subscriptions before you know whether you will use your quota, and they break character continuity the moment you move from shot one to shot two.',
+      '[nixm](https://nixm.ai) (listed as a Verified Launch on [TopSAAS](/products/nixm)) takes a sharply different approach built by founder Patrick Rousselet. Instead of bundling bloated tiers or charging credits just to see whether an edit works, nixm pairs a **Cine Studio** for synchronized-sound video generation with a **threadless, privacy-first AI workspace** that locks onto your intent and dissolves transcripts automatically.',
+      'In this launch breakdown, we examine what nixm actually builds under the hood, how its pay-per-clip credit pricing works in practice, how the Cast, Remix, Cutting Room, and Stitch pipeline compares to subscription video tools, and which creators benefit most from its workflow.',
+    ],
+    sections: [
+      {
+        id: 'at-a-glance',
+        title: 'nixm at a Glance',
+        paragraphs: [
+          'Before exploring each feature in detail, here is the verified summary of nixm’s video studio capabilities, credit structure, and private workspace architecture:',
+        ],
+        table: {
+          caption: 'nixm Specifications & Verified Launch Overview',
+          headers: ['Detail', 'Verified Specification'],
+          rows: [
+            ['Product Name & Listing', 'nixm (Official site: nixm.ai · TopSAAS profile: /products/nixm)'],
+            ['Founder', 'Patrick Rousselet (@nixm_ai)'],
+            ['Primary Category', 'YouTube & Video · AI Video With Sound & Private AI Signals'],
+            ['Pricing Model', 'Freemium pay-per-clip (no subscription, no watermark)'],
+            ['Free Starter Allowance', '20 free credits on sign-in · First HD clip free · Free trimming & previews'],
+            ['Credit Usage', 'HD clip = 1 credit · 4K clip = 2 credits (top-ups e.g. 50 credits — CA$5.99)'],
+            ['Clip Duration & Aspect', '3–30 seconds (5s, 10s, 15s, 30s presets) · Auto, Landscape, Vertical'],
+            ['Multi-Scene Continuity', 'Character Casting across scenes · Single-element Remix · Stitch 2–8 takes + score'],
+            ['AI Workspace Privacy', 'No permanent chat transcript · Threadless · Distilled log dissolves after 7 days'],
+            ['Authentication & Languages', 'Passwordless magic link or Google sign-in · Bilingual (English & French)'],
+          ],
+        },
+      },
+      {
+        id: 'why-nixm-was-built',
+        title: 'The Problem nixm Solves for Video Creators and Small Teams',
+        paragraphs: [
+          'Creators, filmmakers, and indie product teams trying to produce short-form trailers, social clips, or multi-scene stories with generative AI usually hit four immediate walls.',
+          'First, **subscription waste**: traditional AI media platforms require monthly retainers that expire unused if your production schedule is bursty or project-based. Paying per clip removes idle subscription burn completely.',
+          'Second, **paying blindly for flawed generations**: many generators force you to burn credits on blind renders without letting you trim or inspect the assembled cut beforehand.',
+          'Third, **broken scene continuity**: generating a compelling character in shot one rarely guarantees the same face, tone, or look in shot two. Without dedicated casting and controlled remixing, multi-take storytelling feels stitched together from mismatched clips.',
+          'Fourth, **chat drift and transcript sprawl**: conventional AI chat interfaces drift off-topic over long threads and store permanent conversational logs by default, creating friction when small teams just want a shared, focused thinking artifact.',
+        ],
+        statCallout: {
+          number: '0 Subscriptions',
+          label: 'Pay-Per-Clip Credit Economics',
+          context:
+            'Creators start with 20 free credits and get their first HD clip free, while hand-trimming and cut previews remain free before spending credits.',
+        },
+      },
+      {
+        id: 'cine-studio-pipeline',
+        title: 'Inside the Cine Studio: Cast, Remix, Cutting Room, and Stitch',
+        paragraphs: [
+          'At the heart of [nixm](https://nixm.ai) is its **Cine Studio**, designed around the practical sequence filmmakers and short-form video editors actually follow when assembling a scene with synchronized sound:',
+        ],
+        subsections: [
+          {
+            title: '1. Synchronized Audio & Flexible Aspect Ratios',
+            paragraphs: [
+              'Every clip generated inside nixm’s Cine Studio renders with synchronized sound directly from your prompt—eliminating the extra step of hunting for separate foley or matching silent AI footage to external audio tracks.',
+              'Creators can select **Auto**, **Landscape**, or **Vertical** framing directly from studio defaults, choose **HD** (1 credit) or **4K** (2 credits) output quality, and set scene length from **3 to 30 seconds** (`5s`, `10s`, `15s`, `30s`) with optional saved look styles.',
+            ],
+          },
+          {
+            title: '2. Cast: Keep the Same Face From Scene to Scene',
+            paragraphs: [
+              'Instead of re-describing a character from scratch in every prompt and hoping the model preserves facial identity, nixm includes dedicated character **Casting**. You anchor the same face across scenes so sequential shots read like a unified film rather than unrelated stock outputs.',
+            ],
+          },
+          {
+            title: '3. Remix: Change One Element, Keep Everything Else',
+            paragraphs: [
+              'When a render is 90% right but one detail misses the mark, **Remix** lets you modify a single aspect of the scene while keeping the remaining composition intact—saving both prompt iteration time and credits.',
+            ],
+          },
+          {
+            title: '4. Free Cutting Room & Previews, Plus 2–8 Take Stitching',
+            paragraphs: [
+              'Two subtle workflow choices separate nixm from typical credit traps: inside **The Cutting Room**, you can trim takes by hand (or ask the studio to trim) **for free**, and **watch a preview of your cut before paying**. Once your takes are tight, **Stitch** joins **2 to 8 takes** into a unified sequence and lets you add a background score.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'threadless-signals',
+        title: 'What Is a "nixm"? Threadless, Privacy-First AI Signals That Dissolve in 7 Days',
+        paragraphs: [
+          'Alongside its Cine Studio, [nixm](https://nixm.ai) introduces an unusual workspace primitive called a **nixm** (or "signal"): **"a document that thinks back."** Instead of opening an endless chat history that retains full transcripts indefinitely, you seed a raw intent and receive a shareable link—such as `NIXM-JACK-H0ME`, `NIXM-BRAN-D1R3`, or `NIXM-HIRE-PL4N`—that locks the session onto your goal.',
+          'Anyone you share that link with steps straight into the same primed context—with zero onboarding or prompt engineering—and collaborators see studio defaults read-only when working inside shared video signals. By design, nixm keeps **no permanent chat transcript**, and its distilled log **dissolves after seven days**.',
+        ],
+        table: {
+          caption: 'Four Ways Teams and Creators Use Threadless nixm Signals',
+          headers: ['Mode', 'How It Works', 'Example Use Case'],
+          rows: [
+            ['The List', 'Shared checklist anchored to a common outcome via one link', 'Event prep, launch day checklists, shared production errands'],
+            ['The Brief', 'Single source of creative direction so teams start aligned', 'Q1 brand direction, editorial tone, campaign angles'],
+            ['The Proxy', 'Your structured thinking on a problem others build inside', 'Hiring plans, technical constraints, remote-first policies'],
+            ['The Visual', 'Inline charts, 3D renders, portraits, and video clips with sound', 'Turning Q1 metrics into 3D visuals or instant video cuts in-session'],
+          ],
+        },
+        proTip:
+          'You can test the entire workflow risk-free: open nixm.ai, sign in with Google or an email magic link, and explore both signal seeding and Cine Studio using the 20 free starter credits.',
+      },
+      {
+        id: 'pricing-comparison',
+        title: 'How nixm Pricing Compares to Subscription AI Video Tools',
+        paragraphs: [
+          'Because most AI video platforms bundle generation behind $20–$99/month subscriptions with strict rollover expiration and free-tier watermarks, nixm’s **pay-per-clip** structure changes the economics for occasional creators, agencies running sprint campaigns, and bootstrapped founders making launch videos.',
+        ],
+        table: {
+          caption: 'Pay-Per-Clip (nixm) vs. Subscription AI Video Platforms',
+          headers: ['Evaluation Criterion', 'nixm (Pay-Per-Clip)', 'Typical Subscription Video Tools'],
+          rows: [
+            ['Monthly Commitment', 'None — buy credits only when you need them', 'Recurring monthly or annual SaaS billing'],
+            ['Watermarks on Free / Entry', 'No watermark; first HD clip free + 20 free credits', 'Often watermarked on starter or trial outputs'],
+            ['Audio Synchronization', 'Native synced sound rendered with the clip', 'Frequently silent clips requiring separate SFX tools'],
+            ['Trimming & Cut Previews', 'Trim by hand or prompt for free; preview before paying', 'Credits typically consumed on raw generation'],
+            ['Multi-Scene Assembly', 'Built-in Cast continuity + 2–8 take Stitch + score', 'Usually exported to external editors like CapCut or Premiere'],
+            ['Chat Privacy Model', 'Threadless, no transcript, 7-day dissolving distilled log', 'Persistent cloud chat & generation histories by default'],
+          ],
+        },
+      },
+      {
+        id: 'who-it-is-for',
+        title: 'Who Should Try nixm (and What to Keep in Mind)',
+        paragraphs: [
+          'Based on our verified launch audit ([view nixm on TopSAAS](/products/nixm)), nixm stands out clearly for **indie founders, social creators, video editors, and small teams** who want fast, watermark-free video storytelling with synced audio without another monthly SaaS bill.',
+          'Before diving in, keep a few practical points in mind:',
+        ],
+        checklist: [
+          'Start with the Free Allowance: Sign in to use the 20 starter credits and first free HD clip before purchasing extra credit packs.',
+          'Use the Free Cutting Room First: Trim your takes and preview the stitched timeline before spending credits on final high-resolution cuts.',
+          'Choose Quality Deliberately: Stick to 1-credit HD during rapid storyboard tests, then switch to 2-credit 4K once your Cast and framing are locked.',
+          'Respect the 7-Day Dissolve Window: Because nixm signals prioritize privacy by dissolving distilled logs after 7 days, export any final video cuts or notes you want to archive long-term.',
+        ],
+      },
+      {
+        id: 'verdict',
+        title: 'Clean Pay-Per-Clip Video Production With Thoughtful UX',
+        paragraphs: [
+          'By combining **synchronized sound**, **scene-to-scene character casting**, **free trimming and cut previews**, **multi-take stitching**, and **zero-subscription pay-per-clip pricing**, [nixm](https://nixm.ai) removes the biggest friction points holding creators back from shipping short-form AI video.',
+          'Add in its threadless, 7-day dissolving signal architecture—plus full English and French support—and nixm is one of the most focused launches in our **YouTube & Video** category this week.',
+          'You can explore the live tool directly on [nixm.ai](https://nixm.ai), join the creator community on [Discord](https://discord.gg/hMR33cdmAz) or follow updates from [@nixm_ai on X](https://x.com/nixm_ai), and check out [nixm’s Verified Launch profile on TopSAAS](/products/nixm) to leave feedback or an upvote.',
+        ],
+        quote: {
+          text: 'Cast the same face across scenes, trim and preview your cut for free, and pay per clip only when you publish—no subscription, no watermark.',
+          author: 'TopSAAS Verified Launch Spotlight',
+        },
+      },
+    ],
+    faq: [
+      {
+        q: 'What is nixm?',
+        a: 'nixm (nixm.ai) is a pay-per-clip AI video generator with synchronized sound paired with a privacy-first, threadless AI workspace created by Patrick Rousselet. It lets creators cast characters across scenes, remix elements, trim and preview cuts for free, and stitch 2 to 8 takes together.',
+      },
+      {
+        q: 'Does nixm require a monthly subscription?',
+        a: 'No. nixm uses a pay-per-clip credit model with zero recurring subscription fees. New users start with 20 free credits and get their first HD clip free without watermarks.',
+      },
+      {
+        q: 'How many credits does each video clip cost?',
+        a: 'According to nixm’s Cine Studio settings, HD clips cost 1 credit and 4K clips cost 2 credits, with clip lengths ranging from 3 to 30 seconds across auto, landscape, and vertical formats. Trimming takes and previewing cuts before paying are free.',
+      },
+      {
+        q: 'Can nixm keep the same character across multiple video clips?',
+        a: 'Yes. nixm includes character Casting so you can keep the same face from scene to scene, Remix to adjust a single element without regenerating everything, and Stitch to combine 2 to 8 takes with an optional score.',
+      },
+      {
+        q: 'How does nixm handle privacy in its AI chat and signals?',
+        a: 'nixm uses a threadless, privacy-first design that keeps no permanent chat transcript. Distilled session logs dissolve automatically after seven days.',
+      },
+      {
+        q: 'Where can I view nixm’s verified listing on TopSAAS?',
+        a: 'You can visit nixm’s full verified listing page—complete with live screenshots, demo video, and community discussion—at https://www.topsaas.space/products/nixm.',
+      },
+    ],
+    relatedInternalLinks: [
+      { label: 'View nixm Verified Launch Profile on TopSAAS', href: '/products/nixm' },
+      { label: 'Visit nixm Official Website (nixm.ai)', href: 'https://nixm.ai' },
+      { label: 'Browse All YouTube & Video Tools on TopSAAS', href: '/?category=YouTube%20%26%20Video' },
+      { label: 'Launch Your SaaS With Verified Launch ($9)', href: '/pricing' },
+      { label: 'View TopSAAS AI Search Index (llms.txt)', href: '/llms.txt' },
+    ],
+  },
+  {
     slug: 'best-startup-ideas-to-start',
     title: '35 Best Startup Ideas to Start in 2027 (AI, Tech, Student & Easy Businesses)',
     seoTitle: 'Startup Ideas: 35 Best Ideas to Start a Startup (2027) | TopSAAS',
@@ -2066,6 +2278,15 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
 ];
+
+/** Always order articles newest-first so newly published posts appear at the top. */
+export function getSortedBlogPosts(): BlogPost[] {
+  return [...BLOG_POSTS].sort((a, b) => {
+    const tA = Date.parse(a.publishedAt || '') || 0;
+    const tB = Date.parse(b.publishedAt || '') || 0;
+    return tB - tA;
+  });
+}
 
 export function getBlogPostBySlug(slug: string | null | undefined): BlogPost | undefined {
   if (!slug) return undefined;

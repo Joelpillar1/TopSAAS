@@ -1,4 +1,5 @@
 import { Category, Product, SUBMISSION_CATEGORIES } from '../types';
+import { getActiveVerifiedCategoryPins } from '../utils/weeks';
 import { CuratedRepo, RepoCategory } from './curatedRepos';
 import { DIRECTORY_REPOS } from './repoCatalog';
 
@@ -34,6 +35,7 @@ export interface DirectoryCategoryPreview {
   category: Category;
   totalCount: number;
   topProducts: Product[];
+  pinnedVerified: Product[];
 }
 
 export interface IdeaCategoryPreview {
@@ -56,11 +58,22 @@ export function getDirectoryCategoryPreviews(products: Product[] = []): Director
         .map((c) => c.trim().toLowerCase())
         .includes(target);
     });
-    const sorted = [...matching].sort((a, b) => (b.upvotes ?? 0) - (a.upvotes ?? 0));
+    const pinnedVerified = getActiveVerifiedCategoryPins(matching, category, 3);
+    const pinnedIds = new Set(pinnedVerified.map((p) => p.id));
+    const sorted = [...matching].sort((a, b) => {
+      const upvoteDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
+      if (upvoteDiff !== 0) return upvoteDiff;
+      return (a.rank ?? 9999) - (b.rank ?? 9999);
+    });
+    const combinedPreview = [
+      ...pinnedVerified,
+      ...sorted.filter((p) => !pinnedIds.has(p.id)),
+    ].slice(0, 4);
     return {
       category,
       totalCount: matching.length,
-      topProducts: sorted.slice(0, 4),
+      topProducts: combinedPreview,
+      pinnedVerified,
     };
   }).sort((a, b) => b.totalCount - a.totalCount);
 }

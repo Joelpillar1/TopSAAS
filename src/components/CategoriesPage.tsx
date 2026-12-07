@@ -292,6 +292,9 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                       group.topProducts.map((product) => {
                         const slug = getProductSlug(product);
                         const href = `/products/${encodeURIComponent(slug || product.id)}`;
+                        const isPinned = Boolean(
+                          group.pinnedVerified?.some((pin) => pin.id === product.id)
+                        );
                         return (
                           <div
                             key={product.id}
@@ -338,6 +341,11 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                                     />
                                   ) : (
                                     product.verified && <VerifiedBadge size="xs" />
+                                  )}
+                                  {isPinned && (
+                                    <span className="inline-flex items-center rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 shrink-0">
+                                      Pinned
+                                    </span>
                                   )}
                                 </div>
                                 <p className="text-[11.5px] text-neutral-500 truncate leading-snug">

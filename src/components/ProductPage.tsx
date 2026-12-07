@@ -647,33 +647,76 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     setTimeout(() => setCopiedOffer(false), 2000);
   };
 
-  // Top 10 products in the same category (excluding the currently viewed product)
+  // Up to 10 relevant launches: exact category matches first, then semantic/keyword similarity, then top directory fallbacks
   const relatedProducts = useMemo(() => {
+    const LIMIT = 10;
+    const candidates = allProducts.filter(
+      (p) => p.id !== product.id && !p.isSponsorOnly
+    );
+    if (candidates.length === 0) return [];
+
     const productCats = (product.category || '')
       .split(',')
       .map((c) => c.trim().toLowerCase())
       .filter(Boolean);
-
-    if (productCats.length === 0) return [];
-
     const primaryLower = primaryCategory.toLowerCase();
 
-    return allProducts
+    const exactCategoryMatches = candidates
       .filter((p) => {
-        if (p.id === product.id || !p.category) return false;
+        if (productCats.length === 0 || !p.category) return false;
         const pCats = p.category.split(',').map((c) => c.trim().toLowerCase());
         return pCats.some((c) => productCats.includes(c));
       })
       .sort((a, b) => {
         const upvoteDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
         if (upvoteDiff !== 0) return upvoteDiff;
-        const aPrimary = a.category.split(',').map((c) => c.trim().toLowerCase()).includes(primaryLower) ? 0 : 1;
-        const bPrimary = b.category.split(',').map((c) => c.trim().toLowerCase()).includes(primaryLower) ? 0 : 1;
+        const aPrimary = a.category?.split(',').map((c) => c.trim().toLowerCase()).includes(primaryLower) ? 0 : 1;
+        const bPrimary = b.category?.split(',').map((c) => c.trim().toLowerCase()).includes(primaryLower) ? 0 : 1;
         if (aPrimary !== bPrimary) return aPrimary - bPrimary;
         return (a.rank ?? 9999) - (b.rank ?? 9999);
+      });
+
+    if (exactCategoryMatches.length >= LIMIT) {
+      return exactCategoryMatches.slice(0, LIMIT);
+    }
+
+    const chosenIds = new Set(exactCategoryMatches.map((p) => p.id));
+    const stopWords = new Set([
+      'the', 'and', 'for', 'with', 'your', 'that', 'this', 'from', 'into',
+      'you', 'are', 'app', 'tool', 'tools', 'saas', 'platform', 'software',
+      'free', 'one', 'all', 'more', 'most', 'online', 'web', 'best',
+    ]);
+    const sourceTokens = new Set(
+      `${product.name} ${product.tagline || ''} ${product.category || ''} ${product.targetAudience || ''}`
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t.length > 2 && !stopWords.has(t))
+    );
+
+    const remaining = candidates.filter((p) => !chosenIds.has(p.id));
+    const semanticScored = remaining
+      .map((p) => {
+        const text = `${p.name} ${p.tagline || ''} ${p.category || ''}`
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, ' ');
+        const words = new Set(text.split(/\s+/).filter(Boolean));
+        let overlap = 0;
+        for (const tok of sourceTokens) {
+          if (words.has(tok)) overlap += 1;
+        }
+        return { product: p, overlap };
       })
-      .slice(0, 10);
-  }, [allProducts, product.id, product.category, primaryCategory]);
+      .sort((a, b) => {
+        if (b.overlap !== a.overlap) return b.overlap - a.overlap;
+        const upvoteDiff = (b.product.upvotes ?? 0) - (a.product.upvotes ?? 0);
+        if (upvoteDiff !== 0) return upvoteDiff;
+        return (a.product.rank ?? 9999) - (b.product.rank ?? 9999);
+      })
+      .map((item) => item.product);
+
+    return [...exactCategoryMatches, ...semanticScored].slice(0, LIMIT);
+  }, [allProducts, product.id, product.name, product.tagline, product.category, product.targetAudience, primaryCategory]);
 
   // Media gallery (demo video + screenshots unified horizontally)
   const galleryRef = useRef<HTMLDivElement>(null);
@@ -1510,12 +1553,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               </div>
             )}
 
-            {/* Top 10 in Same Category */}
+            {/* Relevant Launches (category matches + smart fallback across all details pages) */}
             {relatedProducts.length > 0 && (
               <div className="pt-6 border-t border-neutral-200/80 space-y-4">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-bold text-neutral-950">
-                    Related Launches
+                    Relevant Launches
                   </h2>
                   <button
                     onClick={onBack}

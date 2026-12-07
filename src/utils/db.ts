@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { Product, Category, Comment, WebsiteSubmission, Sponsor, SponsorDraft } from '../types';
+import { Product, Category, Comment, WebsiteSubmission, Sponsor, SponsorDraft, PaidOrder, PaidOrderCategory } from '../types';
 import { getMonthKey, getWeekNumber, getWeekByNumber } from './weeks';
 import { getCached, setCached, invalidateCache, CACHE_TTL } from './cache';
 import { richTextToPlain } from './richText';
@@ -43,6 +43,10 @@ export const mapDbSubmission = (row: Record<string, unknown>): WebsiteSubmission
   problemItSolves: (row.problem_it_solves as string) || undefined,
   solution: (row.solution as string) || undefined,
   uniqueSellingPoint: (row.unique_selling_point as string) || undefined,
+  whatItDoes: (row.what_it_does as string[]) || undefined,
+  features: (row.features as WebsiteSubmission['features']) || undefined,
+  useCases: (row.use_cases as WebsiteSubmission['useCases']) || undefined,
+  keyHighlights: (row.key_highlights as WebsiteSubmission['keyHighlights']) || undefined,
   autoRelaunch: Boolean(row.auto_relaunch ?? row.autoRelaunch) || undefined,
   autoRelaunchPaid: Boolean(row.auto_relaunch_paid ?? row.autoRelaunchPaid) || undefined,
   autoRelaunchPaidAt: (row.auto_relaunch_paid_at as number) || undefined,
@@ -464,7 +468,7 @@ export async function loadProductById(id: string, forceFresh = false): Promise<P
   const cacheKey = `product_${id}`;
   if (!forceFresh) {
     const cached = getCached<Product>(cacheKey, CACHE_TTL.PRODUCT_DETAIL);
-    if (cached) return cached;
+    if (cached && cached.description && cached.problemItSolves) return cached;
   }
 
   try {
@@ -537,10 +541,33 @@ export async function loadProductById(id: string, forceFresh = false): Promise<P
     } catch { }
 
     const isBoilerplate = (d?: string | null) => !d || /is a high-quality product in the/i.test(d);
-    // If rich fields or screenshots were missing from products table row, try to hydrate from submissions
-    if (!mapped.problemItSolves || !mapped.solution || !mapped.uniqueSellingPoint || isBoilerplate(mapped.description) || !mapped.screenshots || mapped.screenshots.length === 0) {
+    const hasMissingArray = (arr?: unknown[] | null) => !arr || arr.length === 0;
+    // If rich fields or screenshots were missing from products table row, hydrate from submissions
+    if (
+      !mapped.problemItSolves ||
+      !mapped.solution ||
+      !mapped.uniqueSellingPoint ||
+      isBoilerplate(mapped.description) ||
+      hasMissingArray(mapped.screenshots) ||
+      hasMissingArray(mapped.features) ||
+      hasMissingArray(mapped.whatItDoes) ||
+      hasMissingArray(mapped.keyHighlights)
+    ) {
       try {
-        const sub = await loadSubmissionById(bare, forceFresh);
+        const subId = mapped.id.startsWith('prod-') ? mapped.id.replace(/^prod-/, '') : mapped.id;
+        let sub = await loadSubmissionById(subId, forceFresh);
+        if (!sub && bare !== subId) {
+          sub = await loadSubmissionById(bare, forceFresh);
+        }
+        if (!sub && mapped.name) {
+          const { data: subByName } = await supabase
+            .from('submissions')
+            .select('*')
+            .ilike('name', mapped.name.trim())
+            .limit(1)
+            .maybeSingle();
+          if (subByName) sub = mapDbSubmission(subByName as unknown as Record<string, unknown>);
+        }
         if (sub) {
           if (sub.description && (isBoilerplate(mapped.description) || !mapped.description)) {
             mapped.description = sub.description;
@@ -549,10 +576,32 @@ export async function loadProductById(id: string, forceFresh = false): Promise<P
           if (!mapped.solution && sub.solution) mapped.solution = sub.solution;
           if (!mapped.uniqueSellingPoint && sub.uniqueSellingPoint) mapped.uniqueSellingPoint = sub.uniqueSellingPoint;
           if (!mapped.targetAudience && sub.targetAudience) mapped.targetAudience = sub.targetAudience;
-          if ((!mapped.screenshots || mapped.screenshots.length === 0) && sub.screenshots && sub.screenshots.length > 0) {
+          if (hasMissingArray(mapped.screenshots) && !hasMissingArray(sub.screenshots)) {
             mapped.screenshots = sub.screenshots;
           }
           if (!mapped.demoVideoUrl && sub.demoVideoUrl) mapped.demoVideoUrl = sub.demoVideoUrl;
+          if (hasMissingArray(mapped.features) && !hasMissingArray(sub.features)) {
+            mapped.features = sub.features;
+          }
+          if (hasMissingArray(mapped.useCases) && !hasMissingArray(sub.useCases)) {
+            mapped.useCases = sub.useCases;
+          }
+          if (hasMissingArray(mapped.whatItDoes) && !hasMissingArray(sub.whatItDoes)) {
+            mapped.whatItDoes = sub.whatItDoes;
+          }
+          if (hasMissingArray(mapped.keyHighlights) && !hasMissingArray(sub.keyHighlights)) {
+            mapped.keyHighlights = sub.keyHighlights;
+          }
+          if (hasMissingArray(mapped.socials) && !hasMissingArray(sub.socials)) {
+            mapped.socials = sub.socials;
+          }
+          if (!mapped.twitterHandle && sub.twitterHandle) mapped.twitterHandle = sub.twitterHandle;
+          if (!mapped.creatorAvatar && sub.creatorAvatar) mapped.creatorAvatar = sub.creatorAvatar;
+          if (!mapped.creatorRole && sub.creatorRole) mapped.creatorRole = sub.creatorRole;
+          if (!mapped.offerDiscount && sub.offerDiscount) mapped.offerDiscount = sub.offerDiscount;
+          if (!mapped.offerCode && sub.offerCode) mapped.offerCode = sub.offerCode;
+          if (!mapped.offerUrl && sub.offerUrl) mapped.offerUrl = sub.offerUrl;
+          if (!mapped.offerDetails && sub.offerDetails) mapped.offerDetails = sub.offerDetails;
         }
       } catch { }
     }
@@ -594,27 +643,15 @@ export async function saveProductRanksDirect(products: Product[]): Promise<void>
   }
 }
 
-/** Save all products to Supabase in a single batched upsert */
+/** Save product ranks/directory changes without ever overwriting rich detail columns (description, screenshots, etc.) with null */
 export async function saveAllProducts(products: Product[]): Promise<void> {
   if (products.length === 0) return;
   try {
     invalidateCache('products_list');
     invalidateCache('product_');
-    const rows = products.map((p) => toDbProduct(p));
-    // Preserve existing engagement counters so stale client state can't wipe them
-    await preserveExistingCounters(rows);
-    let { error } = await supabase.from('products').upsert(rows, { onConflict: 'id' });
-    if (error && (error.code === '23503' || String(error.message).includes('submitted_by'))) {
-      const rowsNoFk = rows.map((r) => ({ ...r, submitted_by: null }));
-      const retry = await supabase.from('products').upsert(rowsNoFk, { onConflict: 'id' });
-      error = retry.error;
-    }
-    if (error) {
-      await saveProductRanksDirect(products);
-    }
-  } catch (err) {
-    console.warn('saveAllProducts fallback to rank save:', err);
     await saveProductRanksDirect(products);
+  } catch (err) {
+    console.warn('saveAllProducts note:', err);
   }
 }
 
@@ -686,12 +723,33 @@ export async function insertProductDirect(p: Product): Promise<boolean> {
   }
 }
 
-/** Update an existing product in Supabase */
+/** Update an existing product in Supabase without nulling out omitted lazy-loaded detail fields */
 export async function updateProductDirect(p: Product): Promise<boolean> {
   try {
     invalidateCache('products_list');
     invalidateCache(`product_${p.id}`);
-    const row = toDbProduct(p);
+    const row = toDbProduct(p) as Record<string, unknown>;
+    // Omit null/empty rich fields so lightweight Product objects never overwrite full DB details
+    const preserveIfEmptyKeys = [
+      'screenshots',
+      'description',
+      'problem_it_solves',
+      'solution',
+      'unique_selling_point',
+      'what_it_does',
+      'features',
+      'use_cases',
+      'key_highlights',
+      'socials',
+      'demo_video_url',
+      'creator_avatar',
+    ];
+    for (const k of preserveIfEmptyKeys) {
+      const val = row[k];
+      if (val == null || (Array.isArray(val) && val.length === 0)) {
+        delete row[k];
+      }
+    }
     let { error } = await supabase.from('products').update(row).eq('id', p.id);
     if (error && (error.code === '23503' || String(error.message).includes('submitted_by'))) {
       const rowNoFk = { ...row, submitted_by: null };
@@ -2503,6 +2561,179 @@ export async function loadPublicFeedFromEdge(): Promise<boolean> {
     }
 
     return true;
+  } catch {
+    return false;
+  }
+}
+
+// ── Paid Orders (sponsor_orders table: one-off, featured, sponsor, relaunch) ──
+
+const PAID_ORDER_COLUMNS = [
+  'id',
+  'provider',
+  'event_action',
+  'whop_payment_id',
+  'customer_email',
+  'plan_type',
+  'placement_category',
+  'duration_days',
+  'amount_cents',
+  'currency',
+  'product_id',
+  'product_name',
+  'product_url',
+  'sponsor_id',
+  'status',
+  'created_at',
+  'updated_at',
+].join(',');
+
+export function classifyPlanCategory(planType?: string | null): PaidOrderCategory {
+  const p = String(planType || '').toLowerCase();
+  if (!p) return 'other';
+  if (p.startsWith('featured')) return 'featured';
+  if (
+    p === 'onetime' ||
+    p === 'one-time' ||
+    p === 'one-time-fe' ||
+    p === 'verified_launch' ||
+    p === 'per_product_pass' ||
+    p === 'lifetime' ||
+    p === 'paid_19'
+  ) {
+    return 'one_off';
+  }
+  if (p === 'weekly_relaunch' || p === 'weekly-relaunch' || p === 'relaunch') {
+    return 'relaunch';
+  }
+  if (
+    p.startsWith('sponsor') ||
+    p === '1wk' ||
+    p === '7days' ||
+    p === '1mo' ||
+    p === '30days' ||
+    p === '3mo' ||
+    p === '1yr' ||
+    p === 'saas_ideas_monthly' ||
+    p === 'ideas_sponsor' ||
+    p === 'ideas_monthly' ||
+    p === 'paid'
+  ) {
+    return 'sponsor';
+  }
+  return 'other';
+}
+
+const mapDbPaidOrder = (row: Record<string, unknown>): PaidOrder => {
+  const planType = (row.plan_type as string) || undefined;
+  const rawCategory = (row.placement_category as PaidOrderCategory) || classifyPlanCategory(planType);
+  const rawStatus = String(row.status || 'active').toLowerCase();
+  const status: PaidOrder['status'] =
+    rawStatus === 'paused' ? 'paused' : rawStatus === 'ended' ? 'ended' : 'active';
+  return {
+    id: String(row.id),
+    provider: String(row.provider || 'whop'),
+    eventAction: (row.event_action as string) || undefined,
+    whopPaymentId: (row.whop_payment_id as string) || undefined,
+    customerEmail: (row.customer_email as string) || undefined,
+    planType,
+    placementCategory: rawCategory,
+    durationDays: Number(row.duration_days) || 0,
+    amountCents: row.amount_cents != null ? Number(row.amount_cents) : undefined,
+    currency: (row.currency as string) || 'usd',
+    productId: (row.product_id as string) || undefined,
+    productName: (row.product_name as string) || undefined,
+    productUrl: (row.product_url as string) || undefined,
+    sponsorId: (row.sponsor_id as string) || undefined,
+    status,
+    createdAt: row.created_at ? new Date(String(row.created_at)).getTime() : Date.now(),
+    updatedAt: row.updated_at ? new Date(String(row.updated_at)).getTime() : Date.now(),
+  };
+};
+
+export async function loadPaidOrders(forceFresh = false): Promise<PaidOrder[]> {
+  if (!forceFresh) {
+    const cached = getCached<PaidOrder[]>('paid_orders_list', CACHE_TTL.SPONSORS);
+    if (cached) return cached;
+  }
+  try {
+    const { data, error } = await supabase
+      .from('sponsor_orders')
+      .select(PAID_ORDER_COLUMNS)
+      .order('created_at', { ascending: false });
+    if (error || !data) {
+      return getCached<PaidOrder[]>('paid_orders_list', Infinity) || [];
+    }
+    const mapped = (data as unknown as Record<string, unknown>[]).map(mapDbPaidOrder);
+    setCached('paid_orders_list', mapped);
+    return mapped;
+  } catch {
+    return getCached<PaidOrder[]>('paid_orders_list', Infinity) || [];
+  }
+}
+
+export async function recordPaidOrder(input: {
+  whopPaymentId?: string;
+  customerEmail?: string;
+  planType?: string;
+  placementCategory?: PaidOrderCategory;
+  durationDays?: number;
+  amountCents?: number;
+  productId?: string;
+  productName?: string;
+  productUrl?: string;
+  sponsorId?: string;
+}): Promise<void> {
+  invalidateCache('paid_orders_list');
+  const category = input.placementCategory || classifyPlanCategory(input.planType);
+  const row: Record<string, unknown> = {
+    provider: 'whop',
+    event_action: 'client.payment_success',
+    whop_payment_id: input.whopPaymentId || null,
+    customer_email: input.customerEmail || null,
+    plan_type: input.planType || null,
+    placement_category: category,
+    duration_days: input.durationDays ?? 0,
+    amount_cents: input.amountCents ?? null,
+    product_id: input.productId || null,
+    product_name: input.productName || null,
+    product_url: input.productUrl || null,
+    sponsor_id: input.sponsorId || null,
+    status: 'active',
+    updated_at: new Date().toISOString(),
+  };
+  try {
+    if (input.whopPaymentId) {
+      await supabase.from('sponsor_orders').upsert(row, { onConflict: 'whop_payment_id' });
+    } else {
+      await supabase.from('sponsor_orders').insert(row);
+    }
+  } catch (err) {
+    console.warn('recordPaidOrder note:', err);
+  }
+}
+
+export async function updatePaidOrderStatus(
+  orderId: string,
+  status: 'active' | 'paused' | 'ended'
+): Promise<boolean> {
+  invalidateCache('paid_orders_list');
+  try {
+    const { error } = await supabase
+      .from('sponsor_orders')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', orderId);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function deletePaidOrder(orderId: string): Promise<boolean> {
+  invalidateCache('paid_orders_list');
+  try {
+    const { error } = await supabase.from('sponsor_orders').delete().eq('id', orderId);
+    return !error;
   } catch {
     return false;
   }

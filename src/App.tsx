@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, Fragment } from 'react';
 import { User } from '@supabase/supabase-js';
 import { INITIAL_PRODUCTS } from './data/initialProducts';
 import { INITIAL_SUBMISSIONS } from './data/initialSubmissions';
-import { Category, Product, WebsiteSubmission, Comment, SubmitProductDetails, Sponsor, SponsorDraft } from './types';
+import { Category, Product, WebsiteSubmission, Comment, SubmitProductDetails, Sponsor, SponsorDraft, PaidOrder } from './types';
 import { HeroClaimBanner } from './components/HeroClaimBanner';
 import { BorderBeam } from './components/BorderBeam';
 import { HomeHero } from './components/HomeHero';
@@ -16,9 +16,9 @@ import { LegalTab } from './components/LegalModal';
 import { playSound } from './utils/sound';
 import confetti from 'canvas-confetti';
 import { supabase } from './utils/supabase';
-import { loadProducts, loadProductById, loadSubmissions, loadPublicFeedFromEdge, SUBMISSION_QUEUE_COLUMNS, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, incrementProductClicksDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct } from './utils/db';
+import { loadProducts, loadProductById, loadSubmissions, loadPublicFeedFromEdge, SUBMISSION_QUEUE_COLUMNS, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, incrementProductClicksDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct, loadPaidOrders, updatePaidOrderStatus, deletePaidOrder } from './utils/db';
 import { trackGoal } from './utils/trackkit';
-import { isInWeek, getWeekInfo, getWeekNumber, getWeekByNumber, getMonthKey, isInMonth, formatMonthLabel, formatWeekDateRange, WeekInfo } from './utils/weeks';
+import { isInWeek, getWeekInfo, getWeekNumber, getWeekByNumber, getMonthKey, isInMonth, formatMonthLabel, formatWeekDateRange, WeekInfo, getActiveVerifiedCategoryPins } from './utils/weeks';
 import { getWebsiteFavicon } from './utils/logo';
 import { uploadScreenshotToStorage } from './utils/storage';
 import { sendEmailNotification } from './utils/email';
@@ -395,6 +395,7 @@ export default function App() {
     } catch { }
     return [];
   });
+  const [paidOrders, setPaidOrders] = useState<PaidOrder[]>([]);
 
   // Auth state
   const [user, setUser] = useState<User | null>(null);
@@ -1249,14 +1250,26 @@ export default function App() {
     } catch { }
   }, [products, soundEnabled, submissions]);
 
-  // Fetch fresh submissions whenever admin enters /accept or unlocks session
+  // Fetch fresh submissions, sponsors, and paid orders whenever admin enters /accept or unlocks session
   const refreshAdminSubmissions = async () => {
     invalidateCache('submissions_queue');
+    invalidateCache('sponsors');
+    invalidateCache('paid_orders_list');
     try {
-      const fresh = await loadSubmissions(true);
+      const [fresh, freshSponsors, freshOrders] = await Promise.all([
+        loadSubmissions(true),
+        loadSponsors(true),
+        loadPaidOrders(true),
+      ]);
       if (fresh) {
         setSubmissions(fresh);
         saveSubmissionsToStorage(fresh);
+      }
+      if (freshSponsors) {
+        setSponsors(freshSponsors);
+      }
+      if (freshOrders) {
+        setPaidOrders(freshOrders);
       }
     } catch { }
   };
@@ -1316,11 +1329,20 @@ export default function App() {
                 solution: fullProd.solution || p.solution,
                 uniqueSellingPoint: fullProd.uniqueSellingPoint || p.uniqueSellingPoint,
                 screenshots: (fullProd.screenshots && fullProd.screenshots.length > 0) ? fullProd.screenshots : p.screenshots,
-                features: fullProd.features || p.features,
-                useCases: fullProd.useCases || p.useCases,
+                features: (fullProd.features && fullProd.features.length > 0) ? fullProd.features : p.features,
+                useCases: (fullProd.useCases && fullProd.useCases.length > 0) ? fullProd.useCases : p.useCases,
+                whatItDoes: (fullProd.whatItDoes && fullProd.whatItDoes.length > 0) ? fullProd.whatItDoes : p.whatItDoes,
                 targetAudience: fullProd.targetAudience || p.targetAudience,
                 pricingModel: fullProd.pricingModel || p.pricingModel,
-                keyHighlights: fullProd.keyHighlights || p.keyHighlights,
+                keyHighlights: (fullProd.keyHighlights && fullProd.keyHighlights.length > 0) ? fullProd.keyHighlights : p.keyHighlights,
+                socials: (fullProd.socials && fullProd.socials.length > 0) ? fullProd.socials : p.socials,
+                twitterHandle: fullProd.twitterHandle || p.twitterHandle,
+                creatorAvatar: fullProd.creatorAvatar || p.creatorAvatar,
+                creatorRole: fullProd.creatorRole || p.creatorRole,
+                offerDiscount: fullProd.offerDiscount || p.offerDiscount,
+                offerCode: fullProd.offerCode || p.offerCode,
+                offerUrl: fullProd.offerUrl || p.offerUrl,
+                offerDetails: fullProd.offerDetails || p.offerDetails,
                 demoVideoUrl: fullProd.demoVideoUrl || p.demoVideoUrl,
                 upvotes: p.upvotes !== undefined ? p.upvotes : fullProd.upvotes,
                 rank: p.rank || fullProd.rank,
@@ -1629,7 +1651,8 @@ export default function App() {
     if (error) console.error('Sign out error:', error.message);
   };
 
-  // Automatic ranking comparator: highest upvotes first, tie-broken by comments, assigned rank, then oldest first
+  // Automatic ranking comparator: highest upvotes first (mandatory rule),
+  // tie-broken by comments, assigned rank, then oldest first
   const compareProductsByRank = useCallback((a: Product, b: Product) => {
     const upvoteDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
     if (upvoteDiff !== 0) return upvoteDiff;
@@ -1699,7 +1722,7 @@ export default function App() {
     [getWeeklyUpvotes, weeklyUpvotes]
   );
 
-  // Weekly ranking: highest round upvotes first, tie-broken by total upvotes, comments, launch time, then name.
+  // Weekly ranking: highest round upvotes first (mandatory rule), tie-broken by total upvotes, comments, launch time, then name.
   const compareProductsForWeek = useCallback(
     (week: WeekInfo) => (a: Product, b: Product) => {
       const aUp = getRoundUpvotes(a, week);
@@ -2577,11 +2600,14 @@ export default function App() {
     }
   };
 
-  // Toggle verified badge status for any website / product
-  const handleToggleVerifiedProduct = async (productId: string, verified: boolean) => {
+  // Toggle verified badge status for any website / product / submission
+  const handleToggleVerifiedProduct = async (targetId: string, verified: boolean) => {
     playSound('click', soundEnabled);
+    const rawId = targetId.replace(/^prod-/, '');
+    const candidateIds = Array.from(new Set([targetId, rawId, `prod-${rawId}`]));
+
     setProducts((prev) => {
-      const updated = prev.map((p) => (p.id === productId ? { ...p, verified } : p));
+      const updated = prev.map((p) => (candidateIds.includes(p.id) ? { ...p, verified } : p));
       try {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(updated));
@@ -2589,17 +2615,72 @@ export default function App() {
       return updated;
     });
 
+    setSubmissions((prev) => {
+      const updated = prev.map((s) => (candidateIds.includes(s.id) ? { ...s, verified } : s));
+      saveSubmissionsToStorage(updated);
+      return updated;
+    });
+
     try {
-      const { error } = await supabase
-        .from('products')
-        .update({ verified })
-        .eq('id', productId);
-      if (error) {
-        console.error('Error updating product verified status in DB:', error.message);
-      }
+      await Promise.allSettled([
+        supabase.from('products').update({ verified }).in('id', candidateIds),
+        supabase.from('submissions').update({ verified }).in('id', candidateIds),
+      ]);
     } catch (err) {
       console.error('Error toggling product verified status:', err);
     }
+  };
+
+  // Toggle Auto-Relaunch status on or off for any product / submission
+  const handleToggleAutoRelaunch = async (targetId: string, enabled: boolean) => {
+    playSound('click', soundEnabled);
+    const rawId = targetId.replace(/^prod-/, '');
+    const candidateIds = Array.from(new Set([targetId, rawId, `prod-${rawId}`]));
+
+    setProducts((prev) => {
+      const updated = prev.map((p) =>
+        candidateIds.includes(p.id)
+          ? { ...p, autoRelaunch: enabled, autoRelaunchPaid: enabled }
+          : p
+      );
+      try {
+        localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
+        localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(updated));
+      } catch { }
+      return updated;
+    });
+
+    setSubmissions((prev) => {
+      const updated = prev.map((s) =>
+        candidateIds.includes(s.id)
+          ? { ...s, autoRelaunch: enabled, autoRelaunchPaid: enabled }
+          : s
+      );
+      saveSubmissionsToStorage(updated);
+      return updated;
+    });
+
+    try {
+      const payload = { auto_relaunch: enabled, auto_relaunch_paid: enabled };
+      await Promise.allSettled([
+        supabase.from('products').update(payload).in('id', candidateIds),
+        supabase.from('submissions').update(payload).in('id', candidateIds),
+      ]);
+    } catch (err) {
+      console.error('Error toggling auto relaunch status:', err);
+    }
+  };
+
+  const handleUpdatePaidOrderStatus = async (orderId: string, status: 'active' | 'paused' | 'ended') => {
+    setPaidOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status, updatedAt: Date.now() } : o))
+    );
+    await updatePaidOrderStatus(orderId, status);
+  };
+
+  const handleDeletePaidOrder = async (orderId: string) => {
+    setPaidOrders((prev) => prev.filter((o) => o.id !== orderId));
+    await deletePaidOrder(orderId);
   };
 
   // Manually assign a product to a specific rank (1-based) and immediately persist
@@ -3075,7 +3156,17 @@ export default function App() {
     setCurrentPage(1);
   }, [searchQuery, selectedCategory, stealsOnly]);
 
-  // Pagination calculation (100 per page on filtered list)
+  const verifiedCategoryPins = React.useMemo(() => {
+    if (selectedCategory === 'All') return [];
+    const scopedPool = selectedWeek ? weekScopedProducts : directoryProducts;
+    const pool = scopedPool.length > 0 ? scopedPool : directoryProducts;
+    const candidates = pool.map(markOwnership);
+    const matchesFromPool = getActiveVerifiedCategoryPins(candidates, selectedCategory, 3);
+    if (matchesFromPool.length > 0) return matchesFromPool;
+    return getActiveVerifiedCategoryPins(directoryProducts.map(markOwnership), selectedCategory, 3);
+  }, [selectedCategory, selectedWeek, weekScopedProducts, directoryProducts, markOwnership]);
+
+  // Homepage Pagination (100 per page on filtered list)
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
   const paginatedProducts = filteredProducts.slice(startIndex, startIndex + pageSize);
@@ -3387,11 +3478,18 @@ export default function App() {
     return renderDirectoryRailsChrome(
       <PricingPage
         onOpenSubmit={(plan) => {
-          if (plan === 'free_relaunch') {
-            try {
+          try {
+            if (plan === 'free_relaunch') {
               localStorage.setItem('topsaas_submit_auto_relaunch', 'true');
-            } catch { }
-          }
+              localStorage.setItem('topsaas_submit_plan', 'free');
+            } else if (plan === 'verified_launch' || plan === 'lifetime' || plan === 'monthly_pro') {
+              localStorage.setItem('topsaas_submit_plan', 'paid_19');
+              localStorage.removeItem('topsaas_submit_auto_relaunch');
+            } else {
+              localStorage.setItem('topsaas_submit_plan', 'free');
+              localStorage.removeItem('topsaas_submit_auto_relaunch');
+            }
+          } catch { }
           handleOpenSubmit();
         }}
         onOpenSponsor={(tier) => {
@@ -3912,6 +4010,8 @@ export default function App() {
     return renderDirectoryRailsChrome(
       <SubmitPage
         isSignedIn={!!user}
+        userId={user?.id}
+        userEmail={user?.email || undefined}
         defaultCreatorName={submitterName}
         defaultCreatorAvatar={user?.user_metadata?.avatar_url || user?.user_metadata?.picture || ''}
         onBack={handleBackToLeaderboard}
@@ -3986,6 +4086,10 @@ export default function App() {
             onSetFeaturedProducts={handleSetFeaturedProducts}
             onSaveProductsOrder={handleSaveProductsOrder}
             onToggleVerified={handleToggleVerifiedProduct}
+            onToggleAutoRelaunch={handleToggleAutoRelaunch}
+            paidOrders={paidOrders}
+            onUpdatePaidOrderStatus={handleUpdatePaidOrderStatus}
+            onDeletePaidOrder={handleDeletePaidOrder}
             onUpdateProduct={handleUpdateProduct}
             sponsorRailsEnabled={sponsorRailsEnabled}
             onToggleSponsorRails={handleToggleSponsorRails}
@@ -4662,6 +4766,39 @@ export default function App() {
                             }}
                           />
                         )
+                      )}
+
+                      {/* Verified Launch Category Showcase (7-Day Paid Pin per Option B, separate from organic upvote ranking) */}
+                      {currentPage === 1 && selectedCategory !== 'All' && verifiedCategoryPins.length > 0 && (
+                        <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/35 p-3 sm:p-3.5 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 px-0.5">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800">
+                              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                              <span>Verified Top in {selectedCategory}</span>
+                            </span>
+                            <span className="text-[10px] font-semibold text-emerald-700/80">
+                              7-Day Pinned Launch
+                            </span>
+                          </div>
+                          <div className="space-y-2.5">
+                            {verifiedCategoryPins.map((pinProd, pinIdx) => (
+                              <ProductRow
+                                key={`cat-pin-${pinProd.id}`}
+                                product={pinProd}
+                                rank={pinIdx + 1}
+                                blueGradient
+                                showRankMedals={false}
+                                soundEnabled={soundEnabled}
+                                showVerified
+                                commentCount={commentCounts[pinProd.id] ?? 0}
+                                onOpen={handleOpenProduct}
+                                onUpvote={handleUpvote}
+                                upvoted={isProductUpvoted(pinProd.id, userUpvotes)}
+                                onTrackClick={handleTrackClick}
+                              />
+                            ))}
+                          </div>
+                        </div>
                       )}
 
                       {/* Single-column row list */}

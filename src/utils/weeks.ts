@@ -243,3 +243,41 @@ export function getUpcomingLaunchSlots(
 
   return slots;
 }
+
+export const VERIFIED_CATEGORY_PIN_MS = 7 * 86400000;
+
+export function getActiveVerifiedCategoryPins<
+  T extends {
+    id: string;
+    verified?: boolean;
+    category?: string;
+    upvotes?: number;
+    scheduledLaunchDate?: number;
+    scheduledLaunchWeek?: number;
+    createdAt?: number;
+  }
+>(products: T[], category: string, maxItems = 3, now: number = Date.now()): T[] {
+  const target = category.trim().toLowerCase();
+  if (!target || target === 'all') return [];
+
+  return products
+    .filter((p) => {
+      if (!p.verified) return false;
+      const primaryCat = (p.category || '').split(',')[0].trim().toLowerCase();
+      if (!primaryCat || primaryCat !== target) return false;
+      const launchAnchor = p.scheduledLaunchDate
+        ? Number(p.scheduledLaunchDate)
+        : p.scheduledLaunchWeek != null
+          ? getWeekByNumber(Number(p.scheduledLaunchWeek)).start
+          : p.createdAt;
+      if (!launchAnchor) return false;
+      const elapsed = now - launchAnchor;
+      return elapsed >= 0 && elapsed <= VERIFIED_CATEGORY_PIN_MS;
+    })
+    .sort((a, b) => {
+      const upDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
+      if (upDiff !== 0) return upDiff;
+      return (b.createdAt ?? 0) - (a.createdAt ?? 0);
+    })
+    .slice(0, maxItems);
+}

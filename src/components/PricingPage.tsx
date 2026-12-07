@@ -383,18 +383,23 @@ export const PricingPage: React.FC<PricingPageProps> = ({
               </ul>
             </div>
 
-            <a
-              href={appendTrackkitParams(WHOP_LINKS.oneTime)}
-              target="_blank"
-              rel="noopener"
+            <button
+              type="button"
               data-ml-goal="pricing_cta"
               data-ml-goal-plan="verified_launch"
-              onClick={() => playSound('click', soundEnabled)}
-              className="mt-auto btn-primary w-full py-3 px-4 text-xs font-bold rounded-xl flex items-center justify-between"
+              onClick={() => {
+                playSound('click', soundEnabled);
+                try {
+                  localStorage.setItem('topsaas_submit_plan', 'paid_19');
+                  localStorage.removeItem('topsaas_submit_auto_relaunch');
+                } catch { }
+                onOpenSubmit('verified_launch');
+              }}
+              className="mt-auto btn-primary w-full py-3 px-4 text-xs font-bold rounded-xl flex items-center justify-between cursor-pointer"
             >
               <span>Get Verified Launch</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+            </button>
           </div>
         </div>
 
