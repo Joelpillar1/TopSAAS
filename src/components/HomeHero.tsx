@@ -2,13 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { GridPattern } from '@/components/ui/grid-pattern';
 import { Product } from '../types';
-import {
-  CommunityAvatar,
-  fetchCommunityAvatars,
-  getCachedCommunityAvatars,
-  isExcludedCommunityAvatar,
-  isUsableAvatarUrl,
-} from '../utils/db';
+import { HERO_FOUNDERS, HeroFounderEntry } from '../data/heroFounders';
+import { playSound } from '../utils/sound';
 import grokPng from '../assets/llms/grok.png';
 import claudePng from '../assets/llms/claude.png';
 import chatgptPng from '../assets/llms/chatgpt.png';
@@ -16,14 +11,6 @@ import geminiPng from '../assets/llms/gemini.png';
 import googlePng from '../assets/llms/google.png';
 import bingPng from '../assets/llms/bing.png';
 import perplexityPng from '../assets/llms/perplexity.png';
-import macLouPng from '../assets/mac-lou.png';
-
-const LEAD_FOUNDER_AVATAR: CommunityAvatar = {
-  name: 'Mac Lou (MailCheap Founder)',
-  url: macLouPng,
-};
-
-const MAX_DISPLAY_AVATARS = 17;
 
 const AI_LOGOS = [
   { name: 'Grok', src: grokPng, isSquircle: true },
@@ -39,6 +26,7 @@ interface HomeHeroProps {
   totalProducts: number;
   totalCategories: number;
   products?: Product[];
+  onSelectProduct?: (product: Product) => void;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
   onOpenSubmit?: (initialUrl?: string) => void;
@@ -51,16 +39,12 @@ interface HomeHeroProps {
 
 export const HomeHero: React.FC<HomeHeroProps> = ({
   totalProducts,
+  products = [],
+  onSelectProduct,
+  soundEnabled = false,
   className,
 }) => {
   const [activeLogoIdx, setActiveLogoIdx] = useState(0);
-  const [profileAvatars, setProfileAvatars] = useState<CommunityAvatar[]>(
-    () => getCachedCommunityAvatars(60)?.avatars || []
-  );
-  const [totalUsers, setTotalUsers] = useState<number>(
-    () => getCachedCommunityAvatars(60)?.totalUsers || 0
-  );
-  const [failedUrls, setFailedUrls] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -69,41 +53,27 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    fetchCommunityAvatars(60).then((res) => {
-      if (!mounted) return;
-      if (res.avatars.length > 0) setProfileAvatars(res.avatars);
-      if (res.totalUsers > 0) setTotalUsers(res.totalUsers);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
   const displayAvatars = useMemo(() => {
-    const seen = new Set<string>([LEAD_FOUNDER_AVATAR.url]);
-    const pooled: CommunityAvatar[] = [LEAD_FOUNDER_AVATAR];
-
-    for (const p of profileAvatars) {
-      const cleanUrl = isUsableAvatarUrl(p.url);
-      if (!cleanUrl) continue;
-      if (isExcludedCommunityAvatar(p.name, cleanUrl)) continue;
-      if (seen.has(cleanUrl) || failedUrls.has(cleanUrl)) continue;
-      seen.add(cleanUrl);
-      pooled.push({ name: p.name || 'TopSAAS Maker', url: cleanUrl });
+    const byId = new Map<string, Product>();
+    const byName = new Map<string, Product>();
+    for (const p of products) {
+      byId.set(p.id, p);
+      byName.set(p.name.toLowerCase(), p);
     }
 
-    return pooled.slice(0, MAX_DISPLAY_AVATARS);
-  }, [profileAvatars, failedUrls]);
+    return HERO_FOUNDERS.map((founder: HeroFounderEntry) => {
+      const product =
+        byId.get(founder.productId) || byName.get(founder.productName.toLowerCase());
+      return {
+        ...founder,
+        product,
+        href: `/products/${founder.slug}`,
+      };
+    });
+  }, [products]);
 
-  const rawCommunityCount = Math.max(totalUsers, totalProducts);
-  const roundedCount =
-    rawCommunityCount >= 100
-      ? `${Math.floor(rawCommunityCount / 10) * 10}+`
-      : rawCommunityCount > 0
-        ? `${rawCommunityCount}+`
-        : '190+';
+  const rawCommunityCount = Math.max(194, totalProducts);
+  const roundedCount = `${Math.floor(rawCommunityCount / 10) * 10}+`;
 
   return (
     <section
@@ -187,33 +157,41 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
             aria-label="TopSAAS founders and makers"
           >
             {displayAvatars.map((avatar, idx) => (
-              <div
-                key={avatar.url}
-                title={avatar.name}
+              <a
+                key={avatar.productId}
+                href={avatar.href}
+                title={`${avatar.founderName} — ${avatar.productName}`}
+                aria-label={`View ${avatar.productName} by ${avatar.founderName}`}
+                onClick={(e) => {
+                  if (
+                    e.metaKey ||
+                    e.ctrlKey ||
+                    e.shiftKey ||
+                    e.altKey ||
+                    e.button !== 0 ||
+                    !avatar.product ||
+                    !onSelectProduct
+                  ) {
+                    return;
+                  }
+                  e.preventDefault();
+                  playSound('click', soundEnabled);
+                  onSelectProduct(avatar.product);
+                }}
                 className={cn(
-                  'relative h-8 w-8 sm:h-10 sm:w-10 rounded-full ring-2 ring-white bg-neutral-100 overflow-hidden shrink-0 shadow-2xs transition-transform duration-150 hover:z-20 hover:scale-110',
+                  'relative block h-8 w-8 sm:h-10 sm:w-10 rounded-full ring-2 ring-white bg-neutral-100 overflow-hidden shrink-0 shadow-2xs transition-transform duration-150 hover:z-20 hover:scale-110 cursor-pointer focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-blue-600',
                   idx >= 11 && 'hidden sm:block'
                 )}
               >
                 <img
-                  src={avatar.url}
-                  alt={avatar.name}
+                  src={avatar.avatarUrl}
+                  alt={`${avatar.founderName} — ${avatar.productName}`}
                   width={40}
                   height={40}
                   loading="eager"
-                  referrerPolicy="no-referrer"
-                  onError={() => {
-                    if (avatar.url === LEAD_FOUNDER_AVATAR.url) return;
-                    setFailedUrls((prev) => {
-                      if (prev.has(avatar.url)) return prev;
-                      const next = new Set(prev);
-                      next.add(avatar.url);
-                      return next;
-                    });
-                  }}
                   className="h-full w-full object-cover"
                 />
-              </div>
+              </a>
             ))}
           </div>
           <p className="mt-2.5 text-xs sm:text-sm font-medium text-neutral-500">

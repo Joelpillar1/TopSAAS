@@ -4407,6 +4407,7 @@ export default function App() {
                 totalProducts={directoryProducts.length}
                 totalCategories={directoryCategories.length}
                 products={directoryProducts}
+                onSelectProduct={handleOpenProduct}
                 searchQuery={searchQuery}
                 onSearchChange={(v) => {
                   setSearchQuery(v);
