@@ -1,14 +1,8 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Copy, Check, Download, Share2, Sparkles } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, Copy, Check, Share2, Sparkles } from 'lucide-react';
 import { Product } from '../types';
 import { playSound } from '../utils/sound';
 import { getProductSlug } from '../utils/slug';
-import {
-  renderShareCardToCanvas,
-  copyShareCardImageToClipboard,
-  downloadShareCardImage,
-} from '../utils/shareCardCanvas';
 
 interface ShareModalProps {
   product: Product | null;
@@ -25,8 +19,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 }) => {
   const [postText, setPostText] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
-  const [copiedImage, setCopiedImage] = useState<boolean>(false);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const slug = product ? getProductSlug(product) : '';
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.topsaas.space';
@@ -48,13 +40,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }
   }, [product, productShareUrl, generatePostCopy]);
 
-  // Render single signature TopSAAS card on canvas
-  useEffect(() => {
-    if (isOpen && product && canvasRef.current) {
-      renderShareCardToCanvas(canvasRef.current, product, 2);
-    }
-  }, [isOpen, product]);
-
   if (!isOpen || !product) return null;
 
   const handleShareOnX = () => {
@@ -68,29 +53,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setCopiedLink(true);
     playSound('click', soundEnabled);
     setTimeout(() => setCopiedLink(false), 2200);
-  };
-
-  const handleCopyCardImage = async () => {
-    playSound('click', soundEnabled);
-    const success = await copyShareCardImageToClipboard(product);
-    if (success) {
-      setCopiedImage(true);
-      playSound('success', soundEnabled);
-      confetti({
-        particleCount: 35,
-        spread: 50,
-        origin: { y: 0.7 },
-      });
-      setTimeout(() => setCopiedImage(false), 2500);
-    } else {
-      await downloadShareCardImage(product, `${slug}-launch-card.png`);
-    }
-  };
-
-  const handleDownloadCardImage = async () => {
-    playSound('click', soundEnabled);
-    await downloadShareCardImage(product, `${slug}-launch-card.png`);
-    playSound('success', soundEnabled);
   };
 
   return (
@@ -122,42 +84,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         <p className="text-xs sm:text-[13px] text-neutral-500 mt-1 mb-4 leading-normal">
           Personalize your announcement post to rally upvotes, drive early adopters, and climb the TopSAAS leaderboard.
         </p>
-
-        {/* Launch Card Preview Container */}
-        <div className="mb-4 rounded-xl border border-neutral-200/90 bg-neutral-950 p-2.5 sm:p-3 overflow-hidden shadow-2xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold text-neutral-300 flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
-              <span>Official TopSAAS Launch Card</span>
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleCopyCardImage}
-                title="Copy card image to clipboard"
-                className="text-[11px] font-bold text-neutral-300 hover:text-white flex items-center gap-1 cursor-pointer bg-white/10 hover:bg-white/15 px-2 py-0.5 rounded border border-white/10 transition-colors"
-              >
-                {copiedImage ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                <span>{copiedImage ? 'Copied Image!' : 'Copy Image'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadCardImage}
-                title="Download card image"
-                className="text-neutral-400 hover:text-white p-1 cursor-pointer rounded hover:bg-white/10 transition-colors"
-              >
-                <Download className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          <div className="relative rounded-lg overflow-hidden border border-white/10 bg-[#060a1d]">
-            <canvas
-              ref={canvasRef}
-              className="w-full h-auto max-h-[170px] object-contain block mx-auto"
-            />
-          </div>
-        </div>
 
         {/* Section Header: Crafted Announcement */}
         <div className="flex items-center justify-between mb-1.5">

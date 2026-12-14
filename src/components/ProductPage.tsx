@@ -32,7 +32,6 @@ import {
   Share2,
   AlertCircle,
   Zap,
-  ShieldCheck,
   Info,
   RotateCw,
   Rocket,
@@ -50,7 +49,7 @@ import { playSound } from '../utils/sound';
 import { ProductLogo } from './ProductLogo';
 import { BorderBeam } from './BorderBeam';
 import { RichText } from './RichText';
-import { sanitizeRichText } from '../utils/richText';
+import { sanitizeRichText, richTextToPlain } from '../utils/richText';
 import { VerifiedBadge } from './VerifiedBadge';
 import { ProductRow, timeAgo } from './ProductRow';
 import { applyPageSeo } from '../utils/pageSeo';
@@ -113,6 +112,82 @@ function parsePersonas(text?: string): string[] {
     .map((p) => p.trim())
     .filter((p) => p.length > 1 && p.length < 60)
     .map((p) => p.charAt(0).toUpperCase() + p.slice(1));
+}
+
+const escapeHtmlText = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+interface DescriptionParts {
+  /** Short first sentence shown larger, above the body text. */
+  lead: string;
+  /** Sanitized HTML for the body paragraphs. */
+  bodyHtml: string;
+}
+
+/**
+ * Listings often store the whole description as one long paragraph (or as plain
+ * text with <br>). That reads as a wall of text, so this breaks the single-block
+ * case into short paragraphs and lifts the first sentence into a lead line.
+ * Descriptions that already have paragraphs, headings or lists are left as-is.
+ */
+function describeProductDescription(cleanHtml: string): DescriptionParts {
+  if (!cleanHtml) return { lead: '', bodyHtml: '' };
+
+  const hasBlocks = /<(ul|ol|h2|h3|h4|blockquote|pre)[\s>]/i.test(cleanHtml);
+  const paragraphCount = (cleanHtml.match(/<p[\s>]/gi) || []).length;
+  if (hasBlocks || paragraphCount > 1) return { lead: '', bodyHtml: cleanHtml };
+
+  // Turn line breaks into spaces first, so words and sentences keep their gap.
+  const spaced = cleanHtml
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/(p|li|h2|h3|h4|blockquote|pre)>/gi, ' ');
+  const plain = richTextToPlain(spaced).replace(/\s+/g, ' ').trim();
+  if (!plain) return { lead: '', bodyHtml: cleanHtml };
+  if (plain.length < 420) return { lead: '', bodyHtml: cleanHtml };
+
+  const sentences = (plain.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || [])
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  if (sentences.length < 4) return { lead: '', bodyHtml: cleanHtml };
+
+  // Pack sentences into paragraphs of about 3 sentences / 320 characters.
+  const pack = (list: string[]): string[] => {
+    const out: string[] = [];
+    let current = '';
+    let count = 0;
+    for (const sentence of list) {
+      const next = current ? `${current} ${sentence}` : sentence;
+      if (current && (next.length > 320 || count >= 3)) {
+        out.push(current);
+        current = sentence;
+        count = 1;
+      } else {
+        current = next;
+        count += 1;
+      }
+    }
+    if (current) out.push(current);
+    return out;
+  };
+
+  let lead = '';
+  let bodySentences = sentences;
+  if (sentences[0].length >= 30 && sentences[0].length <= 200) {
+    lead = sentences[0];
+    bodySentences = sentences.slice(1);
+  }
+
+  const paragraphs = pack(bodySentences);
+  if (paragraphs.length === 0) return { lead: '', bodyHtml: cleanHtml };
+
+  return {
+    lead,
+    bodyHtml: paragraphs.map((paragraph) => `<p>${escapeHtmlText(paragraph)}</p>`).join(''),
+  };
 }
 
 const CommentAvatar: React.FC<{
@@ -1418,20 +1493,83 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 return null;
               }
 
+              const { lead, bodyHtml } = describeProductDescription(displayDescription || '');
+
+              const whatItDoes = (product.whatItDoes || [])
+                .filter((item) => typeof item === 'string' && item.trim().length > 0)
+                .slice(0, 6);
+              const highlightSource: { title: string; detail?: string }[] = whatItDoes.length > 0
+                ? whatItDoes.map((title) => ({ title: title.trim() }))
+                : (product.features || [])
+                  .filter((feature) => feature && feature.title && feature.title.trim())
+                  .slice(0, 4)
+                  .map((feature) => ({ title: feature.title.trim(), detail: feature.description?.trim() }));
+
+              // Some submissions store the problem / solution / difference lines in
+              // whatItDoes. Those already render as their own sections below the About
+              // card, so repeating them here would only add noise.
+              const normalizeSectionText = (value?: string | null): string =>
+                richTextToPlain(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+              const sectionTexts = [product.problemItSolves, product.solution, product.uniqueSellingPoint]
+                .map((value) => normalizeSectionText(value))
+                .filter(Boolean);
+              const isRepeatedSection = (title: string): boolean => {
+                const normalized = normalizeSectionText(title);
+                const bare = normalized.replace(/^(problem|solution|difference|why different)\s+/, '');
+                return sectionTexts.some(
+                  (section) =>
+                    section === normalized ||
+                    section === bare ||
+                    (bare.length > 25 && section.includes(bare))
+                );
+              };
+              const seenHighlightTitles = new Set<string>();
+              const highlights = highlightSource.filter((item) => {
+                const key = item.title.toLowerCase();
+                if (seenHighlightTitles.has(key) || isRepeatedSection(item.title)) return false;
+                seenHighlightTitles.add(key);
+                return true;
+              });
+
               return (
                 <div className="pt-6 border-t border-neutral-200/80 space-y-3">
                   <h2 className="text-base sm:text-lg font-bold text-neutral-950">
                     About {product.name}
                   </h2>
 
-                  {displayDescription && (
-                    <div className="pt-1">
+                  <div className="max-w-[68ch] space-y-4 pt-1">
+                    {lead && (
+                      <p className="text-base sm:text-lg font-medium leading-snug text-neutral-900">
+                        {lead}
+                      </p>
+                    )}
+
+                    {bodyHtml && (
                       <RichText
-                        html={displayDescription}
-                        className="text-sm sm:text-base leading-relaxed text-neutral-700 font-normal"
+                        html={bodyHtml}
+                        className="text-[15px] sm:text-base leading-7 text-neutral-700 font-normal"
                       />
-                    </div>
-                  )}
+                    )}
+
+                    {highlights.length > 0 && (
+                      <div className="space-y-2">
+                        <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-500">
+                          Highlights
+                        </h3>
+                        <ul className="space-y-2">
+                          {highlights.map((item) => (
+                            <li key={item.title} className="flex items-start gap-2 text-sm leading-relaxed text-neutral-700">
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" aria-hidden="true" />
+                              <span>
+                                <span className="font-semibold text-neutral-900">{item.title}</span>
+                                {item.detail ? <span> — {item.detail}</span> : null}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
 
                   {product.featuredQuote && (
                     <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 flex items-start gap-3">

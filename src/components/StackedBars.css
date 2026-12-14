@@ -1,0 +1,149 @@
+/* Stacked bars: four sources per column, one ring, one tooltip */
+.sb {
+  --sb-ink: #0a0a0a;
+  --sb-muted: #a3a3a3;
+  --sb-line: #e5e5e5;
+  --sb-card: #ffffff;
+  position: relative;
+  width: 100%;
+  font-family: inherit;
+}
+
+.sb-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.sb-num {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sb-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-digit {
+  display: inline-block;
+}
+
+/* the headline pops in on a change, one character after the other */
+.sb-digit[data-pop] {
+  animation: sb-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 18ms);
+}
+
+@keyframes sb-pop {
+  from {
+    opacity: 0;
+    transform: translateY(55%) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sb-unit {
+  font-size: 11px;
+  color: var(--sb-muted);
+}
+
+.sb-plot {
+  position: relative;
+  width: 100%;
+  margin-top: 10px;
+  touch-action: pan-y;
+}
+
+.sb-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--sb-line);
+}
+
+.sb-col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+/* every segment is its own box: bottom and height set from data,
+   2px between segments, both ease with a stagger along the row */
+.sb-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: var(--sb-r, 2.5px);
+  background-color: var(--c);
+  transition:
+    height 600ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 14ms),
+    bottom 600ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 14ms);
+}
+
+/* the others step back by mixing toward the card, never by opacity */
+.sb[data-scrub] .sb-col:not([data-on]) .sb-bar {
+  background-color: color-mix(in srgb, var(--c) 38%, var(--sb-card));
+}
+
+.sb-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px solid #d4d4d4;
+  border-radius: var(--sb-rr, 6px);
+  background: rgba(23, 23, 23, 0.03);
+  pointer-events: none;
+}
+
+.sb-tip {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #0a0a0a;
+  color: #fafafa;
+  font-size: 11px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+.sb-tip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.sb-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d4d4d4;
+}
+
+.sb-tip-row i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.sb-tip-row b {
+  margin-left: auto;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--sb-muted);
+}

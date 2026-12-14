@@ -958,6 +958,77 @@ export async function getUpvoteCounts(forceFresh = false): Promise<Map<string, n
   return counts;
 }
 
+export interface UpvoteEvent {
+  productId: string;
+  createdAt: number;
+}
+
+export interface ClickEvent {
+  productId: string;
+  createdAt: number;
+}
+
+/** The admin chart shows 8 weeks at most, so 60 days of rows is enough. */
+const EVENT_WINDOW_DAYS = 60;
+
+function parseEventTime(value: string | number | null | undefined): number {
+  if (typeof value === 'number') return value;
+  const raw = String(value || '');
+  if (/^\d+$/.test(raw)) return Number(raw);
+  return new Date(raw).getTime() || 0;
+}
+
+/** Read dated rows from an event table, newest window only, page by page. */
+async function fetchEventRows(
+  table: 'upvotes' | 'click_events'
+): Promise<{ productId: string; createdAt: number }[]> {
+  const since = new Date(Date.now() - EVENT_WINDOW_DAYS * 86400000).toISOString();
+  const rows: { product_id?: string; created_at?: string | number }[] = [];
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select('product_id, created_at')
+      .gte('created_at', since)
+      .order('created_at', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error || !data || data.length === 0) break;
+    rows.push(...(data as { product_id?: string; created_at?: string | number }[]));
+    if (data.length < PAGE) break;
+  }
+  return rows
+    .filter((row) => row.product_id)
+    .map((row) => ({
+      productId: String(row.product_id),
+      createdAt: parseEventTime(row.created_at),
+    }))
+    .filter((row) => row.createdAt > 0);
+}
+
+/**
+ * Raw upvote rows with their timestamps, so the admin analytics view can group
+ * real upvotes over time instead of estimating.
+ */
+export async function fetchUpvoteEvents(): Promise<UpvoteEvent[]> {
+  try {
+    return await fetchEventRows('upvotes');
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Raw outbound click rows with their timestamps. The table is created by
+ * migration 042; before it runs the query fails and the chart shows no clicks.
+ */
+export async function fetchClickEvents(): Promise<ClickEvent[]> {
+  try {
+    return await fetchEventRows('click_events');
+  } catch {
+    return [];
+  }
+}
+
 export interface ProductUpvoteStats {
   /** Cumulative upvotes per product (both raw and 'prod-' prefixed keys) */
   total: Map<string, number>;

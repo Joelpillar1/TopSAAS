@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, LayoutGrid, Mail, Tag, Play, Pause, Video, Copy, Image as ImageIcon, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket, Menu, PanelLeftClose, PanelLeftOpen, Upload
+  ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, LayoutGrid, Mail, Tag, Play, Pause, Video, Copy, Image as ImageIcon, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket, Menu, PanelLeftClose, PanelLeftOpen, Upload, BarChart3, MessageSquare, MousePointerClick, ThumbsUp
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { WebsiteSubmission, Category, Product, Sponsor, SponsorDraft, PaidOrder, ProductSocial, SocialPlatform, SUBMISSION_CATEGORIES } from '../types';
+import { WebsiteSubmission, Category, Product, Sponsor, SponsorDraft, PaidOrder, ProductSocial, SocialPlatform, SUBMISSION_CATEGORIES, Comment } from '../types';
 import { playSound } from '../utils/sound';
 import { getWebsiteFavicon } from '../utils/logo';
-import { publishedProductId, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, submissionToProduct } from '../utils/db';
+import { publishedProductId, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, submissionToProduct, fetchComments, fetchUpvoteEvents, fetchClickEvents } from '../utils/db';
+import type { UpvoteEvent, ClickEvent } from '../utils/db';
 import { getWeekByNumber, getWeekInfo, formatWeekDateRange, getWeekNumber, getWeeksRange } from '../utils/weeks';
 import { getCountdown, formatRemainingMs } from '../utils/countdown';
 import { RichText } from './RichText';
@@ -14,6 +15,7 @@ import { RichTextEditor } from './RichTextEditor';
 import { prepareRichText } from '../utils/richText';
 import { uploadScreenshotToStorage } from '../utils/storage';
 import { ProductLogo } from './ProductLogo';
+import { StackedBars } from './StackedBars';
 import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
 import { SponsorTrackerTab } from './SponsorTrackerTab';
@@ -27,6 +29,12 @@ import {
   OwnerBadge,
   StatusPill,
 } from './admin/AdminPrimitives';
+
+const ANALYTICS_CHART_SERIES = [
+  { key: 'upvotes', label: 'Upvotes', color: '#10b981' },
+  { key: 'comments', label: 'Comments', color: '#0ea5e9' },
+  { key: 'clicks', label: 'Clicks', color: '#8b5cf6' },
+];
 
 const ADMIN_CATEGORIES = [
   'All',
@@ -251,13 +259,43 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   }, [paidOrders, featuredProductIds, sponsors, submissions, products]);
 
   // Active view tab: dashboard vs submissions queue vs future launches vs products management vs featured vs sponsors vs paid
-  const [activeView, setActiveView] = useState<'dashboard' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors' | 'paid'>('submissions');
+  type AdminView = 'dashboard' | 'analytics' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors' | 'paid';
+  const [activeView, setActiveView] = useState<AdminView>('analytics');
   const mainPaneRef = React.useRef<HTMLDivElement>(null);
-  const switchView = (view: 'dashboard' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors' | 'paid') => {
+  const switchView = (view: AdminView) => {
     setActiveView(view);
     setMobileSidebarOpen(false);
     mainPaneRef.current?.scrollTo({ top: 0 });
   };
+
+  // Comments for the Analytics view (upvote / comment / click totals)
+  const [adminComments, setAdminComments] = useState<Comment[]>([]);
+  const [adminUpvoteEvents, setAdminUpvoteEvents] = useState<UpvoteEvent[]>([]);
+  const [adminClickEvents, setAdminClickEvents] = useState<ClickEvent[]>([]);
+  const [adminCommentsLoading, setAdminCommentsLoading] = useState(false);
+  useEffect(() => {
+    if (activeView !== 'analytics') return;
+    let alive = true;
+    setAdminCommentsLoading(true);
+    Promise.all([fetchComments(true), fetchUpvoteEvents(), fetchClickEvents()])
+      .then(([comments, upvoteRows, clickRows]) => {
+        if (!alive) return;
+        setAdminComments(comments);
+        setAdminUpvoteEvents(upvoteRows);
+        setAdminClickEvents(clickRows);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setAdminCommentsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [activeView]);
+
+  // Engagement chart controls: day/week buckets, visible series and hovered bar
+  const [analyticsRange, setAnalyticsRange] = useState<'day' | 'week'>('day');
+  const [chartSeries, setChartSeries] = useState({ upvotes: true, comments: true, clicks: true });
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -1088,6 +1126,159 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     return new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
+  // ── Analytics view: engagement totals, trends and leaderboards ──
+  const analytics = React.useMemo(() => {
+    const stripProd = (id: string) => (id || '').replace(/^prod-/, '');
+    const commentsByListing = new Map<string, number>();
+    for (const c of adminComments) {
+      const key = stripProd(c.productId || '');
+      commentsByListing.set(key, (commentsByListing.get(key) || 0) + 1);
+    }
+    const commentsFor = (p: Product) => commentsByListing.get(stripProd(p.id)) || 0;
+
+    const listingCount = directoryProducts.length;
+    const totalUpvotes = directoryProducts.reduce((sum, p) => sum + (p.upvotes ?? 0), 0);
+    const totalClicks = directoryProducts.reduce((sum, p) => sum + (p.clicks ?? 0), 0);
+    const totalComments = adminComments.length;
+    const listingComments = directoryProducts.reduce((sum, p) => sum + commentsFor(p), 0);
+    const avgUpvotes = listingCount > 0 ? Math.round(totalUpvotes / listingCount) : 0;
+    const avgComments = listingCount > 0 ? (listingComments / listingCount).toFixed(1) : '0.0';
+    const clicksPerUpvote = totalUpvotes > 0 ? (totalClicks / totalUpvotes).toFixed(2) : '0.00';
+    const commentsPerHundredUpvotes =
+      totalUpvotes > 0 ? ((listingComments / totalUpvotes) * 100).toFixed(1) : '0.0';
+    const sponsorClicks = sponsors.reduce((sum, s) => sum + (s.clicks || 0), 0);
+
+    const dayMs = 86400000;
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const weekMode = analyticsRange === 'week';
+    const bucketMs = weekMode ? 7 * dayMs : dayMs;
+    const bucketCount = weekMode ? 8 : 14;
+    const thisWeekStart = new Date(todayStart);
+    thisWeekStart.setDate(thisWeekStart.getDate() - ((thisWeekStart.getDay() + 6) % 7));
+    const anchorStart = weekMode ? thisWeekStart.getTime() : todayStart.getTime();
+    const trend = Array.from({ length: bucketCount }, (_, i) => {
+      const start = anchorStart - (bucketCount - 1 - i) * bucketMs;
+      const end = start + bucketMs;
+      const inBucket = (time: number) => time >= start && time < end;
+      return {
+        label: new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        caption: weekMode
+          ? `Week of ${new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+          : new Date(start).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+        upvotes: adminUpvoteEvents.filter((event) => inBucket(event.createdAt)).length,
+        comments: adminComments.filter((c) => inBucket(c.createdAt)).length,
+        clicks: adminClickEvents.filter((event) => inBucket(event.createdAt)).length,
+      };
+    });
+    const trendMax = Math.max(
+      1,
+      ...trend.map((point) => point.upvotes + point.comments + point.clicks)
+    );
+    const trendUpvotes = trend.reduce((sum, point) => sum + point.upvotes, 0);
+    const trendComments = trend.reduce((sum, point) => sum + point.comments, 0);
+    const trendClicks = trend.reduce((sum, point) => sum + point.clicks, 0);
+    const commentsLast14 = adminComments.filter(
+      (c) => c.createdAt >= todayStart.getTime() - 13 * dayMs
+    ).length;
+
+    const topListings = [...directoryProducts]
+      .sort((a, b) => (b.upvotes ?? 0) - (a.upvotes ?? 0))
+      .slice(0, 8)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        logoUrl: p.logoUrl,
+        category: (p.category || 'Uncategorized').split(',')[0].trim() || 'Uncategorized',
+        upvotes: p.upvotes ?? 0,
+        comments: commentsFor(p),
+        clicks: p.clicks ?? 0,
+      }));
+
+    const categoryMap = new Map<string, { listings: number; upvotes: number; comments: number; clicks: number }>();
+    for (const p of directoryProducts) {
+      const key = (p.category || 'Uncategorized').split(',')[0].trim() || 'Uncategorized';
+      const row = categoryMap.get(key) || { listings: 0, upvotes: 0, comments: 0, clicks: 0 };
+      row.listings += 1;
+      row.upvotes += p.upvotes ?? 0;
+      row.comments += commentsFor(p);
+      row.clicks += p.clicks ?? 0;
+      categoryMap.set(key, row);
+    }
+    const categories = [...categoryMap.entries()]
+      .map(([name, row]) => ({ name, ...row }))
+      .sort((a, b) => b.upvotes - a.upvotes)
+      .slice(0, 8);
+
+    const recentComments = [...adminComments]
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 6)
+      .map((c) => {
+        const key = stripProd(c.productId || '');
+        const product = directoryProducts.find((p) => stripProd(p.id) === key);
+        return {
+          id: c.id,
+          userName: c.userName || 'Anonymous',
+          content: c.content,
+          createdAt: c.createdAt,
+          productName: product?.name || 'Delisted listing',
+        };
+      });
+
+    const totalSubmissions = submissions.length;
+    const approvalRate = totalSubmissions > 0 ? Math.round((approvedCount / totalSubmissions) * 100) : 0;
+    const submissionsLast7 = submissions.filter((s) => (s.submittedAt ?? 0) >= Date.now() - 7 * dayMs).length;
+
+    return {
+      listingCount,
+      totalUpvotes,
+      totalClicks,
+      totalComments,
+      listingComments,
+      avgUpvotes,
+      avgComments,
+      clicksPerUpvote,
+      commentsPerHundredUpvotes,
+      sponsorClicks,
+      trend,
+      trendMax,
+      trendUpvotes,
+      trendComments,
+      trendClicks,
+      commentsLast14,
+      topListings,
+      categories,
+      recentComments,
+      totalSubmissions,
+      approvalRate,
+      submissionsLast7,
+    };
+  }, [
+    directoryProducts,
+    adminComments,
+    adminUpvoteEvents,
+    adminClickEvents,
+    analyticsRange,
+    sponsors,
+    submissions,
+    approvedCount,
+  ]);
+
+  /* Bars for the analytics chart: real upvote and comment counts per bucket */
+  const analyticsChartPoints = React.useMemo(
+    () =>
+      analytics.trend.map((point) => ({
+        label: point.label,
+        caption: point.caption,
+        values: {
+          upvotes: chartSeries.upvotes ? point.upvotes : 0,
+          comments: chartSeries.comments ? point.comments : 0,
+          clicks: chartSeries.clicks ? point.clicks : 0,
+        },
+      })),
+    [analytics.trend, chartSeries.upvotes, chartSeries.comments, chartSeries.clicks]
+  );
+
   const commandItems: CommandItem[] = [
     {
       id: 'nav-dashboard',
@@ -1095,6 +1286,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       subtitle: 'Directory overview and pending queue summary',
       group: 'Navigation',
       onSelect: () => setActiveView('dashboard'),
+    },
+    {
+      id: 'nav-analytics',
+      label: 'Analytics',
+      subtitle: 'Upvotes, comments and outbound clicks across the directory',
+      group: 'Navigation',
+      onSelect: () => setActiveView('analytics'),
     },
     {
       id: 'nav-submissions',
@@ -1165,6 +1363,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
   const viewTitles: Record<typeof activeView, string> = {
     dashboard: 'Dashboard',
+    analytics: 'Analytics',
     submissions: 'Submissions',
     future: 'Future Launches',
     products: 'Live Products',
@@ -1265,6 +1464,27 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               <span className="flex items-center gap-2.5">
                 <LayoutGrid className="h-4 w-4 text-neutral-500 shrink-0" />
                 {!collapsed && <span>Dashboard</span>}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                switchView('analytics');
+                playSound('click', soundEnabled);
+              }}
+              title="Analytics"
+              className={`flex items-center rounded-lg text-xs transition-colors cursor-pointer ${
+                collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
+              } ${
+                activeView === 'analytics'
+                  ? 'bg-white text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
+                  : 'text-neutral-600 font-medium hover:bg-neutral-200/50 hover:text-neutral-950 border border-transparent'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <BarChart3 className="h-4 w-4 text-neutral-500 shrink-0" />
+                {!collapsed && <span>Analytics</span>}
               </span>
             </button>
           </div>
@@ -1737,6 +1957,376 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       })}
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* ANALYTICS VIEW */}
+          {/* ============================================================ */}
+          {activeView === 'analytics' && (
+            <div className="space-y-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-neutral-500">
+                  Engagement across {analytics.listingCount} live listings
+                  {adminCommentsLoading ? ' · loading comments…' : ''}
+                </p>
+                <p className="text-[11px] text-neutral-400">
+                  Impressions are not tracked yet. The site records upvotes, comments and outbound clicks.
+                </p>
+              </div>
+
+              {/* KPI cards */}
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                {[
+                  {
+                    label: 'Total Upvotes',
+                    value: analytics.totalUpvotes.toLocaleString(),
+                    hint: `Avg ${analytics.avgUpvotes} per listing`,
+                    icon: ThumbsUp,
+                    tone: 'text-emerald-600',
+                  },
+                  {
+                    label: 'Comments',
+                    value: analytics.totalComments.toLocaleString(),
+                    hint: `${analytics.commentsLast14} in the last 14 days`,
+                    icon: MessageSquare,
+                    tone: 'text-sky-600',
+                  },
+                  {
+                    label: 'Outbound Clicks',
+                    value: analytics.totalClicks.toLocaleString(),
+                    hint: `${analytics.clicksPerUpvote} per upvote`,
+                    icon: MousePointerClick,
+                    tone: 'text-violet-600',
+                  },
+                  {
+                    label: 'Impressions',
+                    value: '—',
+                    hint: 'Not tracked yet',
+                    icon: Eye,
+                    tone: 'text-neutral-400',
+                  },
+                  {
+                    label: 'Live Listings',
+                    value: analytics.listingCount.toLocaleString(),
+                    hint: `${analytics.avgComments} comments each`,
+                    icon: LayoutList,
+                    tone: 'text-neutral-500',
+                  },
+                ].map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <div
+                      key={card.label}
+                      className={`rounded-xl border border-neutral-200 bg-white p-4 ${
+                        card.label === 'Live Listings' ? 'col-span-2 lg:col-span-1' : ''
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
+                        <span>{card.label}</span>
+                        <Icon className={`h-3.5 w-3.5 ${card.tone}`} />
+                      </div>
+                      <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
+                        {card.value}
+                      </div>
+                      <div className="mt-1 text-[11px] text-neutral-400">{card.hint}</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="grid gap-3 lg:grid-cols-3">
+                {/* Engagement activity across upvotes, comments and clicks */}
+                <div className="rounded-xl border border-neutral-200 bg-white p-4 lg:col-span-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-semibold text-neutral-950">Engagement activity</h2>
+                      <p className="mt-0.5 text-[11px] text-neutral-400">
+                        Upvotes, comments and clicks per {analyticsRange === 'day' ? 'day' : 'week'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-0.5 rounded-full border border-neutral-200 bg-neutral-50 p-0.5">
+                      {(['day', 'week'] as const).map((range) => (
+                        <button
+                          key={range}
+                          type="button"
+                          onClick={() => setAnalyticsRange(range)}
+                          className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                            analyticsRange === range
+                              ? 'bg-neutral-900 text-white'
+                              : 'text-neutral-500 hover:text-neutral-900'
+                          }`}
+                        >
+                          {range === 'day' ? 'Day' : 'Week'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {([
+                      { key: 'upvotes', label: 'Upvotes', dot: 'bg-emerald-500', figure: analytics.trendUpvotes },
+                      { key: 'comments', label: 'Comments', dot: 'bg-sky-500', figure: analytics.trendComments },
+                      { key: 'clicks', label: 'Clicks', dot: 'bg-violet-500', figure: analytics.trendClicks },
+                    ] as const).map((series) => {
+                      const on = chartSeries[series.key];
+                      return (
+                        <button
+                          key={series.key}
+                          type="button"
+                          onClick={() =>
+                            setChartSeries((prev) => ({ ...prev, [series.key]: !prev[series.key] }))
+                          }
+                          title="Show or hide this series"
+                          className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                            on
+                              ? 'border-neutral-300 bg-white text-neutral-800'
+                              : 'border-neutral-200 bg-neutral-50 text-neutral-400'
+                          }`}
+                        >
+                          <span className={`h-2 w-2 rounded-full ${on ? series.dot : 'bg-neutral-300'}`} />
+                          {series.label}
+                          <span className="text-neutral-400 font-mono-num">
+                            {series.figure.toLocaleString()}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    {analyticsRange === 'week' && (
+                      <span className="text-[10px] text-neutral-400">Current week is partial</span>
+                    )}
+                  </div>
+
+                  <div className="mt-3">
+                    <StackedBars
+                      series={ANALYTICS_CHART_SERIES}
+                      points={analyticsChartPoints}
+                      gap={6}
+                      height={120}
+                      unit="events"
+                    />
+                  </div>
+                </div>
+
+                {/* Engagement funnel */}
+                <div className="rounded-xl border border-neutral-200 bg-white p-4">
+                  <h2 className="text-sm font-semibold text-neutral-950">Engagement funnel</h2>
+                  <div className="mt-3 space-y-3">
+                    {(() => {
+                      const steps = [
+                        { label: 'Live listings', value: analytics.listingCount, note: '100%' },
+                        {
+                          label: 'Upvotes',
+                          value: analytics.totalUpvotes,
+                          note: `${analytics.avgUpvotes} per listing`,
+                        },
+                        {
+                          label: 'Comments',
+                          value: analytics.listingComments,
+                          note: `${analytics.commentsPerHundredUpvotes} per 100 upvotes`,
+                        },
+                        {
+                          label: 'Outbound clicks',
+                          value: analytics.totalClicks,
+                          note: `${analytics.clicksPerUpvote} per upvote`,
+                        },
+                      ];
+                      const max = Math.max(1, ...steps.map((step) => step.value));
+                      return steps.map((step) => (
+                        <div key={step.label} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-neutral-700">{step.label}</span>
+                            <span className="font-semibold text-neutral-950 font-mono-num">
+                              {step.value.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
+                            <div
+                              className="h-full rounded-full bg-neutral-900"
+                              style={{ width: `${Math.max(2, (step.value / max) * 100)}%` }}
+                            />
+                          </div>
+                          <div className="text-[10px] text-neutral-400">{step.note}</div>
+                        </div>
+                      ));
+                    })()}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-3 lg:grid-cols-3">
+                {/* Top listings */}
+                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white lg:col-span-2">
+                  <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+                    <h2 className="text-sm font-semibold text-neutral-950">Top listings by upvotes</h2>
+                    <button
+                      type="button"
+                      onClick={() => switchView('products')}
+                      className="text-xs font-medium text-neutral-600 hover:text-neutral-950 cursor-pointer"
+                    >
+                      View all
+                    </button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-neutral-50/70 text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                        <tr>
+                          <th className="px-4 py-2 font-semibold">Listing</th>
+                          <th className="px-3 py-2 text-right font-semibold">Upvotes</th>
+                          <th className="px-3 py-2 text-right font-semibold">Comments</th>
+                          <th className="px-4 py-2 text-right font-semibold">Clicks</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100">
+                        {analytics.topListings.map((item) => (
+                          <tr key={item.id} className="hover:bg-neutral-50/70 transition-colors">
+                            <td className="px-4 py-2.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveView('products');
+                                  setProductSearchQuery(item.name);
+                                }}
+                                className="flex items-center gap-2 text-left cursor-pointer min-w-0"
+                              >
+                                <ProductLogo
+                                  src={item.logoUrl || ''}
+                                  alt={item.name}
+                                  containerClassName="h-6 w-6 rounded border border-neutral-200 bg-white shrink-0 overflow-hidden flex items-center justify-center"
+                                  iconClassName="h-3 w-3 text-neutral-400"
+                                />
+                                <span className="min-w-0">
+                                  <span className="block truncate font-semibold text-neutral-950 hover:underline">
+                                    {item.name}
+                                  </span>
+                                  <span className="block truncate text-[10px] text-neutral-400">{item.category}</span>
+                                </span>
+                              </button>
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-semibold text-neutral-950 font-mono-num">
+                              {item.upvotes.toLocaleString()}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-neutral-700 font-mono-num">
+                              {item.comments.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-2.5 text-right text-neutral-700 font-mono-num">
+                              {item.clicks.toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
+                        {analytics.topListings.length === 0 && (
+                          <tr>
+                            <td colSpan={4} className="px-4 py-8 text-center text-neutral-500">
+                              No live listings yet.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Recent comments */}
+                <div className="rounded-xl border border-neutral-200 bg-white">
+                  <div className="border-b border-neutral-200 px-4 py-3">
+                    <h2 className="text-sm font-semibold text-neutral-950">Latest comments</h2>
+                  </div>
+                  <div className="divide-y divide-neutral-100">
+                    {analytics.recentComments.map((comment) => (
+                      <div key={comment.id} className="px-4 py-3">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="truncate font-semibold text-neutral-900">{comment.userName}</span>
+                          <span className="shrink-0 text-neutral-400">{formatTimestamp(comment.createdAt)}</span>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-[11px] text-neutral-600">{comment.content}</p>
+                        <div className="mt-0.5 truncate text-[10px] text-neutral-400">on {comment.productName}</div>
+                      </div>
+                    ))}
+                    {analytics.recentComments.length === 0 && (
+                      <div className="px-4 py-8 text-center text-xs text-neutral-500">No comments yet.</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-3 lg:grid-cols-3">
+                {/* Category leaderboard */}
+                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white lg:col-span-2">
+                  <div className="border-b border-neutral-200 px-4 py-3">
+                    <h2 className="text-sm font-semibold text-neutral-950">Categories by upvotes</h2>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-neutral-50/70 text-[10px] uppercase tracking-[0.08em] text-neutral-500">
+                        <tr>
+                          <th className="px-4 py-2 font-semibold">Category</th>
+                          <th className="px-3 py-2 text-right font-semibold">Listings</th>
+                          <th className="px-3 py-2 text-right font-semibold">Upvotes</th>
+                          <th className="px-3 py-2 text-right font-semibold">Comments</th>
+                          <th className="px-4 py-2 text-right font-semibold">Clicks</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100">
+                        {analytics.categories.map((row) => (
+                          <tr key={row.name} className="hover:bg-neutral-50/70 transition-colors">
+                            <td className="px-4 py-2.5 font-medium text-neutral-900">{row.name}</td>
+                            <td className="px-3 py-2.5 text-right text-neutral-700 font-mono-num">{row.listings}</td>
+                            <td className="px-3 py-2.5 text-right font-semibold text-neutral-950 font-mono-num">
+                              {row.upvotes.toLocaleString()}
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-neutral-700 font-mono-num">
+                              {row.comments.toLocaleString()}
+                            </td>
+                            <td className="px-4 py-2.5 text-right text-neutral-700 font-mono-num">
+                              {row.clicks.toLocaleString()}
+                            </td>
+                          </tr>
+                        ))}
+                        {analytics.categories.length === 0 && (
+                          <tr>
+                            <td colSpan={5} className="px-4 py-8 text-center text-neutral-500">
+                              No categories yet.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Submissions + sponsors health */}
+                <div className="rounded-xl border border-neutral-200 bg-white p-4">
+                  <h2 className="text-sm font-semibold text-neutral-950">Submission health</h2>
+                  <div className="mt-3 space-y-2 text-xs">
+                    {[
+                      { label: 'Total submissions', value: analytics.totalSubmissions, tone: 'text-neutral-950' },
+                      { label: 'Pending review', value: pendingCount, tone: 'text-amber-600' },
+                      { label: 'Approved', value: approvedCount, tone: 'text-emerald-600' },
+                      { label: 'Rejected', value: rejectedCount, tone: 'text-red-600' },
+                      { label: 'Received in last 7 days', value: analytics.submissionsLast7, tone: 'text-sky-600' },
+                    ].map((row) => (
+                      <div key={row.label} className="flex items-center justify-between">
+                        <span className="text-neutral-600">{row.label}</span>
+                        <span className={`font-semibold font-mono-num ${row.tone}`}>{row.value}</span>
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between border-t border-neutral-100 pt-2">
+                      <span className="text-neutral-600">Approval rate</span>
+                      <span className="font-semibold text-neutral-950 font-mono-num">{analytics.approvalRate}%</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-neutral-600">Active sponsors</span>
+                      <span className="font-semibold text-neutral-950 font-mono-num">{activeSponsorsCount}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-neutral-600">Sponsor clicks</span>
+                      <span className="font-semibold text-neutral-950 font-mono-num">
+                        {analytics.sponsorClicks.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}
