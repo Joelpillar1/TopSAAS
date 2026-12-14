@@ -296,6 +296,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   // Engagement chart controls: day/week buckets, visible series and hovered bar
   const [analyticsRange, setAnalyticsRange] = useState<'day' | 'week'>('day');
   const [chartSeries, setChartSeries] = useState({ upvotes: true, comments: true, clicks: true });
+  const [listingPeriod, setListingPeriod] = useState<'all' | 'day' | 'week' | 'month'>('all');
+  const [listingCategory, setListingCategory] = useState('All');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -1182,18 +1184,69 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       (c) => c.createdAt >= todayStart.getTime() - 13 * dayMs
     ).length;
 
-    const topListings = [...directoryProducts]
-      .sort((a, b) => (b.upvotes ?? 0) - (a.upvotes ?? 0))
-      .slice(0, 8)
+    /* Top listings: filter by period (day, week, month, all time) and category */
+    const categoryOf = (p: Product): string =>
+      (p.category || 'Uncategorized').split(',')[0].trim() || 'Uncategorized';
+    const periodStart = (() => {
+      if (listingPeriod === 'all') return 0;
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      if (listingPeriod === 'week') start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+      if (listingPeriod === 'month') start.setDate(1);
+      return start.getTime();
+    })();
+    const periodLabel =
+      listingPeriod === 'all'
+        ? 'All time'
+        : listingPeriod === 'day'
+          ? 'Today'
+          : listingPeriod === 'week'
+            ? 'This week'
+            : 'This month';
+    const listingCategories: string[] = [];
+    for (const product of directoryProducts) {
+      const category = categoryOf(product);
+      if (!listingCategories.includes(category)) listingCategories.push(category);
+    }
+    listingCategories.sort((a, b) => a.localeCompare(b));
+    const listingPool =
+      listingCategory === 'All'
+        ? directoryProducts
+        : directoryProducts.filter((p) => categoryOf(p) === listingCategory);
+    const inPeriod = (time: number) => time >= periodStart;
+    const upvotesInPeriod = (p: Product) => {
+      if (listingPeriod === 'all') return p.upvotes ?? 0;
+      const key = stripProd(p.id);
+      return adminUpvoteEvents.filter(
+        (event) => stripProd(event.productId) === key && inPeriod(event.createdAt)
+      ).length;
+    };
+    const commentsInPeriod = (p: Product) => {
+      if (listingPeriod === 'all') return commentsFor(p);
+      const key = stripProd(p.id);
+      return adminComments.filter(
+        (c) => stripProd(c.productId || '') === key && inPeriod(c.createdAt)
+      ).length;
+    };
+    const clicksInPeriod = (p: Product) => {
+      if (listingPeriod === 'all') return p.clicks ?? 0;
+      const key = stripProd(p.id);
+      return adminClickEvents.filter(
+        (event) => stripProd(event.productId) === key && inPeriod(event.createdAt)
+      ).length;
+    };
+    const topListings = [...listingPool]
       .map((p) => ({
         id: p.id,
         name: p.name,
         logoUrl: p.logoUrl,
-        category: (p.category || 'Uncategorized').split(',')[0].trim() || 'Uncategorized',
-        upvotes: p.upvotes ?? 0,
-        comments: commentsFor(p),
-        clicks: p.clicks ?? 0,
-      }));
+        category: categoryOf(p),
+        upvotes: upvotesInPeriod(p),
+        comments: commentsInPeriod(p),
+        clicks: clicksInPeriod(p),
+      }))
+      .sort((a, b) => b.upvotes - a.upvotes || b.comments - a.comments)
+      .slice(0, 8);
 
     const categoryMap = new Map<string, { listings: number; upvotes: number; comments: number; clicks: number }>();
     for (const p of directoryProducts) {
@@ -1247,6 +1300,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       trendClicks,
       commentsLast14,
       topListings,
+      listingCategories,
+      listingPeriodLabel: periodLabel,
       categories,
       recentComments,
       totalSubmissions,
@@ -1259,6 +1314,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     adminUpvoteEvents,
     adminClickEvents,
     analyticsRange,
+    listingPeriod,
+    listingCategory,
     sponsors,
     submissions,
     approvedCount,
@@ -2158,15 +2215,59 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               <div className="grid gap-3 lg:grid-cols-3">
                 {/* Top listings */}
                 <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white lg:col-span-2">
-                  <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
-                    <h2 className="text-sm font-semibold text-neutral-950">Top listings by upvotes</h2>
-                    <button
-                      type="button"
-                      onClick={() => switchView('products')}
-                      className="text-xs font-medium text-neutral-600 hover:text-neutral-950 cursor-pointer"
-                    >
-                      View all
-                    </button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-neutral-950">Top listings by upvotes</h2>
+                      <p className="mt-0.5 text-[11px] text-neutral-400">
+                        {analytics.listingPeriodLabel}
+                        {listingCategory === 'All' ? ' · all categories' : ` · ${listingCategory}`}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="rounded-lg border border-neutral-200 bg-white px-2 py-1">
+                        <select
+                          value={listingCategory}
+                          onChange={(e) => setListingCategory(e.target.value)}
+                          className="bg-transparent text-xs font-medium text-neutral-800 focus:outline-none cursor-pointer"
+                          aria-label="Filter listings by category"
+                        >
+                          <option value="All">All categories</option>
+                          {analytics.listingCategories.map((category) => (
+                            <option key={category} value={category}>
+                              {category}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="flex items-center gap-0.5 rounded-full border border-neutral-200 bg-neutral-50 p-0.5">
+                        {([
+                          { key: 'all', label: 'All' },
+                          { key: 'day', label: 'Day' },
+                          { key: 'week', label: 'Week' },
+                          { key: 'month', label: 'Month' },
+                        ] as const).map((period) => (
+                          <button
+                            key={period.key}
+                            type="button"
+                            onClick={() => setListingPeriod(period.key)}
+                            className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                              listingPeriod === period.key
+                                ? 'bg-neutral-900 text-white'
+                                : 'text-neutral-500 hover:text-neutral-900'
+                            }`}
+                          >
+                            {period.label}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => switchView('products')}
+                        className="text-xs font-medium text-neutral-600 hover:text-neutral-950 cursor-pointer"
+                      >
+                        View all
+                      </button>
+                    </div>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
@@ -2218,7 +2319,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         {analytics.topListings.length === 0 && (
                           <tr>
                             <td colSpan={4} className="px-4 py-8 text-center text-neutral-500">
-                              No live listings yet.
+                              No listings match this filter.
                             </td>
                           </tr>
                         )}
