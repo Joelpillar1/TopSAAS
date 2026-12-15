@@ -396,6 +396,23 @@ serve(async (req: Request) => {
         } catch (emailErr) {
           console.warn('Could not trigger payment_receipt email:', emailErr);
         }
+
+        // Update Systeme.io tags so paying customers stop receiving free-user promo emails
+        try {
+          await fetch(`${supabaseUrl}/functions/v1/sync-systeme-contact`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${supabaseServiceKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              action: 'mark_pro',
+              email,
+            }),
+          });
+        } catch (systemeErr) {
+          console.warn('Could not sync Systeme.io Pro tag:', systemeErr);
+        }
       }
     }
 

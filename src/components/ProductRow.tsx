@@ -1,5 +1,5 @@
 import React from 'react';
-import { MessageCircle, Flame, ChevronUp, Rocket } from 'lucide-react';
+import { Flame, ChevronUp, Rocket, Tag } from 'lucide-react';
 import { VerifiedBadge } from './VerifiedBadge';
 import { RankMedal } from './RankMedal';
 import { BorderBeam } from './BorderBeam';
@@ -77,10 +77,10 @@ export const ProductRow: React.FC<ProductRowProps> = ({
     handleOpen();
   };
 
-  // "by Sal" — creator name only (no @handle or duplicate category)
+  // Founder name and picture shown next to the category
   const handle = product.creatorXHandle || product.creatorUsername;
-  const rawCreator = product.creatorName || (handle ? handle.replace(/^@/, '') : null);
-  const byline = rawCreator ? `by ${rawCreator}` : null;
+  const founderName = product.creatorName || (handle ? handle.replace(/^@/, '') : null);
+  const founderInitial = founderName ? founderName.trim().charAt(0).toUpperCase() : '';
 
   // Categories: on mobile show only one category; on desktop show all
   const categories = React.useMemo(() => {
@@ -228,15 +228,28 @@ export const ProductRow: React.FC<ProductRowProps> = ({
           {product.tagline}
         </p>
 
-        {/* Bottom Metadata: Comments + Category */}
-        <div className="flex items-center gap-2 text-xs text-neutral-500 pt-0.5">
-          <span className="inline-flex items-center gap-1 font-medium text-neutral-400 text-[11px]">
-            <MessageCircle className="h-3 w-3" />
-            <span className="font-mono-num">{commentCount ?? 0}</span>
-          </span>
+        {/* Bottom Metadata: Category + Founder */}
+        <div className="flex items-center gap-2.5 text-xs text-neutral-500 pt-0.5 min-w-0">
           {primaryCategory && (
-            <span className="inline-flex shrink-0 items-center rounded-full border border-neutral-200/80 bg-neutral-100/70 px-2 py-0.5 text-[10px] font-semibold text-neutral-600">
-              {primaryCategory}
+            <span className="inline-flex shrink-0 items-center gap-1 text-neutral-600 font-medium text-[11.5px]">
+              <Tag className="h-3 w-3 text-neutral-400 shrink-0" />
+              <span className="truncate max-w-[120px]">{primaryCategory}</span>
+            </span>
+          )}
+          {founderName && (
+            <span className="inline-flex items-center gap-1.5 min-w-0 text-neutral-600 font-medium text-[11.5px]">
+              {product.creatorAvatar ? (
+                <img
+                  src={product.creatorAvatar}
+                  alt={founderName}
+                  className="h-4 w-4 shrink-0 rounded-full object-cover border border-neutral-200"
+                />
+              ) : (
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[8px] font-bold text-neutral-600">
+                  {founderInitial}
+                </span>
+              )}
+              <span className="truncate max-w-[120px]">{founderName}</span>
             </span>
           )}
         </div>
@@ -315,33 +328,27 @@ export const ProductRow: React.FC<ProductRowProps> = ({
           <p className="mt-1 truncate text-[12.5px] font-medium leading-relaxed text-neutral-600 sm:text-[13px]">
             {product.tagline}
           </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
-            <span className="inline-flex items-center gap-1 font-medium text-neutral-400">
-              <MessageCircle className="h-3.5 w-3.5" />
-              <span className="font-mono-num">{commentCount ?? 0}</span>
-            </span>
-            {byline && (
-              <span className="truncate text-[11px] font-medium text-neutral-400 hidden sm:inline">
-                · {byline}
-              </span>
-            )}
-            {/* Mobile view: only show one of the categories */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-neutral-500">
             {primaryCategory && (
-              <span className="inline-flex sm:hidden shrink-0 items-center rounded-full border border-neutral-200/80 bg-neutral-100/70 px-2 py-0.5 text-[10px] font-semibold text-neutral-600 truncate max-w-[120px]">
+              <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-neutral-600">
+                <Tag className="h-3 w-3 text-neutral-400 shrink-0" />
                 {primaryCategory}
               </span>
             )}
-            {/* Desktop view: show all categories */}
-            {categories.length > 0 && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 flex-wrap">
-                {categories.map((cat, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex shrink-0 items-center rounded-full border border-neutral-200/80 bg-neutral-100/70 px-2 py-0.5 text-[10px] font-semibold text-neutral-600"
-                  >
-                    {cat}
+            {founderName && (
+              <span className="inline-flex items-center gap-1.5 min-w-0 text-[11.5px] font-medium text-neutral-600">
+                {product.creatorAvatar ? (
+                  <img
+                    src={product.creatorAvatar}
+                    alt={founderName}
+                    className="h-4 w-4 shrink-0 rounded-full object-cover border border-neutral-200"
+                  />
+                ) : (
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[8px] font-bold text-neutral-600">
+                    {founderInitial}
                   </span>
-                ))}
+                )}
+                <span className="truncate max-w-[140px]">{founderName}</span>
               </span>
             )}
           </div>

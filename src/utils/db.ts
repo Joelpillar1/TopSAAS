@@ -222,6 +222,8 @@ export const mapDbProduct = (row: Record<string, unknown>): Product => ({
   offerUrl: (row.offer_url as string) || undefined,
   offerDetails: (row.offer_details as string) || undefined,
   autoRelaunch: Boolean(row.auto_relaunch ?? row.autoRelaunch) || undefined,
+  autoRelaunchPaid: Boolean(row.auto_relaunch_paid ?? row.autoRelaunchPaid) || undefined,
+  autoRelaunchPaidAt: (row.auto_relaunch_paid_at as number) || undefined,
   relaunchWeeks: (row.relaunch_weeks as number[]) || (row.relaunchWeeks as number[]) || undefined,
   isRelaunched: Boolean(row.is_relaunched ?? row.isRelaunched) || undefined,
   lastRelaunchedAt: (row.last_relaunched_at as number) || (row.lastRelaunchedAt as number) || undefined,
@@ -358,6 +360,7 @@ export function submissionToProduct(sub: WebsiteSubmission, rank: number = 1): P
     createdAt: scheduledDate || (sub.submittedAt ? Number(sub.submittedAt) : Date.now()),
     updatedAt: Date.now(),
     verified: Boolean(sub.verified) || false,
+    submissionStatus: sub.status,
     autoRelaunch: sub.autoRelaunch || undefined,
     autoRelaunchPaid: sub.autoRelaunchPaid || undefined,
     autoRelaunchPaidAt: sub.autoRelaunchPaidAt || undefined,
@@ -445,6 +448,11 @@ export const PRODUCT_DIRECTORY_COLUMNS = [
 ].join(',');
 
 /** Load all products for the directory/homepage using lightweight columns with caching */
+/** Store a product list in the shared cache so non-admin pages reuse it */
+export function cacheProductsSnapshot(list: Product[]): void {
+  setCached('products_list', list);
+}
+
 export async function loadProducts(forceFresh = false): Promise<Product[] | null> {
   if (!forceFresh) {
     const cached = getCached<Product[]>('products_list', CACHE_TTL.PRODUCTS);
@@ -1719,6 +1727,7 @@ export async function setGlobalFeaturedProducts(
   mode: 'active' | 'default' | 'empty' = 'active',
   positions?: Record<string, number>
 ): Promise<void> {
+  invalidateCache('featured_config');
   const normalizedIds = Array.from(new Set(productIds.filter(Boolean)));
   const primaryId = normalizedIds.length > 0
     ? normalizedIds[0]
@@ -1787,6 +1796,7 @@ export async function setGlobalFeaturedProduct(
   productId: string | null,
   durationDays: number = 30
 ): Promise<void> {
+  invalidateCache('featured_config');
   const normalizedId = (!productId || productId === 'default')
     ? 'default'
     : (productId === 'empty' || productId === '')

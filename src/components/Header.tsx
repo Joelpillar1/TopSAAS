@@ -1,16 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Trophy, Menu, X, User as UserIcon, Zap, TrendingUp, BookOpen, Plus, Newspaper } from 'lucide-react';
+import { Trophy, Menu, X, User as UserIcon, Zap, TrendingUp, BookOpen, Plus, Newspaper, Rocket, Folder, Settings, LogOut } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 import { navigateTo } from '../utils/nav';
 import { TopSAASLogo } from './TopSAASLogo';
 
 export type DirectoryTab = 'directory' | 'categories' | 'product-directory' | 'saas-ideas' | 'mrr-calculator' | 'pricing' | 'blog';
 
+export type ProfileMenuTab = 'overview' | 'live' | 'drafts' | 'pending' | 'sponsorships' | 'profile';
+
 interface HeaderProps {
   onGoHome?: () => void;
   onOpenSubmit?: () => void;
   onSignIn?: () => void;
-  onGoToProfile?: () => void;
+  onGoToProfile?: (tab?: ProfileMenuTab) => void;
+  onSignOut?: () => void;
   user?: User | null;
   /** Active top-nav section. Null means no section is active (home, detail pages, legal pages). */
   activeTab?: DirectoryTab | null;
@@ -69,13 +72,16 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSubmit,
   onSignIn,
   onGoToProfile,
+  onSignOut,
   user,
   activeTab = null,
   onTabChange,
 }) => {
-  // Mobile hamburger menu state
+  // Mobile hamburger menu & desktop profile dropdown state
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   const handleSubmitClick = () => {
     if (onOpenSubmit) {
@@ -85,16 +91,22 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  // Close the menu on outside click or Escape
+  // Close menus on outside click or Escape
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !profileMenuOpen) return;
     const handleMouseDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      if (menuOpen && menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
+      }
+      if (profileMenuOpen && profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setProfileMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleMouseDown);
     document.addEventListener('keydown', handleKeyDown);
@@ -102,7 +114,7 @@ export const Header: React.FC<HeaderProps> = ({
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, profileMenuOpen]);
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -154,35 +166,134 @@ export const Header: React.FC<HeaderProps> = ({
               <span>Submit</span>
             </a>
 
-            {/* Auth: Sign in or User Avatar (desktop only — mobile lives in the hamburger menu) */}
+            {/* Auth: Sign in or User Avatar Dropdown (desktop only — mobile lives in the hamburger menu) */}
             <div className="hidden md:flex items-center gap-2">
               {user ? (
-                /* User Avatar — click to view profile */
-                <a
-                  href="/profile"
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    e.preventDefault();
-                    onGoToProfile?.();
-                  }}
-                  className="flex items-center justify-center rounded-lg border border-neutral-200 bg-white p-1.5 shadow-2xs hover:border-neutral-300 hover:bg-neutral-50 transition-all cursor-pointer"
-                  title={user.user_metadata?.full_name ? `Profile (${user.user_metadata.full_name})` : "My profile"}
-                  aria-label="My profile"
-                >
-                  {user.user_metadata?.avatar_url ? (
-                    <img
-                      src={user.user_metadata.avatar_url}
-                      alt={user.user_metadata?.full_name || 'User'}
-                      width={24}
-                      height={24}
-                      className="h-6 w-6 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-mint-500 text-white text-[10px] font-black">
-                      {(user.email?.[0] || 'U').toUpperCase()}
+                <div ref={profileMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((v) => !v)}
+                    aria-expanded={profileMenuOpen}
+                    aria-haspopup="menu"
+                    className="flex items-center justify-center rounded-full border border-neutral-200 bg-white p-0.5 shadow-2xs hover:border-neutral-300 transition-all cursor-pointer"
+                    title={user.user_metadata?.full_name ? `Profile (${user.user_metadata.full_name})` : 'My profile'}
+                    aria-label="Open profile menu"
+                  >
+                    {user.user_metadata?.avatar_url ? (
+                      <img
+                        src={user.user_metadata.avatar_url}
+                        alt={user.user_metadata?.full_name || 'User'}
+                        width={32}
+                        height={32}
+                        className="h-8 w-8 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-mint-500 text-white text-xs font-black">
+                        {(user.email?.[0] || 'U').toUpperCase()}
+                      </div>
+                    )}
+                  </button>
+
+                  {profileMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full mt-2.5 w-64 rounded-2xl border border-neutral-200/90 bg-white py-2 shadow-[0_12px_36px_rgba(15,23,42,0.12)] z-50"
+                    >
+                      {/* User Header */}
+                      <div className="flex items-center gap-3 px-4 py-2.5 border-b border-neutral-100">
+                        {user.user_metadata?.avatar_url ? (
+                          <img
+                            src={user.user_metadata.avatar_url}
+                            alt={user.user_metadata?.full_name || 'User'}
+                            width={40}
+                            height={40}
+                            className="h-10 w-10 rounded-full object-cover shrink-0"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-mint-500 text-white text-sm font-black shrink-0">
+                            {(user.email?.[0] || 'U').toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-neutral-950 truncate">
+                            {user.user_metadata?.full_name || user.email?.split('@')[0] || 'Founder'}
+                          </p>
+                          <p className="text-xs text-neutral-500 truncate">
+                            {user.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Navigation Items */}
+                      <div className="py-1.5 px-1.5 space-y-0.5">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onGoToProfile?.('live');
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                        >
+                          <Rocket className="h-4 w-4 text-neutral-400 shrink-0" />
+                          <span>My Launches</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onGoToProfile?.('pending');
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                        >
+                          <Folder className="h-4 w-4 text-neutral-400 shrink-0" />
+                          <span>Directory Submissions</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onGoToProfile?.('overview');
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                        >
+                          <UserIcon className="h-4 w-4 text-neutral-400 shrink-0" />
+                          <span>My Profile</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onGoToProfile?.('profile');
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                        >
+                          <Settings className="h-4 w-4 text-neutral-400 shrink-0" />
+                          <span>Settings</span>
+                        </button>
+                      </div>
+
+                      {/* Sign Out */}
+                      <div className="border-t border-neutral-100 mt-1 pt-1.5 px-1.5">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onSignOut?.();
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                        >
+                          <LogOut className="h-4 w-4 text-red-500 shrink-0" />
+                          <span>Sign out</span>
+                        </button>
+                      </div>
                     </div>
                   )}
-                </a>
+                </div>
               ) : (
                 /* Sign in */
                 <button
@@ -304,19 +415,63 @@ export const Header: React.FC<HeaderProps> = ({
                   </a>
                   <div className="my-1 border-t border-neutral-200" />
                   {user ? (
-                    <a
-                      href="/profile"
-                      onClick={(e) => {
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                        e.preventDefault();
-                        onGoToProfile?.();
-                        closeMenu();
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 transition-colors"
-                    >
-                      <UserIcon className="h-3.5 w-3.5 text-mint-500" />
-                      <span>My Profile</span>
-                    </a>
+                    <div className="space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onGoToProfile?.('live');
+                          closeMenu();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 transition-colors cursor-pointer"
+                      >
+                        <Rocket className="h-3.5 w-3.5 text-neutral-400" />
+                        <span>My Launches</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onGoToProfile?.('pending');
+                          closeMenu();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 transition-colors cursor-pointer"
+                      >
+                        <Folder className="h-3.5 w-3.5 text-neutral-400" />
+                        <span>Directory Submissions</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onGoToProfile?.('overview');
+                          closeMenu();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 transition-colors cursor-pointer"
+                      >
+                        <UserIcon className="h-3.5 w-3.5 text-neutral-400" />
+                        <span>My Profile</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onGoToProfile?.('profile');
+                          closeMenu();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 transition-colors cursor-pointer"
+                      >
+                        <Settings className="h-3.5 w-3.5 text-neutral-400" />
+                        <span>Settings</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSignOut?.();
+                          closeMenu();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                      >
+                        <LogOut className="h-3.5 w-3.5 text-red-500" />
+                        <span>Sign out</span>
+                      </button>
+                    </div>
                   ) : (
                     <button
                       type="button"

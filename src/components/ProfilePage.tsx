@@ -54,6 +54,9 @@ import { GridPattern } from './ui/grid-pattern';
 import { SkeletonRows } from './SkeletonCard';
 import { playSound } from '../utils/sound';
 import { EmbedBadgeModal } from './EmbedBadgeModal';
+import { ComingSoonLaunchView } from './ComingSoonLaunchView';
+import { navigateTo } from '../utils/nav';
+import { redirectToCheckout } from '../utils/whop';
 import { RichTextEditor } from './RichTextEditor';
 import { prepareRichText } from '../utils/richText';
 import { uploadScreenshotToStorage } from '../utils/storage';
@@ -168,13 +171,43 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [sponsorSaveSuccess, setSponsorSaveSuccess] = useState(false);
   const [sponsorSaveError, setSponsorSaveError] = useState<string | null>(null);
 
+  const normalizeProfileTab = (
+    tab?: string | null
+  ): 'overview' | 'live' | 'pending' | 'sponsorships' | 'profile' => {
+    if (tab === 'live' || tab === 'sponsorships' || tab === 'profile' || tab === 'pending') {
+      return tab;
+    }
+    if (tab === 'drafts') return 'pending';
+    return 'overview';
+  };
+
   const [activeProfileTab, setActiveProfileTab] = useState<'overview' | 'live' | 'drafts' | 'pending' | 'sponsorships' | 'profile'>(() => {
-    if (initialTab) return initialTab;
-    if (typeof window !== 'undefined' && window.location.search.includes('tab=sponsorships')) {
-      return 'sponsorships';
+    if (initialTab) return normalizeProfileTab(initialTab);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const urlTab = params.get('tab');
+      if (urlTab) return normalizeProfileTab(urlTab);
     }
     return 'overview';
   });
+
+  const handleSelectProfileTab = (tab: 'overview' | 'live' | 'pending' | 'sponsorships' | 'profile') => {
+    setActiveProfileTab(tab);
+    if (typeof window !== 'undefined' && window.location.pathname === '/profile') {
+      const nextUrl = tab === 'overview' ? '/profile' : `/profile?tab=${tab}`;
+      try {
+        window.history.replaceState({}, '', nextUrl);
+      } catch {
+        // Ignore history errors
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveProfileTab(normalizeProfileTab(initialTab));
+    }
+  }, [initialTab]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -555,6 +588,25 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [badgeProduct, setBadgeProduct] = useState<Product | null>(null);
   const [relaunchProduct, setRelaunchProduct] = useState<Product | null>(null);
   const [isRelaunching, setIsRelaunching] = useState(false);
+  const [relaunchError, setRelaunchError] = useState<string | null>(null);
+  const [upgradingProductId, setUpgradingProductId] = useState<string | null>(null);
+
+  const handleUpgradeProductToVerified = async (targetId: string, productName: string) => {
+    playSound('click', soundEnabled);
+    setUpgradingProductId(targetId);
+    try {
+      await redirectToCheckout({
+        planType: 'verified_launch',
+        productName,
+        targetProductId: targetId,
+        customerEmail: user.email || undefined,
+        placement: 'verified',
+      });
+    } catch (err) {
+      console.error('Verified upgrade checkout failed:', err);
+      setUpgradingProductId(null);
+    }
+  };
   const [sponsorAnalyticsRange, setSponsorAnalyticsRange] = useState<'7d' | '30d' | '90d'>('30d');
 
   // Form State for editing
@@ -741,24 +793,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const handleConfirmRelaunch = async () => {
     if (!relaunchProduct) return;
     setIsRelaunching(true);
+    setRelaunchError(null);
+    playSound('click', soundEnabled);
     try {
-      const updated: Product = {
-        ...relaunchProduct,
-        autoRelaunch: true,
-        isRelaunched: true,
-        lastRelaunchedAt: Date.now(),
-      };
-      await updateProductDirect(updated);
-      setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-      onUpdateProduct?.(updated);
-      playSound('success', soundEnabled);
-      try {
-        confetti({ particleCount: 75, spread: 65, origin: { y: 0.6 } });
-      } catch { }
-      setRelaunchProduct(null);
+      await redirectToCheckout({
+        planType: 'weekly_relaunch',
+        productName: relaunchProduct.name,
+        targetProductId: relaunchProduct.id,
+        customerEmail: user.email || undefined,
+        placement: 'relaunch',
+      });
     } catch (err) {
-      console.error('Relaunch failed:', err);
-    } finally {
+      console.error('Relaunch checkout failed:', err);
+      setRelaunchError(
+        err instanceof Error ? err.message : 'Unable to start checkout. Please try again.'
+      );
       setIsRelaunching(false);
     }
   };
@@ -1379,21 +1428,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         <nav aria-label="Profile sections" className="border-b border-neutral-200">
           <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
             {[
-              { key: 'overview' as const, label: 'Overview', count: 0 },
-              { key: 'live' as const, label: 'Products', count: products.length },
+              { key: 'overview' as const, label: 'My Profile', count: 0 },
+              { key: 'live' as const, label: 'My Launches', count: products.length },
+              {
+                key: 'pending' as const,
+                label: 'Directory Submissions',
+                count: pendingSubmissions.length + drafts.length,
+              },
               { key: 'sponsorships' as const, label: 'Sponsorships & Ads', count: userSponsors.length },
-              { key: 'drafts' as const, label: 'Drafts', count: drafts.length },
-              { key: 'pending' as const, label: 'Pending', count: pendingSubmissions.length },
               { key: 'profile' as const, label: 'Settings', count: 0 },
             ].map((tab) => {
-              const active = activeProfileTab === tab.key;
+              const active = activeProfileTab === tab.key || (tab.key === 'pending' && activeProfileTab === 'drafts');
               return (
                 <button
                   key={tab.key}
                   type="button"
                   onClick={() => {
                     playSound('click', soundEnabled);
-                    setActiveProfileTab(tab.key);
+                    handleSelectProfileTab(tab.key);
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 -mb-px pb-2.5 text-xs sm:text-sm transition-colors cursor-pointer ${
@@ -1690,7 +1742,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     type="button"
                     onClick={() => {
                       playSound('click', soundEnabled);
-                      setActiveProfileTab('drafts');
+                      setActiveProfileTab('pending');
                     }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-neutral-50 transition-colors cursor-pointer"
                   >
@@ -1835,28 +1887,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
                         {/* Stacked Action Rows */}
                         <div className="space-y-2">
-                          {/* Row 1: Edit launch details */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(product)}
-                            className="w-full flex items-center justify-between gap-3 rounded-xl border border-neutral-200/90 bg-white px-3.5 py-2.5 text-left hover:border-neutral-300 hover:bg-neutral-50/80 transition-all cursor-pointer group/row"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 group-hover/row:bg-neutral-200/70 transition-colors">
-                                <Pencil className="h-3.5 w-3.5" />
+                          {/* Row 1: Edit, Share & Embed on one line */}
+                          <div className={`grid gap-2 ${onShareProduct ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(product)}
+                              className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-2.5 sm:px-3 py-2 text-left hover:border-neutral-300 hover:bg-neutral-50/80 transition-all cursor-pointer"
+                            >
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <Pencil className="h-3.5 w-3.5 text-neutral-600 shrink-0" />
+                                <span className="text-xs font-bold text-neutral-900 truncate">Edit</span>
                               </div>
-                              <div className="min-w-0">
-                                <div className="text-xs font-bold text-neutral-950">Edit launch details</div>
-                                <div className="text-[11px] text-neutral-500 truncate">
-                                  Approved. Update screenshots, copy &amp; deals anytime.
-                                </div>
-                              </div>
-                            </div>
-                            <ChevronRight className="h-4 w-4 text-neutral-400 group-hover/row:translate-x-0.5 group-hover/row:text-neutral-700 transition-all shrink-0" />
-                          </button>
+                              <ChevronRight className="hidden sm:block h-3.5 w-3.5 text-neutral-400 shrink-0" />
+                            </button>
 
-                          {/* Row 2: Share Banner & Embed Badge */}
-                          <div className="grid grid-cols-2 gap-2">
                             {onShareProduct && (
                               <button
                                 type="button"
@@ -1864,29 +1908,29 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                   playSound('click', soundEnabled);
                                   onShareProduct(product);
                                 }}
-                                className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200/90 bg-white px-3 py-2.5 text-left hover:border-blue-300 hover:bg-blue-50/50 transition-all cursor-pointer"
+                                className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-2.5 sm:px-3 py-2 text-left hover:border-blue-300 hover:bg-blue-50/50 transition-all cursor-pointer"
                               >
-                                <div className="flex items-center gap-2 min-w-0">
+                                <div className="flex items-center gap-1.5 min-w-0">
                                   <Share2 className="h-3.5 w-3.5 text-blue-600 shrink-0" />
                                   <span className="text-xs font-bold text-neutral-900 truncate">Share</span>
                                 </div>
-                                <ChevronRight className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+                                <ChevronRight className="hidden sm:block h-3.5 w-3.5 text-neutral-400 shrink-0" />
                               </button>
                             )}
+
                             <button
                               type="button"
                               onClick={() => {
                                 playSound('click', soundEnabled);
                                 setBadgeProduct(product);
                               }}
-                              className={`flex items-center justify-between gap-2 rounded-xl border border-neutral-200/90 bg-white px-3 py-2.5 text-left hover:border-emerald-300 hover:bg-emerald-50/40 transition-all cursor-pointer ${!onShareProduct ? 'col-span-2' : ''
-                                }`}
+                              className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-2.5 sm:px-3 py-2 text-left hover:border-emerald-300 hover:bg-emerald-50/40 transition-all cursor-pointer"
                             >
-                              <div className="flex items-center gap-2 min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
                                 <Code2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                                <span className="text-xs font-bold text-neutral-900 truncate">Embed Badge</span>
+                                <span className="text-xs font-bold text-neutral-900 truncate">Embed</span>
                               </div>
-                              <ChevronRight className="h-3.5 w-3.5 text-neutral-400 shrink-0" />
+                              <ChevronRight className="hidden sm:block h-3.5 w-3.5 text-neutral-400 shrink-0" />
                             </button>
                           </div>
 
@@ -1928,6 +1972,28 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 <Check className="h-3 w-3 stroke-[2.75]" />
                                 Active
                               </span>
+                            </div>
+                          )}
+
+                          {/* Row 4: Per-Product Verified Launch ($9) Banner */}
+                          {!product.verified && (
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200/90 bg-amber-50/70 px-3.5 py-2.5">
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-neutral-950">
+                                  Want a permanent dofollow link &amp; AI indexing?
+                                </div>
+                                <div className="text-[11px] text-neutral-600 truncate">
+                                  Upgrade {product.name} for $9 (one-time, per product).
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleUpgradeProductToVerified(product.id, product.name)}
+                                disabled={upgradingProductId === product.id}
+                                className="shrink-0 rounded-xl bg-neutral-950 hover:bg-neutral-800 px-4 py-2 text-xs font-bold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
+                              >
+                                {upgradingProductId === product.id ? 'Redirecting…' : 'Upgrade ($9)'}
+                              </button>
                             </div>
                           )}
                         </div>
@@ -2506,32 +2572,70 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         )}
 
-        {/* Tab Content: Saved Drafts */}
-        {activeProfileTab === 'drafts' && (
-          <div className="space-y-3">
-            {drafts.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-10 text-center">
-                <FileText className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
-                <p className="text-sm font-bold text-neutral-800">No saved drafts</p>
-                <p className="text-xs text-neutral-500 mt-1 max-w-sm mx-auto">
-                  When you start submitting a SaaS, your progress is automatically saved so you can continue anytime.
-                </p>
-                {onOpenSubmit && (
-                  <button
-                    type="button"
-                    onClick={() => {
+        {/* Tab Content: Directory Submissions (Pending Launches + Saved Drafts) */}
+        {(activeProfileTab === 'pending' || activeProfileTab === 'drafts') && (
+          <div className="space-y-6">
+            {/* Pending Launches */}
+            <div className="space-y-3">
+              {pendingSubmissions.length === 0 && drafts.length === 0 ? (
+                <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-10 text-center">
+                  <Clock className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
+                  <p className="text-sm font-bold text-neutral-800">No directory submissions yet</p>
+                  <p className="text-xs text-neutral-500 mt-1 max-w-sm mx-auto">
+                    Pending launches awaiting review and saved launch drafts will appear here.
+                  </p>
+                  {onOpenSubmit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSound('click', soundEnabled);
+                        onOpenSubmit();
+                      }}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 transition-all cursor-pointer shadow-2xs"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Start New Launch
+                    </button>
+                  )}
+                </div>
+              ) : (
+                pendingSubmissions.map((sub) => (
+                  <ComingSoonLaunchView
+                    key={sub.id}
+                    id={sub.id}
+                    name={sub.name}
+                    tagline={sub.tagline}
+                    url={sub.url}
+                    logoUrl={sub.logoUrl}
+                    scheduledLaunchWeek={sub.scheduledLaunchWeek}
+                    scheduledLaunchDate={sub.scheduledLaunchDate}
+                    soundEnabled={soundEnabled}
+                    compact
+                    onOpenDetails={() => {
                       playSound('click', soundEnabled);
-                      onOpenSubmit();
+                      if (onSelectProduct) onSelectProduct(submissionToProduct(sub));
                     }}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 transition-all cursor-pointer shadow-2xs"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Start New Launch
-                  </button>
-                )}
-              </div>
-            ) : (
-              drafts.map((draft) => {
+                    onExploreLive={() => navigateTo('/')}
+                    onUpgrade={
+                      !sub.verified
+                        ? () => handleUpgradeProductToVerified(sub.id, sub.name)
+                        : undefined
+                    }
+                    isUpgrading={upgradingProductId === sub.id}
+                    onWithdraw={() => handleWithdrawPendingPrompt(sub)}
+                    isWithdrawing={isDeletingItem && productToDelete?.id === sub.id}
+                  />
+                ))
+              )}
+            </div>
+
+            {/* Saved Drafts */}
+            {drafts.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                  Saved Drafts ({drafts.length})
+                </h3>
+                {drafts.map((draft) => {
                 const stepLabels = [
                   'Step 1 • Basics',
                   'Step 2 • Details',
@@ -2610,79 +2714,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     </div>
                   </div>
                 );
-              })
-            )}
-          </div>
-        )}
-
-        {/* Tab Content: Pending Approval */}
-        {activeProfileTab === 'pending' && (
-          <div className="space-y-3">
-            {pendingSubmissions.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-10 text-center">
-                <Clock className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
-                <p className="text-sm font-bold text-neutral-800">No pending submissions</p>
-                <p className="text-xs text-neutral-500 mt-1 max-w-sm mx-auto">
-                  You don't have any SaaS submissions currently awaiting review.
-                </p>
+              })}
               </div>
-            ) : (
-              pendingSubmissions.map((sub) => (
-                <div
-                  key={sub.id}
-                  className="rounded-xl border border-amber-500/30 bg-white p-3.5 sm:p-4 shadow-xs"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <ProductLogo
-                      src={sub.logoUrl || getWebsiteFavicon(sub.url)}
-                      alt={sub.name}
-                      containerClassName="relative h-11 w-11 rounded-lg overflow-hidden border border-neutral-200 bg-neutral-100 shrink-0 flex items-center justify-center shadow-2xs"
-                      iconClassName="h-5 w-5 text-neutral-500 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                        <h4
-                          onClick={() => {
-                            playSound('click', soundEnabled);
-                            if (onSelectProduct) onSelectProduct(submissionToProduct(sub));
-                          }}
-                          className="text-sm font-black text-neutral-950 truncate hover:text-amber-600 hover:underline cursor-pointer transition-colors"
-                          title="Click to view details"
-                        >
-                          {sub.name}
-                        </h4>
-                        <span className="inline-flex items-center gap-1 text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                          <Clock className="h-2.5 w-2.5 animate-pulse" />
-                          Pending Approval
-                        </span>
-                      </div>
-                      <p className="text-xs text-neutral-500 truncate mt-0.5">{sub.tagline}</p>
-                      <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100 border border-neutral-200 px-2 py-0.5 text-[10px] font-bold text-neutral-600">
-                          <Globe className="h-2.5 w-2.5" />
-                          {sub.category}
-                        </span>
-                        <span className="text-[10px] text-neutral-500">
-                          Submitted {new Date(sub.submittedAt).toLocaleDateString()}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-end pt-2 border-t border-neutral-100 mt-2">
-                        <button
-                          type="button"
-                          onClick={() => handleWithdrawPendingPrompt(sub)}
-                          disabled={isDeletingItem && productToDelete?.id === sub.id}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-400 hover:text-red-600 transition-colors cursor-pointer disabled:opacity-50"
-                          title="Withdraw submission"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          <span>Withdraw Submission</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))
             )}
           </div>
         )}
@@ -3805,11 +3838,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </ul>
             </div>
 
+            {relaunchError && (
+              <div className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-600 font-semibold">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-red-500" />
+                <span>{relaunchError}</span>
+              </div>
+            )}
+
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => {
                   playSound('click', soundEnabled);
+                  setRelaunchError(null);
                   setRelaunchProduct(null);
                 }}
                 className="btn-secondary px-4 py-2.5 text-xs font-bold"
@@ -3825,12 +3866,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 {isRelaunching ? (
                   <span className="inline-flex items-center gap-1.5">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Relaunching…
+                    Redirecting to checkout…
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5">
                     <span>🚀</span>
-                    <span>Confirm & Relaunch ($5)</span>
+                    <span>Continue to Checkout ($5)</span>
                   </span>
                 )}
               </button>

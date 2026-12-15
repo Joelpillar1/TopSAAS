@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import { playSound } from '../utils/sound';
 import { ProductLogo } from './ProductLogo';
+import { ComingSoonLaunchView } from './ComingSoonLaunchView';
 import { BorderBeam } from './BorderBeam';
 import { RichText } from './RichText';
 import { sanitizeRichText, richTextToPlain } from '../utils/richText';
@@ -850,6 +851,26 @@ export const ProductPage: React.FC<ProductPageProps> = ({
       setActiveMediaIndex(index);
     }
   };
+
+  const isPendingLaunch =
+    product.submissionStatus === 'under_review' ||
+    (product.scheduledLaunchDate != null && Number(product.scheduledLaunchDate) > Date.now());
+
+  if (isPendingLaunch) {
+    return (
+      <ComingSoonLaunchView
+        id={product.id}
+        name={product.name}
+        tagline={product.tagline}
+        url={product.url}
+        logoUrl={product.logoUrl}
+        scheduledLaunchWeek={product.scheduledLaunchWeek}
+        scheduledLaunchDate={product.scheduledLaunchDate}
+        soundEnabled={soundEnabled}
+        onExploreLive={() => navigateTo('/')}
+      />
+    );
+  }
 
   return (
     <div className="w-full space-y-4 sm:space-y-5 min-w-0 font-sans pb-6">

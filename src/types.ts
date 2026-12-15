@@ -192,6 +192,7 @@ export interface Product {
   autoRelaunchOrderId?: string;
   scheduledLaunchWeek?: number;
   scheduledLaunchDate?: number;
+  submissionStatus?: 'under_review' | 'approved' | 'rejected';
   relaunchWeeks?: number[];
   isRelaunched?: boolean;
   lastRelaunchedAt?: number;
@@ -341,6 +342,7 @@ export interface WebsiteSubmission {
   autoRelaunchOrderId?: string;
   scheduledLaunchWeek?: number;
   scheduledLaunchDate?: number;
+  submissionStatus?: 'under_review' | 'approved' | 'rejected';
   relaunchWeeks?: number[];
   isRelaunched?: boolean;
   lastRelaunchedAt?: number;

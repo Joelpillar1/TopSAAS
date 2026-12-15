@@ -563,7 +563,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
       if (row.category === 'one_off' && row.targetId && onToggleVerified && mode === 'placement_only') {
         await onToggleVerified(row.targetId, false);
       }
-      if (row.category === 'relaunch' && row.targetId && onToggleAutoRelaunch && mode === 'placement_only') {
+      if (row.category === 'relaunch' && row.targetId && onToggleAutoRelaunch) {
         await onToggleAutoRelaunch(row.targetId, false);
       }
 

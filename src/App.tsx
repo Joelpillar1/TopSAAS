@@ -16,7 +16,7 @@ import { LegalTab } from './components/LegalModal';
 import { playSound } from './utils/sound';
 import confetti from 'canvas-confetti';
 import { supabase } from './utils/supabase';
-import { loadProducts, loadProductById, loadSubmissions, loadPublicFeedFromEdge, SUBMISSION_QUEUE_COLUMNS, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, incrementProductClicksDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct, loadPaidOrders, updatePaidOrderStatus, deletePaidOrder } from './utils/db';
+import { loadProducts, loadProductById, loadSubmissions, loadPublicFeedFromEdge, SUBMISSION_QUEUE_COLUMNS, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, incrementProductClicksDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct, loadPaidOrders, updatePaidOrderStatus, deletePaidOrder, cacheProductsSnapshot } from './utils/db';
 import { trackGoal } from './utils/trackkit';
 import { isInWeek, getWeekInfo, getWeekNumber, getWeekByNumber, getMonthKey, isInMonth, formatMonthLabel, formatWeekDateRange, WeekInfo, getActiveVerifiedCategoryPins } from './utils/weeks';
 import { getWebsiteFavicon } from './utils/logo';
@@ -1147,14 +1147,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleGoToProfile = () => {
+  const [profileInitialTab, setProfileInitialTab] = useState<'overview' | 'live' | 'drafts' | 'pending' | 'sponsorships' | 'profile'>('overview');
+
+  const handleGoToProfile = (tab: 'overview' | 'live' | 'drafts' | 'pending' | 'sponsorships' | 'profile' = 'overview') => {
     if (!user) {
       setIsSignInModalOpen(true);
       return;
     }
+    const normalizedTab = tab === 'drafts' ? 'pending' : tab;
+    const nextUrl = normalizedTab === 'overview' ? '/profile' : `/profile?tab=${normalizedTab}`;
+    setProfileInitialTab(normalizedTab);
     setCurrentRoute('/profile');
     try {
-      window.history.pushState({}, 'My Profile', '/profile');
+      window.history.pushState({}, 'My Profile', nextUrl);
     } catch {
       window.location.hash = 'profile';
     }
@@ -1254,11 +1259,15 @@ export default function App() {
     invalidateCache('submissions_queue');
     invalidateCache('sponsors');
     invalidateCache('paid_orders_list');
+    invalidateCache('products_list');
+    invalidateCache('featured_config');
     try {
-      const [fresh, freshSponsors, freshOrders] = await Promise.all([
+      const [fresh, freshSponsors, freshOrders, freshProducts, freshFeatured] = await Promise.all([
         loadSubmissions(true),
         loadSponsors(true),
         loadPaidOrders(true),
+        loadProducts(true),
+        getGlobalFeaturedProduct(true),
       ]);
       if (fresh) {
         setSubmissions(fresh);
@@ -1266,9 +1275,29 @@ export default function App() {
       }
       if (freshSponsors) {
         setSponsors(freshSponsors);
+        try {
+          localStorage.setItem('topsaas_sponsors_cache', JSON.stringify(freshSponsors));
+        } catch { }
       }
       if (freshOrders) {
         setPaidOrders(freshOrders);
+      }
+      if (freshProducts) {
+        const ranked = freshProducts
+          .filter((p) => !isSponsorOnlyProduct(p) && !p.id.startsWith('spn_'))
+          .map((p, idx) => ({ ...p, rank: idx + 1 }));
+        setProducts(ranked);
+        try {
+          localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(ranked));
+          localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(ranked));
+        } catch { }
+      }
+      if (freshFeatured) {
+        if (freshFeatured.productIds !== undefined) setFeaturedProductIds(freshFeatured.productIds);
+        if (freshFeatured.positions !== undefined) setFeaturedPositions(freshFeatured.positions);
+        if (freshFeatured.productId !== undefined) setFeaturedProductId(freshFeatured.productId);
+        if (freshFeatured.position !== undefined) setFeaturedPositionState(freshFeatured.position);
+        if (freshFeatured.expiresAt !== undefined) setFeaturedExpiresAt(freshFeatured.expiresAt);
       }
     } catch { }
   };
@@ -1543,11 +1572,16 @@ export default function App() {
           // missing (for example its insert failed at approval time) is published
           // now. This is decided purely by the deterministic id, so it can never
           // create a duplicate listing.
+          const deletedIds = getDeletedSubmissionIds();
           setProducts((prev) => {
             const publishedIds = new Set(prev.map((p) => p.id));
-            const missing = rows.filter(
-              (s) => s.status === 'approved' && !publishedIds.has(publishedProductId(s.id))
-            );
+            const missing = rows.filter((s) => {
+              if (s.status !== 'approved') return false;
+              if (publishedIds.has(publishedProductId(s.id))) return false;
+              const normalizedUrl = s.url.toLowerCase().replace(/\/$/, '');
+              if (deletedIds.has(s.id) || deletedIds.has(s.url) || deletedIds.has(normalizedUrl)) return false;
+              return true;
+            });
             if (missing.length === 0) return prev;
 
             const additions = missing.map((s, i) => submissionToProduct(s, prev.length + i + 1));
@@ -2557,6 +2591,15 @@ export default function App() {
   // Delist a product — permanently removes it from live directory and DB
   const handleDelistProduct = async (productId: string) => {
     const targetProduct = products.find((p) => p.id === productId);
+    const rawDelistId = productId.replace(/^prod-/, '');
+    markSubmissionDeleted(productId);
+    markSubmissionDeleted(rawDelistId);
+    if (targetProduct?.url) {
+      markSubmissionDeleted(targetProduct.url);
+      markSubmissionDeleted(targetProduct.url.toLowerCase().replace(/\/$/, ''));
+    }
+    invalidateCache('product');
+    invalidateCache('submissions');
 
     // Any sponsor placement linked to this listing ends with it.
     await endSponsorsForProduct(productId);
@@ -2577,6 +2620,7 @@ export default function App() {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(updated));
       } catch { }
+      cacheProductsSnapshot(updated);
       saveProductRanksDirect(updated).catch(() => { });
       return updated;
     });
@@ -2588,7 +2632,16 @@ export default function App() {
 
     try {
       const rawId = productId.replace(/^prod-/, '');
-      setSubmissions((prev) => prev.filter((s) => s.id !== productId && s.id !== rawId));
+      setSubmissions((prev) => {
+        const updated = prev.filter(
+          (s) =>
+            s.id !== productId &&
+            s.id !== rawId &&
+            (!targetProduct?.url || s.url.toLowerCase().replace(/\/$/, '') !== targetProduct.url.toLowerCase().replace(/\/$/, ''))
+        );
+        saveSubmissionsToStorage(updated);
+        return updated;
+      });
       await Promise.allSettled([
         supabase.from('products').delete().eq('id', productId),
         supabase.from('products').delete().eq('id', `prod-${rawId}`),
@@ -2614,12 +2667,16 @@ export default function App() {
     const rawId = targetId.replace(/^prod-/, '');
     const candidateIds = Array.from(new Set([targetId, rawId, `prod-${rawId}`]));
 
+    invalidateCache('product');
+    invalidateCache('submissions');
+
     setProducts((prev) => {
       const updated = prev.map((p) => (candidateIds.includes(p.id) ? { ...p, verified } : p));
       try {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(updated));
       } catch { }
+      cacheProductsSnapshot(updated);
       return updated;
     });
 
@@ -2644,35 +2701,55 @@ export default function App() {
     playSound('click', soundEnabled);
     const rawId = targetId.replace(/^prod-/, '');
     const candidateIds = Array.from(new Set([targetId, rawId, `prod-${rawId}`]));
+    const now = Date.now();
+
+    // Turning relaunch off must also clear the relaunch markers, otherwise the
+    // listing keeps its relaunch badge and stays in the current launch round.
+    const applyRelaunch = <T extends { autoRelaunch?: boolean; autoRelaunchPaid?: boolean; isRelaunched?: boolean; lastRelaunchedAt?: number; relaunchWeeks?: number[] }>(item: T): T =>
+      enabled
+        ? { ...item, autoRelaunch: true, autoRelaunchPaid: true, isRelaunched: true, lastRelaunchedAt: now }
+        : { ...item, autoRelaunch: false, autoRelaunchPaid: false, isRelaunched: false, lastRelaunchedAt: undefined, relaunchWeeks: undefined };
+
+    invalidateCache('product');
+    invalidateCache('submissions');
 
     setProducts((prev) => {
-      const updated = prev.map((p) =>
-        candidateIds.includes(p.id)
-          ? { ...p, autoRelaunch: enabled, autoRelaunchPaid: enabled }
-          : p
-      );
+      const updated = prev.map((p) => (candidateIds.includes(p.id) ? applyRelaunch(p) : p));
       try {
         localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
         localStorage.setItem('topsaas_products_cache_v2', JSON.stringify(updated));
       } catch { }
+      cacheProductsSnapshot(updated);
       return updated;
     });
 
     setSubmissions((prev) => {
-      const updated = prev.map((s) =>
-        candidateIds.includes(s.id)
-          ? { ...s, autoRelaunch: enabled, autoRelaunchPaid: enabled }
-          : s
-      );
+      const updated = prev.map((s) => (candidateIds.includes(s.id) ? applyRelaunch(s) : s));
       saveSubmissionsToStorage(updated);
       return updated;
     });
 
+    const relaunchMarkers = enabled
+      ? { is_relaunched: true, last_relaunched_at: now }
+      : { is_relaunched: false, last_relaunched_at: null, relaunch_weeks: null };
+    const submissionPayload = { auto_relaunch: enabled, auto_relaunch_paid: enabled, ...relaunchMarkers };
+    const productPayload = {
+      auto_relaunch: enabled,
+      auto_relaunch_paid: enabled,
+      auto_relaunch_paid_at: enabled ? now : null,
+      ...relaunchMarkers,
+    };
+
     try {
-      const payload = { auto_relaunch: enabled, auto_relaunch_paid: enabled };
       await Promise.allSettled([
-        supabase.from('products').update(payload).in('id', candidateIds),
-        supabase.from('submissions').update(payload).in('id', candidateIds),
+        supabase.from('submissions').update(submissionPayload).in('id', candidateIds),
+        (async () => {
+          const { error } = await supabase.from('products').update(productPayload).in('id', candidateIds);
+          if (error) {
+            // Older products schemas lack auto_relaunch_paid columns. Still save the core toggle.
+            await supabase.from('products').update({ auto_relaunch: enabled, ...relaunchMarkers }).in('id', candidateIds);
+          }
+        })(),
       ]);
     } catch (err) {
       console.error('Error toggling auto relaunch status:', err);
@@ -3357,6 +3434,7 @@ export default function App() {
         onOpenSubmit={handleTopNavSubmit}
         onSignIn={() => setIsSignInModalOpen(true)}
         onGoToProfile={handleGoToProfile}
+        onSignOut={handleSignOut}
         user={user}
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -3538,6 +3616,7 @@ export default function App() {
     return renderDirectoryRailsChrome(
       <ProfilePage
         user={user}
+        initialTab={profileInitialTab}
         allProducts={products}
         allSubmissions={submissions}
         allSponsors={sponsors}
