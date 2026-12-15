@@ -1242,82 +1242,58 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   return (
     <div className="min-h-screen bg-white text-neutral-900 font-sans w-full max-w-full overflow-x-hidden">
-      {/* Top bar */}
-      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-neutral-100">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto max-w-4xl px-3.5 sm:px-6 py-4 sm:py-6 space-y-5">
+        {/* Compact Back Link */}
+        <div>
           <button
             type="button"
             onClick={onBack}
-            aria-label="Back to directory"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to directory</span>
           </button>
-          <h1 className="flex-1 truncate text-sm font-black text-neutral-950">Founder Profile</h1>
-          <button
-            type="button"
-            onClick={() => {
-              playSound('click', soundEnabled);
-              setActiveProfileTab('profile');
-            }}
-            className="hidden items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 transition-all cursor-pointer sm:flex"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            Edit profile
-          </button>
-          {onSignOut && (
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-600 hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-all cursor-pointer shrink-0"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
-          )}
         </div>
-      </div>
 
-      <div className="mx-auto max-w-4xl px-3.5 sm:px-6 py-5 sm:py-7 space-y-6">
-        {/* Profile hero */}
+        {/* Clean Founder Hero */}
         <section className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xs">
-          <div className="relative h-32 sm:h-40 bg-gradient-to-r from-neutral-950 via-slate-900 to-emerald-950 overflow-hidden">
+          <div className="relative h-24 sm:h-28 bg-gradient-to-r from-neutral-950 via-slate-900 to-emerald-950 overflow-hidden">
             <GridPattern width={26} height={26} className="fill-white/10 stroke-white/15" />
-            <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-mint-500/25 blur-3xl" />
-            <div className="pointer-events-none absolute left-1/3 bottom-0 h-32 w-56 rounded-full bg-blue-500/20 blur-3xl" />
+            <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-mint-500/25 blur-3xl" />
           </div>
 
           <div className="px-4 pb-5 sm:px-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 items-end gap-3 sm:gap-4">
-                <div className="relative z-10 -mt-10 shrink-0 sm:-mt-12">
+              <div className="flex min-w-0 items-end gap-3.5">
+                <div className="relative z-10 -mt-9 shrink-0 sm:-mt-11">
                   {avatarSrc ? (
                     <img
                       src={avatarSrc}
                       alt={displayName || 'Profile photo'}
-                      className="h-20 w-20 rounded-full object-cover ring-4 ring-white shadow-md sm:h-24 sm:w-24 bg-white"
+                      className="h-18 w-18 rounded-full object-cover ring-4 ring-white shadow-md sm:h-20 sm:w-20 bg-white"
                     />
                   ) : (
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-mint-500 text-2xl font-black text-white ring-4 ring-white shadow-md sm:h-24 sm:w-24 sm:text-3xl">
+                    <div className="flex h-18 w-18 items-center justify-center rounded-full bg-mint-500 text-2xl font-black text-white ring-4 ring-white shadow-md sm:h-20 sm:w-20">
                       {(displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
                     </div>
                   )}
                 </div>
-                <div className="min-w-0 pb-1">
+                <div className="min-w-0 pb-0.5">
                   <div className="flex items-center gap-1.5">
-                    <h2 className="truncate text-lg font-black text-neutral-950 sm:text-2xl">
+                    <h1 className="truncate text-lg font-black text-neutral-950 sm:text-xl">
                       {displayName || user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'}
-                    </h2>
-                    <BadgeCheck className="h-4 w-4 shrink-0 text-mint-500 sm:h-5 sm:w-5" aria-label="Verified founder" />
+                    </h1>
+                    <BadgeCheck className="h-4 w-4 shrink-0 text-mint-500" aria-label="Verified founder" />
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-neutral-500 sm:text-sm font-medium">
+                  <p className="truncate text-xs text-neutral-500 font-medium">
                     @{username || 'founder'}
                     <span className="px-1.5 text-neutral-300">·</span>
-                    Founder
+                    Joined {joinedLabel}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 pb-1 sm:shrink-0">
+
+              <div className="flex items-center gap-2 sm:shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -1333,10 +1309,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   type="button"
                   onClick={() => {
                     playSound('click', soundEnabled);
-                    setActiveProfileTab('profile');
+                    handleSelectProfileTab('profile');
                   }}
-                  aria-label="Profile settings"
-                  title="Profile settings"
+                  aria-label="Settings"
+                  title="Settings"
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950 transition-all cursor-pointer"
                 >
                   <Settings2 className="h-4 w-4" />
@@ -1344,83 +1320,32 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
             </div>
 
-            {bio.trim() ? (
-              <p className="mt-3.5 max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">{bio}</p>
-            ) : (
-              <p className="mt-3.5 max-w-2xl text-xs leading-relaxed text-neutral-400 sm:text-sm">
-                Add a short bio so founders and buyers know what you build.
-              </p>
+            {(bio.trim() || profileLinks.length > 0) && (
+              <div className="mt-3.5 space-y-2.5">
+                {bio.trim() && (
+                  <p className="max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                    {bio}
+                  </p>
+                )}
+                {profileLinks.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    {profileLinks.map((link) => (
+                      <a
+                        key={link.label}
+                        href={withProtocol(link.href)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50/70 px-2.5 py-1 font-semibold text-neutral-700 hover:border-neutral-300 hover:bg-white hover:text-neutral-950 transition-colors"
+                      >
+                        <link.icon className="h-3 w-3" />
+                        {link.label}
+                        <ArrowUpRight className="h-3 w-3 text-neutral-400" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
-
-            <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-neutral-500 sm:text-xs">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-neutral-400" />
-                Joined {joinedLabel}
-              </span>
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-                <span className="truncate">{user.email || 'No email'}</span>
-              </span>
-              {profileLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={withProtocol(link.href)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50/70 px-2.5 py-1 font-semibold text-neutral-700 hover:border-neutral-300 hover:bg-white hover:text-neutral-950 transition-colors"
-                >
-                  <link.icon className="h-3 w-3" />
-                  {link.label}
-                  <ArrowUpRight className="h-3 w-3 text-neutral-400" />
-                </a>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Founder stats */}
-        <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" aria-label="Founder stats">
-          <div className="rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs hover:border-neutral-300 transition-all">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Products</span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                <LayoutGrid className="h-3.5 w-3.5" />
-              </span>
-            </div>
-            <div className="mt-1.5 text-2xl font-black text-neutral-950 font-mono-num">{liveCount}</div>
-            <div className="text-[11px] text-neutral-500 mt-0.5">{pendingSubmissions.length} pending review</div>
-          </div>
-          <div className="rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs hover:border-neutral-300 transition-all">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Upvotes</span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </span>
-            </div>
-            <div className="mt-1.5 text-2xl font-black text-neutral-950 font-mono-num">{totalUpvotes.toLocaleString()}</div>
-            <div className="text-[11px] text-neutral-500 mt-0.5">Across all launches</div>
-          </div>
-          <div className="rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs hover:border-neutral-300 transition-all">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Visits</span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
-                <Eye className="h-3.5 w-3.5" />
-              </span>
-            </div>
-            <div className="mt-1.5 text-2xl font-black text-neutral-950 font-mono-num">{totalClicks.toLocaleString()}</div>
-            <div className="text-[11px] text-neutral-500 mt-0.5">Directory traffic</div>
-          </div>
-          <div className="rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs hover:border-neutral-300 transition-all">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Best rank</span>
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                <Trophy className="h-3.5 w-3.5" />
-              </span>
-            </div>
-            <div className="mt-1.5 text-2xl font-black text-neutral-950 font-mono-num">
-              {bestRank > 0 && bestRank < 9999 ? `#${bestRank}` : 'N/A'}
-            </div>
-            <div className="text-[11px] text-neutral-500 mt-0.5">Top leaderboard spot</div>
           </div>
         </section>
 
@@ -1466,117 +1391,80 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         </nav>
 
-        {/* Tab Content: Overview */}
+        {/* Tab Content: My Profile (Overview) */}
         {activeProfileTab === 'overview' && (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-            {/* Left column */}
-            <div className="space-y-5 lg:col-span-2">
-              {/* About */}
-              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-black text-neutral-950">About</h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSound('click', soundEnabled);
-                      setActiveProfileTab('profile');
-                    }}
-                    className="text-[11px] font-bold text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
-                  >
-                    Edit
-                  </button>
+          <div className="space-y-5">
+            {/* Compact 4-Stat Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200/80 rounded-2xl border border-neutral-200/90 bg-white shadow-2xs">
+              <div className="p-4">
+                <div className="text-[11px] font-semibold text-neutral-500">Live Launches</div>
+                <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">{liveCount}</div>
+              </div>
+              <div className="p-4">
+                <div className="text-[11px] font-semibold text-neutral-500">Total Upvotes</div>
+                <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">{totalUpvotes.toLocaleString()}</div>
+              </div>
+              <div className="p-4">
+                <div className="text-[11px] font-semibold text-neutral-500">Total Visits</div>
+                <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">{totalClicks.toLocaleString()}</div>
+              </div>
+              <div className="p-4">
+                <div className="text-[11px] font-semibold text-neutral-500">Best Rank</div>
+                <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">
+                  {bestRank > 0 && bestRank < 9999 ? `#${bestRank}` : '—'}
                 </div>
-                <p className={`mt-2 text-xs leading-relaxed sm:text-sm ${bio.trim() ? 'text-neutral-600' : 'text-neutral-400'}`}>
-                  {bio.trim() || 'Tell visitors what you build, who it is for, and what you are working on next.'}
-                </p>
-                {lookingFor.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {lookingFor.map((item) => (
-                      <span
-                        key={item}
-                        className="inline-flex items-center gap-1 rounded-full border border-mint-200 bg-mint-50 px-2.5 py-1 text-[11px] font-bold text-mint-700"
-                      >
-                        <Users className="h-3 w-3" />
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-neutral-100 pt-3 text-[11px] sm:grid-cols-3">
-                  <div>
-                    <dt className="font-bold uppercase tracking-wider text-neutral-400">Plan</dt>
-                    <dd className="mt-0.5 font-bold text-neutral-900">{planLabel}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-bold uppercase tracking-wider text-neutral-400">Joined</dt>
-                    <dd className="mt-0.5 font-bold text-neutral-900">{joinedLabel}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-bold uppercase tracking-wider text-neutral-400">Focus</dt>
-                    <dd className="mt-0.5 font-bold text-neutral-900">
-                      {products[0]?.category?.split(',')[0]?.trim() || 'Building SaaS'}
-                    </dd>
-                  </div>
-                </dl>
-              </section>
+              </div>
+            </div>
 
-              {/* Featured product */}
-              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-black text-neutral-950">Featured product</h3>
-                  {products.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playSound('click', soundEnabled);
-                        setActiveProfileTab('live');
-                      }}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
-                    >
-                      All products
-                      <ArrowRight className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
-                {topProduct ? (
-                  <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
-                    <ProductLogo
-                      src={topProduct.logoUrl || getWebsiteFavicon(topProduct.url)}
-                      alt={topProduct.name}
-                      containerClassName="relative h-14 w-14 rounded-xl overflow-hidden border border-neutral-200 bg-white shrink-0 flex items-center justify-center shadow-2xs"
-                      iconClassName="h-6 w-6 text-neutral-500 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h4 className="truncate text-base font-black text-neutral-950">{topProduct.name}</h4>
-                        {topProduct.rank > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                            <Trophy className="h-3 w-3" />
-                            #{topProduct.rank}
-                          </span>
-                        )}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {/* Left: Top Launch */}
+              <div className="lg:col-span-2">
+                <section className="rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-black text-neutral-950">Top Launch</h3>
+                    {products.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playSound('click', soundEnabled);
+                          handleSelectProfileTab('live');
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
+                      >
+                        All launches
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  {topProduct ? (
+                    <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <ProductLogo
+                          src={topProduct.logoUrl || getWebsiteFavicon(topProduct.url)}
+                          alt={topProduct.name}
+                          containerClassName="relative h-12 w-12 rounded-xl overflow-hidden border border-neutral-200 bg-white shrink-0 flex items-center justify-center shadow-2xs"
+                          iconClassName="h-5 w-5 text-neutral-500 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h4 className="truncate text-sm font-black text-neutral-950">{topProduct.name}</h4>
+                            {topProduct.rank > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                                #{topProduct.rank}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-neutral-500">{topProduct.tagline}</p>
+                          <div className="mt-1.5 flex items-center gap-3 text-[11px] font-medium text-neutral-500">
+                            <span>{(topProduct.upvotes ?? 0).toLocaleString()} upvotes</span>
+                            <span>·</span>
+                            <span>{(topProduct.clicks ?? 0).toLocaleString()} visits</span>
+                          </div>
+                        </div>
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-xs text-neutral-500">{topProduct.tagline}</p>
-                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-neutral-500">
-                        <span className="inline-flex items-center gap-1">
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                          {(topProduct.upvotes ?? 0).toLocaleString()} upvotes
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Eye className="h-3.5 w-3.5" />
-                          {(topProduct.clicks ?? 0).toLocaleString()} visits
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5" />
-                          {topProduct.createdAt
-                            ? new Date(topProduct.createdAt).toLocaleDateString('en-US', {
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : 'Recently'}
-                        </span>
-                      </div>
-                      <div className="mt-4 flex flex-wrap items-center gap-2">
+
+                      <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => {
@@ -1585,8 +1473,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                           }}
                           className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
                         >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          View product
+                          View
                         </button>
                         <button
                           type="button"
@@ -1594,186 +1481,104 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             playSound('click', soundEnabled);
                             handleOpenEdit(topProduct);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
                           Edit
                         </button>
-                        <a
-                          href={withProtocol(topProduct.url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-500 hover:text-neutral-950 transition-colors"
-                        >
-                          Visit site
-                          <ArrowUpRight className="h-3 w-3" />
-                        </a>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="mt-3 rounded-xl border border-dashed border-neutral-200 bg-neutral-50/60 p-5 text-center">
-                    <Rocket className="mx-auto h-6 w-6 text-neutral-300" />
-                    <p className="mt-2 text-xs font-bold text-neutral-800">No live product yet</p>
-                    <p className="mt-0.5 text-[11px] text-neutral-500">
-                      Submit your SaaS to get a crawlable profile and a shot at the weekly leaderboard.
-                    </p>
-                    {onOpenSubmit && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSound('click', soundEnabled);
-                          onOpenSubmit();
-                        }}
-                        className="btn-primary mt-3 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Submit a product
-                      </button>
-                    )}
-                  </div>
-                )}
-              </section>
-            </div>
+                  ) : (
+                    <div className="mt-4 rounded-xl border border-dashed border-neutral-200 bg-neutral-50/50 p-6 text-center">
+                      <p className="text-xs font-bold text-neutral-800">No live launches yet</p>
+                      {onOpenSubmit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSound('click', soundEnabled);
+                            onOpenSubmit();
+                          }}
+                          className="btn-primary mt-3 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Launch a Product
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </section>
+              </div>
 
-            {/* Right column */}
-            <div className="space-y-5">
-              {/* Profile strength */}
-              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-black text-neutral-950">Profile strength</h3>
-                  <span className="text-xs font-black text-mint-600 font-mono-num">{profileCompletion}%</span>
-                </div>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
-                  <div className="h-full rounded-full bg-mint-500 transition-all" style={{ width: `${profileCompletion}%` }} />
-                </div>
-                <ul className="mt-3 space-y-1.5">
-                  {profileChecks.map((item) => (
-                    <li key={item.label} className="flex items-center gap-2 text-[11px]">
-                      <span
-                        className={`flex h-4 w-4 items-center justify-center rounded-full ${item.done ? 'bg-emerald-100 text-emerald-600' : 'bg-neutral-100 text-neutral-400'
-                          }`}
-                      >
-                        {item.done ? <Check className="h-2.5 w-2.5 stroke-[3]" /> : <X className="h-2.5 w-2.5" />}
-                      </span>
-                      <span className={item.done ? 'text-neutral-400' : 'font-semibold text-neutral-800'}>
-                        {item.label}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+              {/* Right: Compact Shortcuts & Completion */}
+              <div className="space-y-4">
                 {profileCompletion < 100 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSound('click', soundEnabled);
-                      setActiveProfileTab('profile');
-                    }}
-                    className="mt-3 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-800 hover:border-neutral-300 hover:bg-neutral-50 transition-all cursor-pointer"
-                  >
-                    Complete profile
-                  </button>
-                )}
-              </section>
-
-              {/* Account */}
-              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
-                <h3 className="text-sm font-black text-neutral-950">Account</h3>
-                <dl className="mt-3 space-y-2.5 text-[11px]">
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-neutral-500">Plan</dt>
-                    <dd className="font-bold text-neutral-900">{planLabel}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-neutral-500">Member since</dt>
-                    <dd className="font-bold text-neutral-900">{joinedLabel}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-neutral-500">Status</dt>
-                    <dd className="inline-flex items-center gap-1 font-bold text-emerald-600">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      Active
-                    </dd>
-                  </div>
-                </dl>
-              </section>
-
-              {/* Quick actions */}
-              <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
-                <h3 className="text-sm font-black text-neutral-950">Quick actions</h3>
-                <div className="mt-3 space-y-1.5">
-                  {onOpenSubmit && (
+                  <section className="rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-neutral-900">Profile completion</span>
+                      <span className="font-black text-mint-600 font-mono-num">{profileCompletion}%</span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
+                      <div className="h-full rounded-full bg-mint-500 transition-all" style={{ width: `${profileCompletion}%` }} />
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
                         playSound('click', soundEnabled);
-                        onOpenSubmit();
+                        handleSelectProfileTab('profile');
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-neutral-50 transition-colors cursor-pointer"
+                      className="mt-2.5 text-[11px] font-bold text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer"
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-mint-50 text-mint-600">
-                        <Rocket className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-bold text-neutral-900">Submit a product</span>
-                        <span className="block text-[10px] text-neutral-500">Free listing with AI prefill</span>
-                      </span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                      Complete profile →
                     </button>
-                  )}
+                  </section>
+                )}
+
+                <section className="rounded-2xl border border-neutral-200/90 bg-white p-3 shadow-2xs space-y-1">
                   <button
                     type="button"
                     onClick={() => {
                       playSound('click', soundEnabled);
-                      setActiveProfileTab('profile');
+                      handleSelectProfileTab('live');
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-neutral-50 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-neutral-800 hover:bg-neutral-50 transition-colors cursor-pointer"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600">
-                      <Pencil className="h-3.5 w-3.5" />
+                    <span className="flex items-center gap-2.5">
+                      <Rocket className="h-4 w-4 text-neutral-400" />
+                      My Launches
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-bold text-neutral-900">Edit profile</span>
-                      <span className="block text-[10px] text-neutral-500">Bio, links and photo</span>
-                    </span>
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                    <span className="text-[11px] text-neutral-400 font-mono-num">{liveCount}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       playSound('click', soundEnabled);
-                      setActiveProfileTab('pending');
+                      handleSelectProfileTab('pending');
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-neutral-50 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-neutral-800 hover:bg-neutral-50 transition-colors cursor-pointer"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                      <FileText className="h-3.5 w-3.5" />
+                    <span className="flex items-center gap-2.5">
+                      <Clock className="h-4 w-4 text-neutral-400" />
+                      Directory Submissions
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-bold text-neutral-900">Saved drafts</span>
-                      <span className="block text-[10px] text-neutral-500">{drafts.length} unfinished launch{drafts.length === 1 ? '' : 'es'}</span>
+                    <span className="text-[11px] text-neutral-400 font-mono-num">
+                      {pendingSubmissions.length + drafts.length}
                     </span>
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       playSound('click', soundEnabled);
-                      setActiveProfileTab('pending');
+                      handleSelectProfileTab('profile');
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-neutral-50 transition-colors cursor-pointer"
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-neutral-800 hover:bg-neutral-50 transition-colors cursor-pointer"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                      <Clock className="h-3.5 w-3.5" />
+                    <span className="flex items-center gap-2.5">
+                      <Settings2 className="h-4 w-4 text-neutral-400" />
+                      Profile Settings
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-bold text-neutral-900">Pending review</span>
-                      <span className="block text-[10px] text-neutral-500">{pendingSubmissions.length} awaiting approval</span>
-                    </span>
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                    <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
                   </button>
-                </div>
-              </section>
+                </section>
+              </div>
             </div>
           </div>
         )}
@@ -1934,17 +1739,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             </button>
                           </div>
 
-                          {/* Row 3: Highlighted Relaunch Card */}
+                          {/* Row 2: Compact Weekly Relaunch ($5) */}
                           {!product.autoRelaunch ? (
-                            <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-blue-50/60 px-3.5 py-2.5">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="text-base shrink-0">🚀</span>
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold text-neutral-950">Relaunch this product</div>
-                                  <div className="text-[11px] text-neutral-600 truncate">
-                                    Re-enter the weekly leaderboard every Monday.
-                                  </div>
-                                </div>
+                            <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-blue-50/50 px-3.5 py-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-sm shrink-0">🚀</span>
+                                <span className="text-xs font-bold text-neutral-900 truncate">Weekly Relaunch</span>
                               </div>
                               <button
                                 type="button"
@@ -1952,45 +1752,40 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                   playSound('click', soundEnabled);
                                   setRelaunchProduct(product);
                                 }}
-                                className="btn-primary shrink-0 px-3.5 py-1.5 text-xs font-bold rounded-lg cursor-pointer"
+                                className="btn-primary shrink-0 px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer"
                               >
                                 Relaunch ($5)
                               </button>
                             </div>
                           ) : (
-                            <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-blue-50/60 px-3.5 py-2.5">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="text-base shrink-0">🚀</span>
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold text-neutral-950">Weekly Relaunch Active</div>
-                                  <div className="text-[11px] text-neutral-600 truncate">
-                                    Automatically boosted into every weekly round.
-                                  </div>
-                                </div>
+                            <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-blue-50/50 px-3.5 py-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-sm shrink-0">🚀</span>
+                                <span className="text-xs font-bold text-neutral-900 truncate">Weekly Relaunch</span>
                               </div>
-                              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white">
+                              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
                                 <Check className="h-3 w-3 stroke-[2.75]" />
                                 Active
                               </span>
                             </div>
                           )}
 
-                          {/* Row 4: Per-Product Verified Launch ($9) Banner */}
+                          {/* Row 3: Per-Product Verified Launch ($9) */}
                           {!product.verified && (
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200/90 bg-amber-50/70 px-3.5 py-2.5">
+                            <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200/90 bg-amber-50/60 px-3.5 py-2">
                               <div className="min-w-0">
-                                <div className="text-xs font-bold text-neutral-950">
-                                  Want a permanent dofollow link &amp; AI indexing?
+                                <div className="text-xs font-bold text-neutral-950 truncate">
+                                  Verified Launch
                                 </div>
-                                <div className="text-[11px] text-neutral-600 truncate">
-                                  Upgrade {product.name} for $9 (one-time, per product).
+                                <div className="text-[11px] text-neutral-500 truncate">
+                                  24h · Dofollow · AI Search
                                 </div>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => handleUpgradeProductToVerified(product.id, product.name)}
                                 disabled={upgradingProductId === product.id}
-                                className="shrink-0 rounded-xl bg-neutral-950 hover:bg-neutral-800 px-4 py-2 text-xs font-bold text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
+                                className="shrink-0 rounded-lg bg-neutral-950 hover:bg-neutral-800 px-3 py-1.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-60"
                               >
                                 {upgradingProductId === product.id ? 'Redirecting…' : 'Upgrade ($9)'}
                               </button>
