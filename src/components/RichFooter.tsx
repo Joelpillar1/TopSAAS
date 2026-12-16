@@ -230,6 +230,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   </a>
                 </span>
                 <a
+                  href="https://capylaunch.com/tools/topsaas"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://capylaunch.com/badge.svg?site=9d026d72-cf7d-4f61-8bce-0e015ff8a9a4"
+                    alt="TopSAAS - Featured on CapyLaunch"
+                    width={200}
+                    height={48}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
+                <a
                   href="https://getbannerbid.com/directory"
                   target="_blank"
                   rel="noopener"
@@ -587,6 +603,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                     Launch your MCP
                   </a>
                 </span>
+                <a
+                  href="https://capylaunch.com/tools/topsaas"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://capylaunch.com/badge.svg?site=9d026d72-cf7d-4f61-8bce-0e015ff8a9a4"
+                    alt="TopSAAS - Featured on CapyLaunch"
+                    width={200}
+                    height={48}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
                 <a
                   href="https://getbannerbid.com/directory"
                   target="_blank"

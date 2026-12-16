@@ -186,19 +186,42 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
             <span className="block sm:inline">Recommended by</span>{' '}
             <span
               key={activeEngine.name}
-              className="mt-1 sm:mt-0 inline-flex items-center justify-center gap-2 sm:gap-2.5 align-baseline animate-[heroRotateIn_320ms_ease-out]"
+              className="hero-rotate-in mt-1 sm:mt-0 inline-flex items-center justify-center gap-2 sm:gap-2.5 align-baseline"
             >
               {activeEngine.renderIcon(
-                'h-6 w-6 sm:h-9 sm:w-9 shrink-0 self-center'
+                'hero-logo-pop h-6 w-6 sm:h-9 sm:w-9 shrink-0 self-center'
               )}
-              <span className="text-blue-600">{activeEngine.name}.</span>
+              <span className="hero-blue-shimmer">{activeEngine.name}.</span>
             </span>
           </span>
         </h1>
         <style>{`
           @keyframes heroRotateIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
+            0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+          }
+          @keyframes heroLogoPop {
+            0% { opacity: 0; transform: scale(0.75) rotate(-6deg); }
+            65% { opacity: 1; transform: scale(1.1) rotate(2deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+          }
+          @keyframes heroBlueShimmer {
+            0% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+          }
+          .hero-rotate-in {
+            animation: heroRotateIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+          .hero-logo-pop {
+            animation: heroLogoPop 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+          .hero-blue-shimmer {
+            background: linear-gradient(110deg, #2563eb 28%, #60a5fa 46%, #38bdf8 50%, #60a5fa 54%, #2563eb 72%);
+            background-size: 240% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: heroBlueShimmer 2.8s linear infinite;
           }
         `}</style>
 
