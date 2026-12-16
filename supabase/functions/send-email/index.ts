@@ -27,6 +27,7 @@ export type EmailType =
   | "weekly_digest"
   | "welcome_founder"
   | "welcome_user"
+  | "sponsor_outreach"
   | "custom";
 
 interface SendEmailPayload {
@@ -612,6 +613,70 @@ function buildEmailContent(
           ctaUrl: `${SITE_URL}/submit`,
         }),
         text: `Welcome to TopSAAS${firstName}!\n\nWe noticed you haven't submitted a product yet. If you're building a SaaS or AI tool, you can launch it for free in under 2 minutes and start collecting upvotes and direct traffic.\n\nSubmit here: ${SITE_URL}/submit`,
+      };
+    }
+
+    case "sponsor_outreach": {
+      const founderName = data.founderName ? String(data.founderName).trim() : "";
+      const greeting = founderName ? `Hey ${escapeHtml(founderName)},` : "Hey there,";
+      const productName = String(data.productName || "your product");
+      const productSlug = String(data.productSlug || "").replace(/^\/+/, "");
+      const productUrl = productSlug ? `${SITE_URL}/products/${encodeURIComponent(productSlug)}` : SITE_URL;
+      const rank = Number(data.rank || 0);
+      const upvotes = Number(data.upvotes || 0);
+      const clicks = Number(data.clicks || 0);
+      const weekNumber = Number(data.weekNumber || 7);
+      const customHook = data.customHook ? String(data.customHook).trim() : "";
+      const subject = String(
+        data.subject ||
+          (upvotes > 0
+            ? `${productName} hit ${upvotes} upvotes on TopSAAS — boost idea`
+            : `Boosting ${productName} in Week ${weekNumber} on TopSAAS`)
+      );
+
+      const statsRow = `
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 18px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
+          <tr>
+            <td width="33%" align="center" style="padding:12px 8px;border-right:1px solid #e2e8f0;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;">Rank</div>
+              <div style="font-size:16px;font-weight:800;color:#0f172a;margin-top:2px;">${rank > 0 ? `#${rank}` : "Live"}</div>
+            </td>
+            <td width="33%" align="center" style="padding:12px 8px;border-right:1px solid #e2e8f0;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;">Upvotes</div>
+              <div style="font-size:16px;font-weight:800;color:#2563eb;margin-top:2px;">▲ ${upvotes}</div>
+            </td>
+            <td width="34%" align="center" style="padding:12px 8px;">
+              <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;">Clicks</div>
+              <div style="font-size:16px;font-weight:800;color:#0f172a;margin-top:2px;">${clicks}</div>
+            </td>
+          </tr>
+        </table>`;
+
+      const bodyHtml = `
+        <p style="margin:0 0 12px;">${greeting}</p>
+        <p style="margin:0 0 12px;"><strong>${escapeHtml(productName)}</strong> is live in <strong>Week ${weekNumber}</strong> on <a href="${productUrl}" style="color:#2563eb;text-decoration:none;font-weight:600;">TopSAAS</a>${customHook ? ` — ${escapeHtml(customHook)}` : "."}</p>
+        ${statsRow}
+        <p style="margin:0 0 12px;">If you want to push <strong>${escapeHtml(productName)}</strong> higher and capture more clicks while Week ${weekNumber} is active, here are two ways to stand out:</p>
+        <ul style="margin:0 0 16px;padding-left:18px;">
+          <li style="margin-bottom:8px;"><strong>Featured or Sidebar Sponsor Spot</strong> (<a href="${SITE_URL}/pricing" style="color:#2563eb;text-decoration:none;">topsaas.space/pricing</a>) — pins ${escapeHtml(productName)} above the fold on the homepage and directory rails so every visitor sees it first.</li>
+          <li style="margin-bottom:8px;"><strong>$9 Verified Launch (one-time)</strong> (<a href="${SITE_URL}/profile?tab=live" style="color:#2563eb;text-decoration:none;">upgrade in dashboard</a>) — locks in a <strong>permanent dofollow SEO backlink</strong>, indexes you in <code>/llms.txt</code> &amp; Schema.org for <strong>ChatGPT, Perplexity, Claude &amp; Google</strong>, and gives you a 7-day spotlight.</li>
+        </ul>
+        <p style="margin:0;">Happy to help if you have any questions—just hit reply.<br/>— Joel, TopSAAS</p>
+      `;
+
+      const textGreeting = founderName ? `Hey ${founderName},` : "Hey there,";
+      return {
+        subject,
+        html: wrapLayout({
+          preheader: `Week ${weekNumber} stats for ${productName} + how to get featured above the fold.`,
+          badge: `Week ${weekNumber} Spotlight`,
+          tone: "blue",
+          heading: `${productName} on TopSAAS`,
+          bodyHtml,
+          ctaLabel: `Upgrade or Sponsor ${productName} →`,
+          ctaUrl: `${SITE_URL}/profile?tab=live`,
+        }),
+        text: `${textGreeting}\n\n${productName} is live in Week ${weekNumber} on TopSAAS (${productUrl}).\nStats: Rank #${rank || "—"} | ${upvotes} upvotes | ${clicks} clicks\n\nTwo ways to boost ${productName}:\n1. Featured or Sidebar Sponsor Spot: ${SITE_URL}/pricing\n2. $9 Verified Launch (one-time dofollow backlink + /llms.txt AI indexing): ${SITE_URL}/profile?tab=live\n\n— Joel, TopSAAS`,
       };
     }
 
