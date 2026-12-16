@@ -230,6 +230,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   </a>
                 </span>
                 <a
+                  href="https://www.directree.io"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://www.directree.io/badge/directree-badge-lightmode.svg"
+                    alt="Verified on directree"
+                    width={200}
+                    height={37}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
+                <a
                   href="https://toolroots.com/p/topsaas"
                   target="_blank"
                   rel="noopener"
@@ -652,6 +668,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                     Launch your MCP
                   </a>
                 </span>
+                <a
+                  href="https://www.directree.io"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://www.directree.io/badge/directree-badge-lightmode.svg"
+                    alt="Verified on directree"
+                    width={200}
+                    height={37}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
                 <a
                   href="https://toolroots.com/p/topsaas"
                   target="_blank"
