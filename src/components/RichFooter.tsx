@@ -230,6 +230,23 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   </a>
                 </span>
                 <a
+                  href="https://toolroots.com/p/topsaas"
+                  target="_blank"
+                  rel="noopener"
+                  title="Featured on ToolRoots"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://toolroots.com/badge.svg"
+                    alt="Featured on ToolRoots"
+                    width={181}
+                    height={32}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
+                <a
                   href="https://findly.tools/topsaas?utm_source=topsaas&utm_medium=badge"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -635,6 +652,23 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                     Launch your MCP
                   </a>
                 </span>
+                <a
+                  href="https://toolroots.com/p/topsaas"
+                  target="_blank"
+                  rel="noopener"
+                  title="Featured on ToolRoots"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://toolroots.com/badge.svg"
+                    alt="Featured on ToolRoots"
+                    width={181}
+                    height={32}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
                 <a
                   href="https://findly.tools/topsaas?utm_source=topsaas&utm_medium=badge"
                   target="_blank"
