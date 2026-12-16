@@ -501,6 +501,23 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                   ))}
                 </div>
 
+                {/* Section Screenshot / Image if present */}
+                {section.image && (
+                  <figure className="my-4 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 shadow-xs">
+                    <img
+                      src={section.image.src}
+                      alt={section.image.alt}
+                      loading="lazy"
+                      className="w-full h-auto object-cover"
+                    />
+                    {section.image.caption && (
+                      <figcaption className="border-t border-neutral-200/80 bg-white px-4 py-2.5 text-xs text-neutral-500">
+                        {section.image.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                )}
+
                 {/* Subsections if present */}
                 {section.subsections && section.subsections.length > 0 && (
                   <div className="space-y-6 pt-2">

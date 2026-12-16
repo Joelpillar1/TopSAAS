@@ -31,6 +31,11 @@ export interface BlogSection {
   id: string;
   title: string;
   paragraphs: string[];
+  image?: {
+    src: string;
+    alt: string;
+    caption?: string;
+  };
   subsections?: BlogSubsection[];
   table?: BlogTable;
   statCallout?: BlogStatCallout;
@@ -71,6 +76,166 @@ export interface BlogPost {
 }
 
 export const BLOG_POSTS: BlogPost[] = [
+  {
+    slug: 'interval-minimalist-daily-planner-tasks-notes',
+    title: 'Interval: The Minimalist Daily Planner That Puts Tasks, Notes & Calendar in One Place',
+    seoTitle: 'Interval Review: Minimalist Daily Planner for Tasks, Notes & Calendar | TopSAAS',
+    tagline:
+      'Discover how Interval replaces scattered to-do apps, sticky notes, and rigid hourly calendars with Morning, Afternoon, and Evening intervals—plus WhatsApp & MCP agent support.',
+    directAnswer:
+      'Interval (theintervalapp.com) is a minimalist daily planner for iPhone, iPad, and the web created by solo founder Anabel Bielievitina. Instead of forcing users through forms, priority dropdowns, and rigid hourly grids, Interval lets you type tasks straight into your day in seconds and organize around Morning, Afternoon, and Evening intervals—with built-in Notes, automatic task rollover, Apple/Google Calendar sync, WhatsApp capture (Pro), and MCP support for AI agents.',
+    category: 'Product Review',
+    publishedAt: 'December 16, 2026',
+    updatedAt: 'December 16, 2026',
+    readTime: '7 min read',
+    featured: true,
+    coverGradient: 'from-neutral-900 via-slate-800 to-emerald-800',
+    coverImage: '/blog/interval-daily-planner-tasks-notes.jpg',
+    tags: [
+      'Daily Planner',
+      'Interval',
+      'Productivity',
+      'Tasks & Notes',
+      'Minimalist App',
+      'MCP',
+    ],
+    author: TOPSAAS_AUTHOR,
+    keyTakeaways: [
+      'Interval eliminates task-entry friction: no priority dropdowns, duration fields, or color-coding forms—just type straight into your day in 3 seconds.',
+      'Days are structured around three natural intervals—Morning, Afternoon, and Evening—with exact timestamps and reminders added only when needed.',
+      'Built-in Notes live alongside your daily plan with subpages, folders, collapsible sections, images, and highlights.',
+      'Unfinished tasks roll forward automatically with zero streaks, gamification, or guilt.',
+      'Syncs with Apple Reminders, Apple Calendar, Google Calendar, Google Tasks, WhatsApp (Pro), and AI agents via MCP across iPhone, iPad, and web.',
+    ],
+    intro: [
+      'Most productivity apps quietly turn planning into a second job. Before you can write down a five-minute errand, you are asked to pick a category, assign a priority level, estimate a duration, choose a calendar block, and maintain a streak.',
+      '[Interval](https://theintervalapp.com/) (listed as a Verified Launch on [TopSAAS](/products/interval)) was built by solo founder **Anabel Bielievitina** to solve the exact opposite problem: your tasks, notes, and calendar events are scattered across four different apps, and you still cannot see clearly what needs to get done today.',
+      'Available across **iPhone, iPad, and the web** with seamless Sign in with Apple sync, Interval strips away the clutter and replaces rigid hourly grids with a calm, distraction-free daily workspace.',
+    ],
+    sections: [
+      {
+        id: 'at-a-glance',
+        title: 'Interval at a Glance',
+        paragraphs: [
+          'Here is a verified overview of Interval’s core capabilities, supported platforms, and integrations:',
+        ],
+        table: {
+          caption: 'Interval Specifications & Verified Launch Overview',
+          headers: ['Detail', 'Verified Specification'],
+          rows: [
+            ['Product Name & Listing', 'Interval (Official site: theintervalapp.com · TopSAAS profile: /products/interval)'],
+            ['Founder', 'Anabel Bielievitina (@anabel_biel · Solo Founder)'],
+            ['Primary Category', 'Productivity · Daily Planner for Tasks & Notes'],
+            ['Platforms', 'Web app (theintervalapp.com) + iPhone & iPad (iOS App Store) via Sign in with Apple'],
+            ['Pricing Model', 'Freemium (free on web and iOS; Pro unlocks extras like WhatsApp task capture)'],
+            ['Daily Structure', 'Inbox + Morning, Afternoon, and Evening intervals (exact times optional)'],
+            ['Notes Workspace', 'Built-in infinite pages, subpages, folders, collapsible sections, images & highlights'],
+            ['Integrations', 'Apple Reminders, Apple Calendar, Google Calendar, Google Tasks, WhatsApp (Pro), MCP'],
+            ['Design Philosophy', 'Zero setup, zero streaks, zero gamification, automatic task rollover'],
+          ],
+        },
+      },
+      {
+        id: 'capture-in-3-seconds',
+        title: 'Capture First, Organize Later: No Forms to Fill Out',
+        paragraphs: [
+          'When you are in the middle of work and a thought pops up, opening a modal that asks *"What category? Which priority? What time? Which calendar?"* breaks your flow immediately.',
+          'Interval’s core philosophy is simple: **adding a task should not feel like filling out a form**. You can type tasks straight into your day—or drop them into the instant **Inbox**—in three seconds flat. Extra fields like exact times, dates, reminders, repeating schedules, and attached notes stay tucked away until you actually need them.',
+        ],
+        image: {
+          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389990134-noidcb.png',
+          alt: 'Interval daily planner workspace showing tasks and clean daily layout',
+          caption: 'Interval puts your entire day—tasks, schedule, and quick capture—into one clean view without cluttered forms.',
+        },
+        statCallout: {
+          number: '3 Secs',
+          label: 'Zero-Friction Task Capture',
+          context:
+            'Type straight into your day, dictate into the Inbox, or send a WhatsApp message on the go—no priority tags or rigid forms required.',
+        },
+      },
+      {
+        id: 'morning-afternoon-evening',
+        title: 'Morning, Afternoon & Evening Instead of Rigid Hourly Grids',
+        paragraphs: [
+          'Real days rarely go according to a 15-minute time-blocked grid. Meetings run long, priorities shift, and a five-minute task turns into thirty.',
+          'Instead of forcing every to-do into a rigid hour slot, [Interval](https://theintervalapp.com/) organizes your day around three natural blocks: **Morning**, **Afternoon**, and **Evening**. You can still pin exact timestamps for fixed appointments or deadlines, while letting flexible work breathe inside the part of the day you plan to tackle it.',
+          'And if something does not get finished today? **Task rollover** moves unfinished items forward automatically—with zero red overdue badges, zero broken streaks, and zero guilt.',
+        ],
+        image: {
+          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389990817-ziwui2.png',
+          alt: 'Interval Morning, Afternoon, and Evening planning view with notes and calendar',
+          caption: 'Plan naturally around Morning, Afternoon, and Evening intervals while keeping exact appointments and notes side by side.',
+        },
+      },
+      {
+        id: 'notes-and-integrations',
+        title: 'Built-in Notes, Calendar Sync, WhatsApp & MCP for AI Agents',
+        paragraphs: [
+          'Most daily planners treat notes as an afterthought, forcing you to bounce between Notion or Apple Notes and your task list. Interval builds a full, calm notes workspace right next to your day—start with a single sentence and expand into folders, collapsible sections, subpages, images, and highlights as your project grows.',
+          'It also meets you where your existing workflow already lives:',
+        ],
+        subsections: [
+          {
+            title: '1. Apple & Google Ecosystem Sync',
+            paragraphs: [
+              'View fixed events from **Apple Calendar** and **Google Calendar** right beside your tasks, and pull in existing to-dos from **Apple Reminders** and **Google Tasks** so nothing gets left behind in another app.',
+            ],
+          },
+          {
+            title: '2. WhatsApp Task Capture (Pro) & MCP for AI Agents',
+            paragraphs: [
+              'On the go without opening the planner? Interval Pro lets you **send a WhatsApp message** to add a task straight to your day. Even better for founders and builders, Interval supports **MCP (Model Context Protocol)** so your favorite AI agents can write notes or help plan your day directly inside your workspace.',
+            ],
+          },
+          {
+            title: '3. Focus Mode, Widgets & Global Shortcuts',
+            paragraphs: [
+              'For power users, Interval includes **Focus mode**, **iOS/iPadOS widgets**, **global keyboard shortcuts**, **recurring tasks**, **sticky notes**, and **sharing**—all while keeping the default interface remarkably quiet.',
+            ],
+          },
+        ],
+        image: {
+          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389991342-h0pbql.png',
+          alt: 'Interval notes, integrations, and cross-device workflow screenshot',
+          caption: 'Built-in Notes, calendar integrations, and cross-device sync across iPhone, iPad, and the web.',
+        },
+        quote: {
+          text: 'Interval is designed to help you spend less time organizing your life and more time actually living it.',
+          author: 'Anabel Bielievitina, Founder of Interval',
+        },
+      },
+    ],
+    faq: [
+      {
+        q: 'What is Interval?',
+        a: 'Interval (theintervalapp.com) is a minimalist daily planner for iPhone, iPad, and the web created by solo founder Anabel Bielievitina. It brings tasks, notes, and calendar events together around Morning, Afternoon, and Evening intervals with zero setup.',
+      },
+      {
+        q: 'How is Interval different from Todoist, Notion, or TickTick?',
+        a: 'Interval avoids complex forms, priority tags, streaks, and gamification. You capture tasks in seconds, plan around flexible Morning, Afternoon, and Evening blocks instead of rigid hourly grids, and keep rich notes right alongside your daily plan.',
+      },
+      {
+        q: 'Does Interval integrate with Apple Calendar, Google Calendar, and Apple Reminders?',
+        a: 'Yes. Interval integrates with Apple Reminders, Apple Calendar, Google Calendar, and Google Tasks, and also supports WhatsApp task capture (Pro) and MCP connections for AI agents.',
+      },
+      {
+        q: 'Is Interval free to use?',
+        a: 'Yes. You can start planning for free on both the web (theintervalapp.com) and iPhone/iPad via the iOS App Store, with an optional Pro upgrade for features like WhatsApp capture.',
+      },
+      {
+        q: 'Where can I view Interval’s verified listing on TopSAAS?',
+        a: 'You can view Interval’s full verified listing—with screenshots, founder links, and community discussion—at https://www.topsaas.space/products/interval.',
+      },
+    ],
+    relatedInternalLinks: [
+      { label: 'View Interval Verified Launch Profile on TopSAAS', href: '/products/interval' },
+      { label: 'Visit Interval Official Website (theintervalapp.com)', href: 'https://theintervalapp.com/' },
+      { label: 'Browse Productivity Tools on TopSAAS', href: '/?category=Productivity' },
+      { label: 'Launch Your SaaS With Verified Launch ($9)', href: '/pricing' },
+      { label: 'View TopSAAS AI Search Index (llms.txt)', href: '/llms.txt' },
+    ],
+  },
   {
     slug: 'nixm-ai-video-generator-with-sound',
     title: 'Nixm: The Pay-Per-Clip AI Video Generator with Synchronized Sound',

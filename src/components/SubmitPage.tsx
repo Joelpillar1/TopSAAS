@@ -515,12 +515,17 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
     const candidates = isCurrent ? currentWeekLaunches : unvotedLive;
 
     const spotlightRankForCurrentWeek = (p: Product): number => {
-      // For the remainder of Week 6, showcase nixm and MailCheap at the top of the /submit upvote prompt
+      const key = `${p.id} ${p.name}`.toLowerCase();
+      // For Week 7, showcase Interval at the very top of the /submit upvote prompt
+      if (currentWeek.weekNumber === 7) {
+        if (key.includes('prod-sub-1797390121576-1-6yjzcs') || p.name.trim().toLowerCase() === 'interval') return 0;
+      }
+      // For Week 6, showcase nixm and MailCheap at the top
       if (currentWeek.weekNumber === 6) {
-        const key = `${p.id} ${p.name}`.toLowerCase();
         if (key.includes('prod-sub-1796602965794-1-4z38ng') || p.name.trim().toLowerCase() === 'nixm') return 0;
         if (key.includes('prod-sub-1796573505378-1-bela4c') || p.name.trim().toLowerCase() === 'mailcheap') return 1;
       }
+      if (p.verified) return 1;
       return 2;
     };
 
