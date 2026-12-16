@@ -230,6 +230,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   </a>
                 </span>
                 <a
+                  href="https://foundrlist.com/product/topsaas?utm_source=badge&utm_medium=embed"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://foundrlist.com/api/badge/topsaas"
+                    alt="Featured on FoundrList"
+                    width={150}
+                    height={48}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
+                <a
                   href="https://capylaunch.com/tools/topsaas"
                   target="_blank"
                   rel="noopener"
@@ -603,6 +619,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                     Launch your MCP
                   </a>
                 </span>
+                <a
+                  href="https://foundrlist.com/product/topsaas?utm_source=badge&utm_medium=embed"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://foundrlist.com/api/badge/topsaas"
+                    alt="Featured on FoundrList"
+                    width={150}
+                    height={48}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
                 <a
                   href="https://capylaunch.com/tools/topsaas"
                   target="_blank"
