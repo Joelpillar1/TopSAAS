@@ -230,6 +230,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   </a>
                 </span>
                 <a
+                  href="https://smollaunch.com"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://smollaunch.com/badges/featured.svg"
+                    alt="TopSAAS — Featured on Smol Launch"
+                    loading="lazy"
+                    width={250}
+                    height={60}
+                    className="h-7.5 w-auto"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
+                <a
                   href="https://showmebest.ai"
                   target="_blank"
                   rel="noopener"
@@ -700,6 +716,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                     Launch your MCP
                   </a>
                 </span>
+                <a
+                  href="https://smollaunch.com"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://smollaunch.com/badges/featured.svg"
+                    alt="TopSAAS — Featured on Smol Launch"
+                    loading="lazy"
+                    width={250}
+                    height={60}
+                    className="h-7.5 w-auto"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
                 <a
                   href="https://showmebest.ai"
                   target="_blank"
