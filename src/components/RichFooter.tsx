@@ -230,6 +230,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   </a>
                 </span>
                 <a
+                  href="https://showmebest.ai"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://showmebest.ai/badge/feature-badge-white.webp"
+                    alt="Featured on ShowMeBestAI"
+                    width={220}
+                    height={60}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
+                <a
                   href="https://findstack.com/products/topsaas/reviews"
                   target="_blank"
                   rel="noopener"
@@ -684,6 +700,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                     Launch your MCP
                   </a>
                 </span>
+                <a
+                  href="https://showmebest.ai"
+                  target="_blank"
+                  rel="noopener"
+                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                >
+                  <img
+                    src="https://showmebest.ai/badge/feature-badge-white.webp"
+                    alt="Featured on ShowMeBestAI"
+                    width={220}
+                    height={60}
+                    className="h-7.5 w-auto"
+                    loading="lazy"
+                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                  />
+                </a>
                 <a
                   href="https://findstack.com/products/topsaas/reviews"
                   target="_blank"
