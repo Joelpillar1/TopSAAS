@@ -4508,10 +4508,10 @@ export default function App() {
                 className="w-full rounded-3xl border border-neutral-200/90 bg-white p-4 sm:p-6 shadow-xs mt-4"
               >
                 <div className="w-full space-y-4">
-                  {/* Header row: title + subtitle + weekly dropdown */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 pb-3 border-b border-neutral-100">
+                  {/* Header row: title + weekly dropdown on one line */}
+                  <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-neutral-100">
                     <div className="min-w-0">
-                      <h2 className="text-base font-extrabold tracking-tight text-neutral-950 sm:text-lg">
+                      <h2 className="truncate text-sm font-extrabold tracking-tight text-neutral-950 sm:text-lg">
                         {selectedWeek
                           ? selectedWeek.isCurrent
                             ? "This Week's Launches"
