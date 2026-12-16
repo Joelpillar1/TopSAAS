@@ -72,6 +72,12 @@ export interface BlogPost {
   intro: string[];
   sections: BlogSection[];
   faq: { q: string; a: string }[];
+  downloadLinks?: {
+    label?: string;
+    appStoreUrl?: string;
+    googlePlayUrl?: string;
+    webAppUrl?: string;
+  };
   relatedInternalLinks: { label: string; href: string }[];
 }
 
@@ -231,10 +237,16 @@ export const BLOG_POSTS: BlogPost[] = [
     relatedInternalLinks: [
       { label: 'View Interval Verified Launch Profile on TopSAAS', href: '/products/interval' },
       { label: 'Visit Interval Official Website (theintervalapp.com)', href: 'https://theintervalapp.com/' },
+      { label: 'Download Interval on the Apple App Store (iPhone & iPad)', href: 'https://apps.apple.com/us/app/interval-daily-planner-todo/id6787715886' },
       { label: 'Browse Productivity Tools on TopSAAS', href: '/?category=Productivity' },
       { label: 'Launch Your SaaS With Verified Launch ($9)', href: '/pricing' },
       { label: 'View TopSAAS AI Search Index (llms.txt)', href: '/llms.txt' },
     ],
+    downloadLinks: {
+      label: 'Get Interval on iPhone, iPad & Web',
+      appStoreUrl: 'https://apps.apple.com/us/app/interval-daily-planner-todo/id6787715886',
+      webAppUrl: 'https://theintervalapp.com/',
+    },
   },
   {
     slug: 'nixm-ai-video-generator-with-sound',
