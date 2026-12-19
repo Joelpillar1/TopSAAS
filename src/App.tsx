@@ -43,6 +43,7 @@ const loadGuideDetailPage = () => import('./components/GuideDetailPage');
 const loadDirectoriesListPage = () => import('./components/DirectoriesListPage');
 const loadDirectoryDetailPage = () => import('./components/DirectoryDetailPage');
 const loadMrrCalculatorPage = () => import('./components/MrrCalculatorPage');
+const loadLlmsTxtGeneratorPage = () => import('./components/LlmsTxtGeneratorPage');
 const loadBlogListPage = () => import('./components/BlogListPage');
 const loadBlogDetailPage = () => import('./components/BlogDetailPage');
 const loadAlternativesListPage = () => import('./components/AlternativesListPage');
@@ -65,6 +66,7 @@ const GuideDetailPage = React.lazy(() => loadGuideDetailPage().then((m) => ({ de
 const DirectoriesListPage = React.lazy(() => loadDirectoriesListPage().then((m) => ({ default: m.DirectoriesListPage })));
 const DirectoryDetailPage = React.lazy(() => loadDirectoryDetailPage().then((m) => ({ default: m.DirectoryDetailPage })));
 const MrrCalculatorPage = React.lazy(() => loadMrrCalculatorPage().then((m) => ({ default: m.MrrCalculatorPage })));
+const LlmsTxtGeneratorPage = React.lazy(() => loadLlmsTxtGeneratorPage().then((m) => ({ default: m.LlmsTxtGeneratorPage })));
 const BlogListPage = React.lazy(() => loadBlogListPage().then((m) => ({ default: m.BlogListPage })));
 const BlogDetailPage = React.lazy(() => loadBlogDetailPage().then((m) => ({ default: m.BlogDetailPage })));
 const AlternativesListPage = React.lazy(() => loadAlternativesListPage().then((m) => ({ default: m.AlternativesListPage })));
@@ -331,6 +333,9 @@ export default function App() {
       }
       if (path === '/mrr-calculator' || hash === '#mrr-calculator' || hash === '#/mrr-calculator') {
         return '/mrr-calculator';
+      }
+      if (path === '/llms-txt-generator' || hash === '#llms-txt-generator' || hash === '#/llms-txt-generator') {
+        return '/llms-txt-generator';
       }
       if (path === '/privacy' || hash === '#privacy' || hash === '#/privacy') {
         return '/privacy';
@@ -931,6 +936,8 @@ export default function App() {
         setCurrentRoute('/ideas');
       } else if (path === '/mrr-calculator' || hash === '#mrr-calculator' || hash === '#/mrr-calculator') {
         setCurrentRoute('/mrr-calculator');
+      } else if (path === '/llms-txt-generator' || hash === '#llms-txt-generator' || hash === '#/llms-txt-generator') {
+        setCurrentRoute('/llms-txt-generator');
       } else if (path === '/privacy' || hash === '#privacy' || hash === '#/privacy') {
         setCurrentRoute('/privacy');
       } else if (path === '/terms' || hash === '#terms' || hash === '#/terms') {
@@ -4407,6 +4414,14 @@ export default function App() {
   if (currentRoute === '/mrr-calculator') {
     return renderDirectoryRailsChrome(
       <MrrCalculatorPage soundEnabled={soundEnabled} />,
+      <SkeletonMrrCalculator />
+    );
+  }
+
+  // 1.102 LLMS.TXT GENERATOR ROUTE (/llms-txt-generator)
+  if (currentRoute === '/llms-txt-generator') {
+    return renderDirectoryRailsChrome(
+      <LlmsTxtGeneratorPage soundEnabled={soundEnabled} />,
       <SkeletonMrrCalculator />
     );
   }

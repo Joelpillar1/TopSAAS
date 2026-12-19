@@ -1200,6 +1200,20 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   Founder Blog
                 </a>
               </li>
+              <li>
+                <a
+                  href="/llms-txt-generator"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    playSound('click', soundEnabled);
+                    navigateTo('/llms-txt-generator');
+                  }}
+                  className="text-xs text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  llms.txt Generator
+                </a>
+              </li>
             </ul>
           </div>
 

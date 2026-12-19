@@ -68,6 +68,13 @@ export const mrrSeo = (): SeoCopy =>
     `${SITE_URL}/mrr-calculator`
   );
 
+export const llmsTxtGeneratorSeo = (): SeoCopy =>
+  copy(
+    'Free llms.txt Generator & Validator | TopSAAS',
+    'Create and validate a spec-compliant /llms.txt file for your SaaS, API docs, or open-source project in seconds. 100% browser-based with token count and spec checks.',
+    `${SITE_URL}/llms-txt-generator`
+  );
+
 export const submitSeo = (): SeoCopy =>
   copy(
     'Submit & Launch Your Product | TopSAAS',

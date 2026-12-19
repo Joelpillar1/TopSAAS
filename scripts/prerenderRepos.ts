@@ -63,6 +63,7 @@ import {
   guideSeo,
   homeSeo,
   ideasSeo,
+  llmsTxtGeneratorSeo,
   mrrSeo,
   pricingSeo,
   privacySeo,
@@ -2205,6 +2206,56 @@ export function repoPrerenderPlugin(): Plugin {
         })
       );
 
+      const llmsTool = llmsTxtGeneratorSeo();
+      writePage(
+        distDir,
+        ['llms-txt-generator'],
+        renderPage(template, {
+          title: llmsTool.title,
+          description: llmsTool.description,
+          canonical: llmsTool.canonical,
+          body: `<div style="${pageStyle}">
+        <nav aria-label="Breadcrumb" style="${mutedStyle}margin-bottom:1.25rem">
+          <a href="/" style="${linkStyle}">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>llms.txt Generator</span>
+        </nav>
+        <main>
+          <h1 style="${h1Style}">Free llms.txt Generator &amp; Validator</h1>
+          <p style="color:#334155">Create and validate a spec-compliant /llms.txt Markdown file for your SaaS, API docs, or open-source project entirely in your browser.</p>
+          <h2 style="${h2Style}">What it checks</h2>
+          <ul style="padding-left:1.25rem">
+            <li>Single H1 title (<code># Site Name</code>)</li>
+            <li>Concise blockquote summary (<code>&gt; Summary</code>)</li>
+            <li>H2 sections (<code>## Section</code>) and absolute HTTPS Markdown links</li>
+            <li>Approximate token count and clean Markdown without raw HTML</li>
+          </ul>
+        </main>
+${staticFooter}
+      </div>`,
+          jsonLd: escapeJson({
+            '@context': 'https://schema.org',
+            '@graph': [
+              ...siteJsonLd(),
+              {
+                '@type': 'WebApplication',
+                name: 'TopSAAS llms.txt Generator & Validator',
+                url: llmsTool.canonical,
+                applicationCategory: 'DeveloperApplication',
+                operatingSystem: 'All',
+                description: llmsTool.description,
+                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+              },
+              breadcrumbJsonLd([
+                ['Home', `${SITE_URL}/`],
+                ['llms.txt Generator', llmsTool.canonical],
+              ]),
+            ],
+          }),
+          jsonLdId: 'llms-txt-generator-jsonld',
+        })
+      );
+
       const submit = submitSeo();
       writePage(
         distDir,
@@ -2596,6 +2647,7 @@ ${staticFooter}
         { loc: `${SITE_URL}/ideas`, changefreq: 'daily', priority: '0.9' },
         { loc: `${SITE_URL}/trending`, changefreq: 'daily', priority: '0.9' },
         { loc: `${SITE_URL}/mrr-calculator`, changefreq: 'monthly', priority: '0.7' },
+        { loc: `${SITE_URL}/llms-txt-generator`, changefreq: 'monthly', priority: '0.8' },
         { loc: `${SITE_URL}/opensource/bentopdf`, changefreq: 'weekly', priority: '0.9' },
         { loc: `${SITE_URL}/submit`, changefreq: 'monthly', priority: '0.7' },
         { loc: `${SITE_URL}/pricing`, changefreq: 'monthly', priority: '0.7' },

@@ -547,6 +547,10 @@
       "dest": "/mrr-calculator/index.html"
     },
     {
+      "src": "/llms-txt-generator",
+      "dest": "/llms-txt-generator/index.html"
+    },
+    {
       "src": "/submit",
       "dest": "/submit/index.html"
     },
