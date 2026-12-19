@@ -288,7 +288,7 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
       return {
         kind: 'one_off',
         name: 'Verified Launch',
-        price: '$9',
+        price: '$5.99',
         cadence: 'One-time · Lifetime listing',
         badgeLabel: 'Verified Launch · Fast-Track',
         title: 'Verified Launch Confirmed!',

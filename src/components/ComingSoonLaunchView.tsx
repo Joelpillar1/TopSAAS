@@ -243,7 +243,7 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
                 Want to launch today?
               </p>
               <p className="text-[11px] sm:text-xs text-neutral-500 mt-0.5">
-                Upgrade {name} for $9 and skip the waiting period.
+                Upgrade {name} for <span className="line-through text-neutral-400">$15</span> <strong>$5.99</strong> and skip the waiting period.
               </p>
             </div>
             <button

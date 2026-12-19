@@ -192,7 +192,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
                 }}
                 className="rounded-xl border border-neutral-700 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
-                View Launch Plans ($9 Verified)
+                View Launch Plans ($5.99 Verified)
               </button>
             </div>
           </div>

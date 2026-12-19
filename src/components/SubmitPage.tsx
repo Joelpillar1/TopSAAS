@@ -1197,7 +1197,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-600 bg-blue-600 px-3.5 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-blue-600/25">
                 <Sparkles className="h-3 w-3 fill-white/20" />
-                <span>Most Popular · $9 Fast-Track Offer</span>
+                <span>Christmas Promo · $5.99 Fast-Track Offer</span>
               </span>
             </div>
 
@@ -1218,10 +1218,10 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               <div className="text-right shrink-0">
                 <div className="flex items-baseline gap-1.5 justify-end">
                   <span className="text-sm sm:text-base font-bold text-neutral-400 line-through font-sans">$15</span>
-                  <span className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight font-sans">$9.00</span>
+                  <span className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight font-sans">$5.99</span>
                   <span className="text-[11px] font-bold text-neutral-500 font-sans">one-time</span>
                 </div>
-                <p className="text-[10px] font-bold text-emerald-700">Limited offer · Lifetime listing</p>
+                <p className="text-[10px] font-bold text-emerald-700">Christmas Promo · Lifetime listing</p>
               </div>
             </div>
 
@@ -1315,7 +1315,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   </>
                 ) : (
                   <>
-                    <span>Upgrade {launched.name} to Verified — $9</span>
+                    <span>Upgrade {launched.name} to Verified — $5.99</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </>
                 )}
@@ -2641,10 +2641,10 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
                       <div className="flex items-baseline gap-2 my-1.5 flex-wrap">
                         <span className="text-lg sm:text-xl font-bold text-neutral-400 line-through font-sans">$15</span>
-                        <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">$9.00</span>
+                        <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">$5.99</span>
                         <span className="text-xs font-semibold text-neutral-500 font-sans">/Product (One-time)</span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 self-center">
-                          Limited Offer
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200 self-center">
+                          Christmas Promo
                         </span>
                       </div>
 
@@ -2707,7 +2707,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       }}
                       className="btn-primary w-full rounded-2xl py-3 px-4 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <span>{submissionPlan === 'paid_19' ? 'Selected ✓' : 'Get Verified Launch — $9 →'}</span>
+                      <span>{submissionPlan === 'paid_19' ? 'Selected ✓' : 'Get Verified Launch — $5.99 →'}</span>
                     </button>
                   </div>
                 </div>
@@ -2833,7 +2833,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   ) : (
                     <>
                       <span>⚡</span>
-                      <span>Launch Now - $9</span>
+                      <span>Launch Now - $5.99</span>
                     </>
                   )}
                 </button>
@@ -3236,7 +3236,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                     ) : (
                       <>
                         <span>🚀</span>
-                        <span>Launch Now - $9</span>
+                        <span>Launch Now - $5.99</span>
                       </>
                     )}
                   </button>

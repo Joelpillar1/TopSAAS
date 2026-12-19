@@ -1787,7 +1787,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 disabled={upgradingProductId === product.id}
                                 className="shrink-0 rounded-lg bg-neutral-950 hover:bg-neutral-800 px-3 py-1.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-60"
                               >
-                                {upgradingProductId === product.id ? 'Redirecting…' : 'Upgrade ($9)'}
+                                {upgradingProductId === product.id ? 'Redirecting…' : 'Upgrade ($5.99)'}
                               </button>
                             </div>
                           )}

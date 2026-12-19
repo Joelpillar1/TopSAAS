@@ -42,7 +42,7 @@ const comparisonRows: Array<{
     { feature: 'Category pinned placement', free: false, verified: 'Top 3 Pinned (7 Days)' },
     { feature: '1,000+ word story on /blog', free: false, verified: 'Included' },
     { feature: 'Included in /llms.txt (AI SEO)', free: false, verified: 'ChatGPT, Perplexity & more' },
-    { feature: 'Pricing model', free: '$0 Forever', verified: '$9 One-Time (Lifetime)' },
+    { feature: 'Pricing model', free: '$0 Forever', verified: '$5.99 One-Time (Christmas Promo)' },
   ];
 
 export const PricingPage: React.FC<PricingPageProps> = ({
@@ -335,12 +335,15 @@ export const PricingPage: React.FC<PricingPageProps> = ({
 
               <div className="flex items-baseline gap-2 mt-4 mb-5">
                 <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">
-                  $9
+                  $5.99
                 </span>
                 <span className="text-base font-bold text-neutral-400 line-through font-sans">
                   $15
                 </span>
                 <span className="text-xs text-neutral-500 font-medium font-sans">/one-time</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                  Christmas Promo
+                </span>
               </div>
 
               <ul className="space-y-3 text-xs sm:text-[13px] text-neutral-700 font-medium mb-6">
@@ -436,7 +439,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                     <th className="p-3.5 text-left font-semibold w-1/2">Feature</th>
                     <th className="p-3.5 text-center font-semibold">Starter</th>
                     <th className="p-3.5 text-center font-semibold text-mint-700 bg-mint-500/5 border-l border-neutral-200">
-                      Verified ($9)
+                      Verified ($5.99)
                     </th>
                   </tr>
                 </thead>
