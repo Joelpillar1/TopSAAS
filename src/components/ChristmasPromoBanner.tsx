@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Gift, Snowflake, X } from 'lucide-react';
+import { ArrowUpRight, Clock, Gift, Snowflake, Sparkles, X } from 'lucide-react';
 import { playSound } from '../utils/sound';
 
 interface ChristmasPromoBannerProps {
@@ -56,8 +56,7 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
 
   if (expired) return null;
 
-  const countdownText = `${timeLeft.days}d ${timeLeft.hours}h ${timeLeft.minutes}m ${timeLeft.seconds}s`;
-  const desktopCountdownText = `${timeLeft.days}d ${timeLeft.hours}h ${timeLeft.minutes}m`;
+  const shortCountdownText = `${Number(timeLeft.days)}d ${Number(timeLeft.hours)}h ${Number(timeLeft.minutes)}m`;
 
   return (
     <>
@@ -68,7 +67,7 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
             Christmas Promo: 60% off Verified Launch — $5.99
           </p>
           <span className="hidden shrink-0 whitespace-nowrap text-[12px] font-medium text-neutral-400 sm:inline">
-            ends in <span className="font-mono-num">{desktopCountdownText}</span>
+            ends in <span className="font-mono-num">{shortCountdownText}</span>
           </span>
           <button
             type="button"
@@ -95,35 +94,42 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
         </div>
       </div>
 
-      {/* ── Mobile: fixed bottom bar styled like a native bottom navigation bar ── */}
-      <div className="md:hidden fixed inset-x-0 bottom-0 z-[60] overflow-hidden border-t border-white/10 bg-neutral-950 text-white shadow-[0_-8px_24px_rgba(15,23,42,0.28)]">
-        {/* Festive red → gold → green accent */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500" aria-hidden="true" />
-        {/* Subtle snowflake decorations */}
-        <Snowflake className="pointer-events-none absolute -right-1 top-2 h-14 w-14 text-white/[0.06]" aria-hidden="true" />
-        <Snowflake className="pointer-events-none absolute right-20 bottom-1 h-8 w-8 text-white/[0.05]" aria-hidden="true" />
-        <div className="relative flex items-center justify-between gap-3 px-3.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-500 to-emerald-600 text-white shadow-sm">
-              <Gift className="h-4 w-4" />
-              <Snowflake className="absolute -right-1 -top-1 h-3 w-3 text-white/90" aria-hidden="true" />
+      {/* ── Mobile: fixed bottom offer bar ── */}
+      <div className="md:hidden fixed inset-x-0 bottom-0 z-[60] overflow-hidden border-t border-white/10 bg-neutral-950 text-white shadow-[0_-12px_36px_rgba(2,6,23,0.38)]">
+        {/* Subtle festive top hairline + ambient glows */}
+        <div className="h-[2px] w-full bg-gradient-to-r from-rose-500 via-amber-300 to-emerald-400" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_140%_at_0%_0%,rgba(244,63,94,0.12),transparent_45%),radial-gradient(120%_140%_at_100%_0%,rgba(16,185,129,0.10),transparent_45%)]"
+          aria-hidden="true"
+        />
+        <Snowflake className="pointer-events-none absolute -right-2 -top-3 h-16 w-16 text-white/[0.04]" aria-hidden="true" />
+
+        <div className="relative flex items-center gap-2.5 px-3.5 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
+          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 via-red-500 to-amber-500 text-white shadow-[0_6px_16px_rgba(239,68,68,0.28)] ring-1 ring-white/15">
+            <Gift className="h-5 w-5" strokeWidth={2.2} />
+            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-300 text-neutral-950 ring-2 ring-neutral-950">
+              <Sparkles className="h-2.5 w-2.5" />
             </span>
-            <div className="min-w-0">
-              <p className="truncate text-[9.5px] font-extrabold uppercase tracking-wider leading-tight text-amber-300">
-                🎄 Christmas Promo
-              </p>
-              <p className="truncate text-xs font-bold leading-tight text-white">
-                60% off Verified Launch
-              </p>
-              <p className="truncate text-[10px] font-semibold leading-tight text-neutral-400">
-                <span className="font-black text-white">$5.99</span>{' '}
-                <span className="text-neutral-500 line-through">$15</span>
-                <span className="mx-1 text-neutral-700">·</span>
-                <span className="font-mono-num">Ends in {countdownText}</span>
-              </p>
+          </span>
+
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[9.5px] font-extrabold uppercase leading-none tracking-[0.14em] text-amber-300">
+              Christmas Promo
+            </p>
+            <div className="mt-1.5 flex items-baseline gap-1 whitespace-nowrap">
+              <span className="text-[18px] font-black leading-none tracking-tight text-white">$5.99</span>
+              <span className="text-[10px] font-bold leading-none text-neutral-500 line-through">$15</span>
+              <span className="truncate text-[10px] font-semibold leading-none text-neutral-300">Verified Launch</span>
             </div>
+            <p className="mt-1.5 flex items-center gap-1 truncate text-[10px] font-semibold leading-none text-neutral-400">
+              <Clock className="h-2.5 w-2.5 shrink-0 text-neutral-500" />
+              <span>
+                Ends in <span className="font-mono-num text-neutral-300">{shortCountdownText}</span>
+              </span>
+            </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               data-ml-goal="checkout_click"
@@ -131,10 +137,10 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
                 playSound('click', soundEnabled);
                 onClaimOffer();
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-gradient px-3 py-2 text-[11px] font-extrabold text-white shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-gradient-to-b from-amber-300 to-amber-400 px-3 text-[12px] font-black text-neutral-950 shadow-[0_4px_14px_rgba(251,191,36,0.25)] transition-all active:scale-[0.97] cursor-pointer"
             >
               <span>Claim</span>
-              <ArrowUpRight className="h-3 w-3 stroke-[2.5]" />
+              <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.5]" />
             </button>
             <button
               type="button"
@@ -143,7 +149,7 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
                 onDismiss();
               }}
               aria-label="Dismiss Christmas promo"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              className="flex h-8 w-7 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
