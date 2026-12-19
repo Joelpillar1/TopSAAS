@@ -333,17 +333,21 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                 Fast-track 24h approval, category top-3 spot (7 days), dofollow SEO backlink, and verified badge.
               </p>
 
-              <div className="flex items-baseline gap-2 mt-4 mb-5">
-                <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">
-                  $5.99
-                </span>
-                <span className="text-base font-bold text-neutral-400 line-through font-sans">
-                  $15
-                </span>
-                <span className="text-xs text-neutral-500 font-medium font-sans">/one-time</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                  Christmas Promo
-                </span>
+              <div className="mt-4 mb-5">
+                <div className="flex items-baseline gap-2 whitespace-nowrap">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">
+                    $5.99
+                  </span>
+                  <span className="text-base font-bold text-neutral-400 line-through font-sans">
+                    $15
+                  </span>
+                  <span className="text-xs text-neutral-500 font-medium font-sans">/one-time</span>
+                </div>
+                <div className="mt-1.5">
+                  <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                    Christmas Promo
+                  </span>
+                </div>
               </div>
 
               <ul className="space-y-3 text-xs sm:text-[13px] text-neutral-700 font-medium mb-6">

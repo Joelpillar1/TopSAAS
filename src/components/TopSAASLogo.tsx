@@ -7,40 +7,26 @@ interface TopSAASLogoProps {
   showChristmasCap?: boolean;
 }
 
+interface ChristmasCapProps {
+  className?: string;
+}
+
 /**
- * TopSAAS brand emblem with a festive royal-blue Christmas Santa cap
- * perched on the top-left corner.
+ * Festive royal-blue Christmas Santa cap. Render inside a `relative` wrapper
+ * and position it over a logo with `className` (e.g. `-top-[34%] -left-[22%] h-[76%] w-[88%]`).
  */
-export const TopSAASLogo: React.FC<TopSAASLogoProps> = ({
-  size = 32,
-  className = '',
-  imgClassName = 'rounded-lg',
-  showChristmasCap = true,
-}) => {
+export const ChristmasCap: React.FC<ChristmasCapProps> = ({ className = '' }) => {
   const uid = useId().replace(/:/g, '');
   const capGradId = `topsaas-cap-grad-${uid}`;
   const shadowGradId = `topsaas-cap-fold-${uid}`;
   const filterId = `topsaas-cap-shadow-${uid}`;
 
   return (
-    <span
-      className={`relative inline-flex shrink-0 select-none ${className}`}
-      style={{ width: size, height: size }}
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 48 42"
+      className={`pointer-events-none absolute overflow-visible ${className}`}
     >
-      <img
-        src="/logo/TopSAAS%20-%20blue.png"
-        alt="TopSAAS"
-        width={size}
-        height={size}
-        className={`h-full w-full shrink-0 object-contain ${imgClassName}`}
-      />
-
-      {showChristmasCap && (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 48 42"
-          className="pointer-events-none absolute -top-[34%] -left-[22%] h-[76%] w-[88%] overflow-visible"
-        >
           <defs>
             <linearGradient id={capGradId} x1="0.15" y1="0.1" x2="0.85" y2="0.95">
               <stop offset="0%" stopColor="#60A5FA" />
@@ -117,7 +103,35 @@ export const TopSAASLogo: React.FC<TopSAASLogoProps> = ({
               strokeLinecap="round"
             />
           </g>
-        </svg>
+    </svg>
+  );
+};
+
+/**
+ * TopSAAS brand emblem with a festive royal-blue Christmas Santa cap
+ * perched on the top-left corner.
+ */
+export const TopSAASLogo: React.FC<TopSAASLogoProps> = ({
+  size = 32,
+  className = '',
+  imgClassName = 'rounded-lg',
+  showChristmasCap = true,
+}) => {
+  return (
+    <span
+      className={`relative inline-flex shrink-0 select-none ${className}`}
+      style={{ width: size, height: size }}
+    >
+      <img
+        src="/logo/TopSAAS%20-%20blue.png"
+        alt="TopSAAS"
+        width={size}
+        height={size}
+        className={`h-full w-full shrink-0 object-contain ${imgClassName}`}
+      />
+
+      {showChristmasCap && (
+        <ChristmasCap className="-top-[34%] -left-[22%] h-[76%] w-[88%]" />
       )}
     </span>
   );

@@ -6,6 +6,7 @@ import { BorderBeam } from './BorderBeam';
 import { Product } from '../types';
 import { playSound } from '../utils/sound';
 import { ProductLogo } from './ProductLogo';
+import { ChristmasCap } from './TopSAASLogo';
 import { CardShimmer } from './CardShimmer';
 import { getProductSlug } from '../utils/slug';
 import { ProductNameLink } from './ProductNameLink';
@@ -25,6 +26,8 @@ interface ProductRowProps {
   gradientVariant?: 'none' | 'blue' | 'amber' | 'purple';
   /** Show 1st/2nd/3rd medal badges for top 3 ranks (default: true) */
   showRankMedals?: boolean;
+  /** Show a festive Christmas cap on the product logo (top 3 of This Week's Launches) */
+  showChristmasCap?: boolean;
   /** Wraps the row with a border beam effect (default: false) */
   borderBeam?: boolean;
   onOpen: (product: Product) => void;
@@ -56,6 +59,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
   blueGradient = false,
   gradientVariant = 'none',
   showRankMedals = true,
+  showChristmasCap = false,
   borderBeam = false,
   onOpen,
   onUpvote,
@@ -154,13 +158,18 @@ export const ProductRow: React.FC<ProductRowProps> = ({
             )}
 
             {/* Logo */}
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-white shadow-2xs transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs">
-              <ProductLogo
-                src={product.logoUrl}
-                alt={product.name}
-                containerClassName="flex h-full w-full items-center justify-center bg-transparent relative"
-                iconClassName="h-4 w-4 text-neutral-400 shrink-0"
-              />
+            <div className="relative flex h-10 w-10 shrink-0">
+              <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-white shadow-2xs transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs">
+                <ProductLogo
+                  src={product.logoUrl}
+                  alt={product.name}
+                  containerClassName="flex h-full w-full items-center justify-center bg-transparent relative"
+                  iconClassName="h-4 w-4 text-neutral-400 shrink-0"
+                />
+              </div>
+              {showChristmasCap && (
+                <ChristmasCap className="z-20 -top-[28%] -left-[22%] h-[72%] w-[86%]" />
+              )}
             </div>
 
             {/* Product Name & Badges */}
@@ -271,13 +280,18 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         )}
 
         {/* Icon tile */}
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-100 bg-white transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs sm:h-14 sm:w-14 shadow-2xs">
-          <ProductLogo
-            src={product.logoUrl}
-            alt={product.name}
-            containerClassName="flex h-full w-full items-center justify-center bg-transparent relative"
-            iconClassName="h-5 w-5 text-neutral-400 shrink-0"
-          />
+        <div className="relative flex h-12 w-12 shrink-0 sm:h-14 sm:w-14">
+          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-neutral-100 bg-white transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs shadow-2xs">
+            <ProductLogo
+              src={product.logoUrl}
+              alt={product.name}
+              containerClassName="flex h-full w-full items-center justify-center bg-transparent relative"
+              iconClassName="h-5 w-5 text-neutral-400 shrink-0"
+            />
+          </div>
+          {showChristmasCap && (
+            <ChristmasCap className="z-20 -top-[28%] -left-[22%] h-[72%] w-[86%]" />
+          )}
         </div>
 
         {/* Copy — name, byline, tagline */}

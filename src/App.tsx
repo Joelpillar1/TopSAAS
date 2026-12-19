@@ -4988,6 +4988,7 @@ export default function App() {
                                       : 'none'
                                   : 'none'
                               }
+                              showChristmasCap={currentRank <= 3 && Boolean(selectedWeek?.isCurrent)}
                               soundEnabled={soundEnabled}
                               showVerified
                               commentCount={commentCounts[p.id] ?? 0}

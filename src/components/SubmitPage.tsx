@@ -2639,13 +2639,17 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                         Fast-track 24h approval, category top-3 spot (7 days), dofollow SEO backlink, and verified badge.
                       </p>
 
-                      <div className="flex items-baseline gap-2 my-1.5 flex-wrap">
-                        <span className="text-lg sm:text-xl font-bold text-neutral-400 line-through font-sans">$15</span>
-                        <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">$5.99</span>
-                        <span className="text-xs font-semibold text-neutral-500 font-sans">/Product (One-time)</span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200 self-center">
-                          Christmas Promo
-                        </span>
+                      <div className="my-1.5">
+                        <div className="flex items-baseline gap-2 whitespace-nowrap">
+                          <span className="text-lg sm:text-xl font-bold text-neutral-400 line-through font-sans">$15</span>
+                          <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">$5.99</span>
+                          <span className="text-[11px] sm:text-xs font-semibold text-neutral-500 font-sans">/Product (One-time)</span>
+                        </div>
+                        <div className="mt-1.5">
+                          <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                            Christmas Promo
+                          </span>
+                        </div>
                       </div>
 
                       <div className="pt-2 mb-4 space-y-2.5">
