@@ -408,7 +408,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
     <div className="relative w-full">
       {/* Mobile Floating Sticky Sponsor under Top Nav when scrolled down */}
       {!hideMobileSponsor && isStickySponsorVisible && (
-        <div className="fixed top-[62px] left-3.5 right-3.5 sm:left-6 sm:right-6 z-30 xl:hidden pointer-events-none flex justify-center animate-fadeIn">
+        <div className="fixed top-[calc(62px+var(--promo-banner-offset,0px))] left-3.5 right-3.5 sm:left-6 sm:right-6 z-30 xl:hidden pointer-events-none flex justify-center animate-fadeIn">
           <div className="pointer-events-auto w-full max-w-xl">
             <SaaSIdeasMobileSponsor
               slots={DIRECTORY_MOBILE_SLOTS}
@@ -427,7 +427,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
         {/* Left Side Rail (Smart bottom-sticky on short viewports, top-sticky on tall viewports) */}
         <aside
           ref={leftRailSticky.ref}
-          style={{ top: `${leftRailSticky.stickyTop}px` }}
+          style={{ top: `calc(${leftRailSticky.stickyTop}px + var(--promo-banner-offset, 0px))` }}
           aria-label="Sponsors"
           className="hidden xl:flex flex-col w-[252px] min-[1380px]:w-[276px] 2xl:w-[320px] shrink-0 py-0.5 sticky self-start"
         >
@@ -511,7 +511,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
         {/* Right Side Rail (Smart bottom-sticky on short viewports, top-sticky on tall viewports) */}
         <aside
           ref={rightRailSticky.ref}
-          style={{ top: `${rightRailSticky.stickyTop}px` }}
+          style={{ top: `calc(${rightRailSticky.stickyTop}px + var(--promo-banner-offset, 0px))` }}
           aria-label="Community highlights, directory hub and verified launch offer"
           className="hidden xl:flex flex-col gap-2.5 w-[256px] min-[1380px]:w-[280px] 2xl:w-[320px] shrink-0 py-0.5 sticky self-start"
         >

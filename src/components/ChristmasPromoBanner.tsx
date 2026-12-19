@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Gift, Snowflake, X, Zap } from 'lucide-react';
+import { ArrowUpRight, Gift, Snowflake, X } from 'lucide-react';
 import { playSound } from '../utils/sound';
 
 interface ChristmasPromoBannerProps {
   onDismiss: () => void;
   onClaimOffer: () => void;
-  onSeePricing?: () => void;
   soundEnabled: boolean;
 }
 
@@ -34,7 +33,6 @@ export function getRemainingTime(targetMs: number) {
 export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
   onDismiss,
   onClaimOffer,
-  onSeePricing,
   soundEnabled,
 }) => {
   const [targetMs] = useState<number>(() => getChristmasOfferDeadline());
@@ -59,70 +57,41 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
   if (expired) return null;
 
   const countdownText = `${timeLeft.days}d ${timeLeft.hours}h ${timeLeft.minutes}m ${timeLeft.seconds}s`;
+  const desktopCountdownText = `${timeLeft.days}d ${timeLeft.hours}h ${timeLeft.minutes}m`;
 
   return (
     <>
-      {/* ── Desktop: top banner above the top nav ── */}
-      <div className="hidden md:block w-full relative z-50 overflow-hidden border-b border-red-200/70 bg-gradient-to-r from-red-50 via-white to-emerald-50/70 text-neutral-950">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(239,68,68,0.10),transparent_60%)]" aria-hidden="true" />
-        <div className="relative mx-auto flex w-full max-w-[1440px] 2xl:max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 xl:px-10 2xl:px-16 py-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-red-600">
-              <Gift className="h-3 w-3 shrink-0" />
-              Christmas Promo
-            </span>
-            <p className="truncate text-[13px] font-bold text-neutral-900">
-              60% off Verified Launch —{' '}
-              <span className="text-neutral-950">$5.99</span>{' '}
-              <span className="text-neutral-400 line-through">$15</span>
-            </p>
-            <span className="hidden xl:inline-flex shrink-0 items-center gap-1.5 text-[11.5px] font-semibold text-neutral-500">
-              <Zap className="h-3.5 w-3.5 text-blue-600 fill-blue-600/20" />
-              Live in 24h · DoFollow · AI indexing
-            </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white/90 px-2.5 py-1 font-mono-num text-[11.5px] font-black text-neutral-900 shadow-2xs">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">Ends in</span>
-              <span>{countdownText}</span>
-            </span>
-            {onSeePricing && (
-              <button
-                type="button"
-                onClick={() => {
-                  playSound('click', soundEnabled);
-                  onSeePricing();
-                }}
-                className="hidden xl:inline text-xs font-bold text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer"
-              >
-                See pricing
-              </button>
-            )}
-            <button
-              type="button"
-              data-ml-goal="checkout_click"
-              onClick={() => {
-                playSound('click', soundEnabled);
-                onClaimOffer();
-              }}
-              className="btn-primary inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-black shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <span>Claim 60% off</span>
-              <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.5]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playSound('click', soundEnabled);
-                onDismiss();
-              }}
-              aria-label="Dismiss Christmas promo"
-              className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+      {/* ── Desktop: slim sticky promo bar above the top nav / whole page ── */}
+      <div className="hidden md:block sticky top-0 z-50 h-10 w-full overflow-hidden bg-neutral-950 text-white shadow-[0_1px_0_rgba(255,255,255,0.08)]">
+        <div className="relative mx-auto flex h-full w-full items-center justify-center gap-2.5 px-12 sm:gap-3.5 sm:px-14">
+          <p className="truncate text-[12.5px] font-bold tracking-tight text-amber-300 sm:text-[13px]">
+            Christmas Promo: 60% off Verified Launch — $5.99
+          </p>
+          <span className="hidden shrink-0 whitespace-nowrap text-[12px] font-medium text-neutral-400 sm:inline">
+            ends in <span className="font-mono-num">{desktopCountdownText}</span>
+          </span>
+          <button
+            type="button"
+            data-ml-goal="checkout_click"
+            onClick={() => {
+              playSound('click', soundEnabled);
+              onClaimOffer();
+            }}
+            className="shrink-0 whitespace-nowrap text-[12.5px] font-semibold text-white underline decoration-white/80 underline-offset-4 transition-colors hover:text-amber-300 hover:decoration-amber-300 cursor-pointer"
+          >
+            Claim offer
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playSound('click', soundEnabled);
+              onDismiss();
+            }}
+            aria-label="Dismiss Christmas promo"
+            className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer sm:right-5"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
 

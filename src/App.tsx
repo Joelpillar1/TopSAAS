@@ -12,6 +12,7 @@ import { Pagination } from './components/Pagination';
 import { RichFooter } from './components/RichFooter';
 import { Header, DirectoryTab } from './components/Header';
 import { ChristmasPromoBanner, CHRISTMAS_SALE_END_TIMESTAMP } from './components/ChristmasPromoBanner';
+import { VerifiedLaunchModal } from './components/VerifiedLaunchModal';
 import { SignInModal } from './components/SignInModal';
 import { LegalTab } from './components/LegalModal';
 import { playSound } from './utils/sound';
@@ -3423,6 +3424,15 @@ export default function App() {
         window.location.pathname.startsWith('/guides')));
 
   const [isChristmasPromoDismissed, setIsChristmasPromoDismissed] = useState(false);
+  const [isVerifiedLaunchModalOpen, setIsVerifiedLaunchModalOpen] = useState(false);
+
+  const handleGoToVerifiedLaunch = () => {
+    if (!user) {
+      setIsSignInModalOpen(true);
+      return;
+    }
+    setIsVerifiedLaunchModalOpen(true);
+  };
 
   const dismissChristmasPromo = () => {
     setIsChristmasPromoDismissed(true);
@@ -3459,20 +3469,18 @@ export default function App() {
     <ChristmasPromoBanner
       soundEnabled={soundEnabled}
       onDismiss={dismissChristmasPromo}
-      onClaimOffer={() => {
-        try {
-          localStorage.setItem('topsaas_submit_plan', 'paid_19');
-        } catch { }
-        handleOpenSubmit();
-      }}
-      onSeePricing={handleOpenPricing}
+      onClaimOffer={handleGoToVerifiedLaunch}
     />
   ) : null;
+
+  // Lets sticky headers/rails below the desktop promo bar offset themselves
+  // instead of being covered by it while scrolling.
+  const promoRootClass = showChristmasPromoBanner ? 'has-promo-banner' : '';
 
   const globalHeader = (
     <>
       {christmasPromoBanner}
-      <div className="sticky top-0 z-40 w-full">
+      <div className="sticky top-[var(--promo-banner-offset,0px)] z-40 w-full">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-neutral-950 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-xl focus:ring-2 focus:ring-mint-500"
@@ -3530,6 +3538,18 @@ export default function App() {
         onClose={() => setShareProduct(null)}
         soundEnabled={soundEnabled}
       />
+      <VerifiedLaunchModal
+        isOpen={isVerifiedLaunchModalOpen}
+        onClose={() => setIsVerifiedLaunchModalOpen(false)}
+        user={user}
+        allProducts={products}
+        allSubmissions={submissions}
+        soundEnabled={soundEnabled}
+        onOpenSubmit={() => {
+          setIsVerifiedLaunchModalOpen(false);
+          handleOpenSubmit();
+        }}
+      />
     </>
   );
 
@@ -3539,7 +3559,7 @@ export default function App() {
     fallback?: React.ReactNode,
     options?: { hideMobileSponsor?: boolean }
   ) => (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-0">
+    <div className={`min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-0 ${promoRootClass}`}>
       {globalHeader}
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-0 focus:outline-hidden">
         <HeroSponsorRails
@@ -3772,7 +3792,7 @@ export default function App() {
     if (!product) {
       if (!productsLoaded) {
         return (
-          <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
+          <div className={`min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
             {globalHeader}
             <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
               <HeroSponsorRails
@@ -3798,7 +3818,7 @@ export default function App() {
         );
       }
       return (
-        <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
+        <div className={`min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
           {globalHeader}
           <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
             <HeroSponsorRails
@@ -3864,7 +3884,7 @@ export default function App() {
     const canViewAnalytics = Boolean(isAdmin || (isProductOwner && isThisProductPaid));
 
     return (
-      <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
+      <div className={`min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
         {globalHeader}
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
           <HeroSponsorRails
@@ -3975,10 +3995,10 @@ export default function App() {
 
   // Shared persistent 3-column Ideas & Repo chrome for /repo/:id, /trending, /guides, /guides/:slug
   const renderRepoChrome = (content: React.ReactNode) => (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col font-sans">
+    <div className={`min-h-screen bg-white text-neutral-900 flex flex-col font-sans ${promoRootClass}`}>
       {globalHeader}
       {/* Mobile Floating Sticky Sponsor under top nav (SaaS Ideas sponsors) */}
-      <div className="sticky top-[60px] z-30 xl:hidden w-full px-3.5 sm:px-6 pt-2 pointer-events-none flex justify-center">
+      <div className="sticky top-[calc(60px+var(--promo-banner-offset,0px))] z-30 xl:hidden w-full px-3.5 sm:px-6 pt-2 pointer-events-none flex justify-center">
         <div className="pointer-events-auto w-full max-w-xl">
           <SaaSIdeasMobileSponsor
             slots={IDEAS_SPONSOR_SLOTS.slice(0, 5)}
@@ -3999,7 +4019,7 @@ export default function App() {
         {/* ── Left Side Rail (Desktop xl+, smart bottom-sticky) ── */}
         <aside
           ref={repoLeftSticky.ref}
-          style={{ top: `${repoLeftSticky.stickyTop}px` }}
+          style={{ top: `calc(${repoLeftSticky.stickyTop}px + var(--promo-banner-offset, 0px))` }}
           className="hidden xl:flex flex-col w-[260px] min-[1380px]:w-[280px] 2xl:w-[320px] shrink-0 sticky self-start py-0.5"
           aria-label="Sponsor rail"
         >
@@ -4386,7 +4406,7 @@ export default function App() {
 
   // 2. MAIN DIRECTORY HOMEPAGE ROUTE
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-16 lg:pb-0 xl:pb-0">
+    <div className={`min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-16 lg:pb-0 xl:pb-0 ${promoRootClass}`}>
       {globalHeader}
       {/* Main Content Area */}
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-16 xl:pb-0 focus:outline-hidden">
@@ -5141,6 +5161,20 @@ export default function App() {
         }}
         onOpenSubmitModal={() => {
           setIsFeaturedSpotModalOpen(false);
+          handleOpenSubmit();
+        }}
+      />
+
+      {/* Verified Launch picker modal (opened from the Christmas promo banner) */}
+      <VerifiedLaunchModal
+        isOpen={isVerifiedLaunchModalOpen}
+        onClose={() => setIsVerifiedLaunchModalOpen(false)}
+        user={user}
+        allProducts={products}
+        allSubmissions={submissions}
+        soundEnabled={soundEnabled}
+        onOpenSubmit={() => {
+          setIsVerifiedLaunchModalOpen(false);
           handleOpenSubmit();
         }}
       />
