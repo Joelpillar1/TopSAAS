@@ -535,6 +535,14 @@
       "dest": "/blog/$1/index.html"
     },
     {
+      "src": "/alternatives",
+      "dest": "/alternatives/index.html"
+    },
+    {
+      "src": "/alternatives/(.*)",
+      "dest": "/alternatives/$1/index.html"
+    },
+    {
       "src": "/mrr-calculator",
       "dest": "/mrr-calculator/index.html"
     },

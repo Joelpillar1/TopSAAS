@@ -41,6 +41,7 @@ import {
 } from '../src/data/corePageContent';
 import { INITIAL_PRODUCTS } from '../src/data/initialProducts';
 import { BLOG_POSTS, getSortedBlogPosts, type BlogPost } from '../src/data/blogPosts';
+import { ALTERNATIVE_GUIDES } from '../src/data/alternatives';
 import {
   BENTO_PDF_META,
   BENTO_TOOLS,
@@ -54,6 +55,8 @@ import { LEGAL_EFFECTIVE, PRIVACY_SECTIONS, TERMS_SECTIONS, type LegalSection } 
 import { getProductSlug } from '../src/utils/slug';
 import { productFaqs } from '../src/utils/productFaqs';
 import {
+  alternativeSeo,
+  alternativesHubSeo,
   blogPostSeo,
   blogSeo,
   guidesSeo,
@@ -2292,6 +2295,126 @@ export function repoPrerenderPlugin(): Plugin {
         );
       }
 
+      // ── alternatives ──
+      const altHub = alternativesHubSeo();
+      writePage(
+        distDir,
+        ['alternatives'],
+        renderPage(template, {
+          title: altHub.title,
+          description: altHub.description,
+          canonical: altHub.canonical,
+          body: `<div style="${pageStyle}">
+        <nav aria-label="Breadcrumb" style="${mutedStyle}margin-bottom:1.25rem">
+          <a href="/" style="${linkStyle}">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>Alternatives</span>
+        </nav>
+        <main>
+          <h1 style="${h1Style}">All SaaS &amp; Launch Platform Alternatives</h1>
+          <p style="margin:0 0 1.25rem;color:#334155">Side-by-side comparisons of launch platforms, startup directories, SEO tools, and productivity software.</p>
+          <ul style="padding-left:1.25rem;margin:1.25rem 0">
+${ALTERNATIVE_GUIDES.map(
+  (g) =>
+    `            <li style="margin-bottom:.75rem"><a href="/alternatives/${escapeHtml(g.slug)}" style="${linkStyle}">${escapeHtml(g.footerLabel)}</a> — ${escapeHtml(g.tagline)}</li>`
+).join('\n')}
+          </ul>
+        </main>
+${staticFooter}
+      </div>`,
+          jsonLd: escapeJson({
+            '@context': 'https://schema.org',
+            '@graph': [
+              ...siteJsonLd(),
+              {
+                '@type': 'CollectionPage',
+                url: altHub.canonical,
+                name: altHub.title,
+                description: altHub.description,
+              },
+              breadcrumbJsonLd([
+                ['Home', `${SITE_URL}/`],
+                ['Alternatives', altHub.canonical],
+              ]),
+            ],
+          }),
+          jsonLdId: 'alternatives-hub-jsonld',
+        })
+      );
+
+      for (const guide of ALTERNATIVE_GUIDES) {
+        const seo = alternativeSeo(guide);
+        const rows = guide.entries
+          .map(
+            (e) =>
+              `            <li><strong>${escapeHtml(e.name)}</strong> (${escapeHtml(e.linkType)}${e.dr ? `, DR ${e.dr}` : ''}, ${escapeHtml(e.pricing)}) — ${escapeHtml(e.summary)}</li>`
+          )
+          .join('\n');
+        const faqHtml = guide.faqs
+          .map(
+            (f) =>
+              `            <dt style="font-weight:700;margin-top:1rem">${escapeHtml(f.q)}</dt>\n            <dd style="margin:.25rem 0 0;color:#334155">${escapeHtml(f.a)}</dd>`
+          )
+          .join('\n');
+        writePage(
+          distDir,
+          ['alternatives', guide.slug],
+          renderPage(template, {
+            title: seo.title,
+            description: seo.description,
+            canonical: seo.canonical,
+            body: `<div style="${pageStyle}">
+        <nav aria-label="Breadcrumb" style="${mutedStyle}margin-bottom:1.25rem">
+          <a href="/" style="${linkStyle}">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/alternatives" style="${linkStyle}">Alternatives</a>
+          <span aria-hidden="true">/</span>
+          <span>${escapeHtml(guide.footerLabel)}</span>
+        </nav>
+        <main>
+          <h1 style="${h1Style}">${escapeHtml(guide.title)}</h1>
+          <p style="color:#334155">${escapeHtml(guide.directAnswer)}</p>
+          <h2 style="${h2Style}">Top ${guide.entries.length} ${escapeHtml(guide.targetName)} Alternatives</h2>
+          <ol style="padding-left:1.25rem;margin:0 0 1.5rem">
+${rows}
+          </ol>
+          <h2 style="${h2Style}">Frequently Asked Questions</h2>
+          <dl>
+${faqHtml}
+          </dl>
+          <p style="margin:1.5rem 0 0"><a href="/alternatives" style="${linkStyle}">All alternatives</a></p>
+        </main>
+${staticFooter}
+      </div>`,
+            jsonLd: escapeJson({
+              '@context': 'https://schema.org',
+              '@graph': [
+                ...siteJsonLd(),
+                { '@type': 'WebPage', url: seo.canonical, name: seo.title, description: seo.description },
+                breadcrumbJsonLd([
+                  ['Home', `${SITE_URL}/`],
+                  ['Alternatives', `${SITE_URL}/alternatives`],
+                  [guide.footerLabel, seo.canonical],
+                ]),
+                ...(guide.faqs.length > 0
+                  ? [
+                      {
+                        '@type': 'FAQPage',
+                        mainEntity: guide.faqs.map((f) => ({
+                          '@type': 'Question',
+                          name: f.q,
+                          acceptedAnswer: { '@type': 'Answer', text: f.a },
+                        })),
+                      },
+                    ]
+                  : []),
+              ],
+            }),
+            jsonLdId: `alternatives-${guide.slug}-jsonld`,
+          })
+        );
+      }
+
       // ── open source bentopdf teardown ──
       writePage(
         distDir,
@@ -2478,6 +2601,12 @@ ${staticFooter}
         { loc: `${SITE_URL}/pricing`, changefreq: 'monthly', priority: '0.7' },
         { loc: `${SITE_URL}/privacy`, changefreq: 'monthly', priority: '0.3' },
         { loc: `${SITE_URL}/terms`, changefreq: 'monthly', priority: '0.3' },
+        { loc: `${SITE_URL}/alternatives`, changefreq: 'weekly', priority: '0.8' },
+        ...ALTERNATIVE_GUIDES.map((g) => ({
+          loc: `${SITE_URL}/alternatives/${g.slug}`,
+          changefreq: 'monthly' as const,
+          priority: '0.7',
+        })),
       ];
 
       const directoryPages: SitemapEntry[] = [

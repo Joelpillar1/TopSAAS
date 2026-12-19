@@ -11,6 +11,7 @@ import { playSound } from '../utils/sound';
 import { navigateTo } from '../utils/nav';
 import { AiAgentsSection } from './AiAgentsSection';
 import { TopSAASLogo } from './TopSAASLogo';
+import { ALTERNATIVE_GUIDES } from '../data/alternatives';
 
 /** Machine-readable endpoints shown as their own footer column. */
 const MACHINE_FILES = [
@@ -1199,24 +1200,6 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   Founder Blog
                 </a>
               </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => { playSound('click', soundEnabled); onOpenPrivacy?.(); }}
-                  className="text-xs text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer flex items-center gap-1.5"
-                >
-                  Privacy Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => { playSound('click', soundEnabled); onOpenTerms?.(); }}
-                  className="text-xs text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer flex items-center gap-1.5"
-                >
-                  Terms of Service
-                </button>
-              </li>
             </ul>
           </div>
 
@@ -1254,6 +1237,24 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   Growth Hack by Jack Friks
                 </a>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => { playSound('click', soundEnabled); onOpenPrivacy?.(); }}
+                  className="text-xs text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => { playSound('click', soundEnabled); onOpenTerms?.(); }}
+                  className="text-xs text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  Terms of Service
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -1277,6 +1278,43 @@ export const RichFooter: React.FC<RichFooterProps> = ({
               ))}
             </ul>
           </div>
+        </div>
+
+        {/* Alternatives Directory Row */}
+        <div className="mt-8 border-t border-neutral-100 pt-6">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h4 className="text-xs font-bold text-neutral-900">Alternatives</h4>
+            <a
+              href="/alternatives"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                playSound('click', soundEnabled);
+                navigateTo('/alternatives');
+              }}
+              className="text-xs font-semibold text-neutral-700 hover:text-neutral-950 hover:underline transition-colors cursor-pointer"
+            >
+              All alternatives →
+            </a>
+          </div>
+          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-2">
+            {ALTERNATIVE_GUIDES.map((guide) => (
+              <li key={guide.slug} className="min-w-0">
+                <a
+                  href={`/alternatives/${guide.slug}`}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    playSound('click', soundEnabled);
+                    navigateTo(`/alternatives/${guide.slug}`);
+                  }}
+                  className="block truncate text-xs text-neutral-600 hover:text-neutral-950 hover:underline transition-colors cursor-pointer"
+                >
+                  {guide.footerLabel}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
         {/* AI & Agents Machine-Readable Hub */}

@@ -45,6 +45,8 @@ const loadDirectoryDetailPage = () => import('./components/DirectoryDetailPage')
 const loadMrrCalculatorPage = () => import('./components/MrrCalculatorPage');
 const loadBlogListPage = () => import('./components/BlogListPage');
 const loadBlogDetailPage = () => import('./components/BlogDetailPage');
+const loadAlternativesListPage = () => import('./components/AlternativesListPage');
+const loadAlternativesDetailPage = () => import('./components/AlternativesDetailPage');
 const loadLegalPage = () => import('./components/LegalPage');
 const loadPricingPage = () => import('./components/PricingPage');
 const loadRepoDetailPage = () => import('./components/RepoDetailPage');
@@ -65,6 +67,8 @@ const DirectoryDetailPage = React.lazy(() => loadDirectoryDetailPage().then((m) 
 const MrrCalculatorPage = React.lazy(() => loadMrrCalculatorPage().then((m) => ({ default: m.MrrCalculatorPage })));
 const BlogListPage = React.lazy(() => loadBlogListPage().then((m) => ({ default: m.BlogListPage })));
 const BlogDetailPage = React.lazy(() => loadBlogDetailPage().then((m) => ({ default: m.BlogDetailPage })));
+const AlternativesListPage = React.lazy(() => loadAlternativesListPage().then((m) => ({ default: m.AlternativesListPage })));
+const AlternativesDetailPage = React.lazy(() => loadAlternativesDetailPage().then((m) => ({ default: m.AlternativesDetailPage })));
 const LegalPage = React.lazy(() => loadLegalPage().then((m) => ({ default: m.LegalPage })));
 const PricingPage = React.lazy(() => loadPricingPage().then((m) => ({ default: m.PricingPage })));
 const RepoDetailPage = React.lazy(() => loadRepoDetailPage().then((m) => ({ default: m.RepoDetailPage })));
@@ -279,6 +283,12 @@ export default function App() {
       }
       if (path === '/blog' || hash === '#blog' || hash === '#/blog') {
         return 'blog';
+      }
+      if (/^\/alternatives\//.test(path)) {
+        return 'alternative-detail';
+      }
+      if (path === '/alternatives' || hash === '#alternatives' || hash === '#/alternatives') {
+        return 'alternatives';
       }
       if (path === '/product-directory' || path === '/directories') {
         return '/product-directory';
@@ -798,6 +808,14 @@ export default function App() {
     }
     return null;
   });
+  // Alternatives route state — resolved from /alternatives/:slug
+  const [alternativeSlug, setAlternativeSlug] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const m = window.location.pathname.match(/^\/alternatives\/(.+)$/);
+      if (m) return decodeURIComponent(m[1]);
+    }
+    return null;
+  });
   // Directory routes — /product-directory, /product-directory/:hub, and /product-directory/:slug
   const [directoryHubSlug, setDirectoryHubSlug] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -876,6 +894,13 @@ export default function App() {
         const bm = path.match(/^\/blog\/(.+)$/);
         setCurrentRoute('blog-post');
         setBlogSlug(bm ? decodeURIComponent(bm[1]) : null);
+      } else if (path === '/alternatives' || hash === '#alternatives' || hash === '#/alternatives') {
+        setCurrentRoute('alternatives');
+        setAlternativeSlug(null);
+      } else if (/^\/alternatives\//.test(path)) {
+        const am = path.match(/^\/alternatives\/(.+)$/);
+        setCurrentRoute('alternative-detail');
+        setAlternativeSlug(am ? decodeURIComponent(am[1]) : null);
       } else if (path === '/product-directory' || path === '/directories' || hash === '#product-directory' || hash === '#/product-directory') {
         setCurrentRoute('/product-directory');
         setDirectoryHubSlug(null);
@@ -949,6 +974,7 @@ export default function App() {
     openSourceSlug,
     guideSlug,
     blogSlug,
+    alternativeSlug,
     directorySlug,
     directoryHubSlug,
   ]);
@@ -4417,6 +4443,22 @@ export default function App() {
   if (currentRoute === 'blog-post' || currentRoute === '/blog-post') {
     return renderDirectoryRailsChrome(
       <BlogDetailPage slug={blogSlug} soundEnabled={soundEnabled} />,
+      <SkeletonArticleDetail />
+    );
+  }
+
+  // 1.13 ALTERNATIVES HUB ROUTE (/alternatives)
+  if (currentRoute === 'alternatives' || currentRoute === '/alternatives') {
+    return renderDirectoryRailsChrome(
+      <AlternativesListPage soundEnabled={soundEnabled} />,
+      <SkeletonBlogList />
+    );
+  }
+
+  // 1.14 ALTERNATIVES DETAIL ROUTE (/alternatives/:slug)
+  if (currentRoute === 'alternative-detail' || currentRoute === '/alternative-detail') {
+    return renderDirectoryRailsChrome(
+      <AlternativesDetailPage slug={alternativeSlug} soundEnabled={soundEnabled} />,
       <SkeletonArticleDetail />
     );
   }

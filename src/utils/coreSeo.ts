@@ -1,6 +1,7 @@
 import type { Product } from '../types';
 import type { BuildGuide } from '../data/buildGuides';
 import type { BlogPost } from '../data/blogPosts';
+import type { AlternativeGuide } from '../data/alternatives';
 import { getProductSlug } from './slug';
 import { stripMarkup } from './plainCopy';
 
@@ -135,4 +136,18 @@ export const termsSeo = (): SeoCopy =>
     'Terms of Service: Rules for Using TopSAAS',
     'The rules for using TopSAAS: directory submission guidelines, fair play and anti-cheat policy, featured spot terms, intellectual property, and liability.',
     `${SITE_URL}/terms`
+  );
+
+export const alternativesHubSeo = (): SeoCopy =>
+  copy(
+    'Best SaaS, Launchpad & SEO Tool Alternatives (2027) | TopSAAS',
+    'Curated guides comparing the best alternatives to Product Hunt, BetaList, Uneed, Ahrefs, Semrush, Canva, Notion, and more—with pricing, DR, and dofollow status.',
+    `${SITE_URL}/alternatives`
+  );
+
+export const alternativeSeo = (guide: AlternativeGuide): SeoCopy =>
+  copy(
+    guide.seoTitle,
+    guide.seoDescription.slice(0, 160),
+    `${SITE_URL}/alternatives/${guide.slug}`
   );
