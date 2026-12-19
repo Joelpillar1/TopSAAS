@@ -11,6 +11,7 @@ import { ShareModal } from './components/ShareModal';
 import { Pagination } from './components/Pagination';
 import { RichFooter } from './components/RichFooter';
 import { Header, DirectoryTab } from './components/Header';
+import { ChristmasPromoBanner, CHRISTMAS_SALE_END_TIMESTAMP } from './components/ChristmasPromoBanner';
 import { SignInModal } from './components/SignInModal';
 import { LegalTab } from './components/LegalModal';
 import { playSound } from './utils/sound';
@@ -3421,25 +3422,75 @@ export default function App() {
         window.location.pathname === '/trending' ||
         window.location.pathname.startsWith('/guides')));
 
+  const [isChristmasPromoDismissed, setIsChristmasPromoDismissed] = useState(false);
+
+  const dismissChristmasPromo = () => {
+    setIsChristmasPromoDismissed(true);
+    try {
+      localStorage.setItem('topsaas_xmas_banner_dismissed_at', String(Date.now()));
+    } catch { }
+  };
+
+  // The promo is a non-blocking banner (top on desktop, bottom on mobile),
+  // so it can appear immediately instead of interrupting users with a modal.
+  const isChristmasPromoHiddenRoute =
+    currentRoute === '/submit' || currentRoute === '/accept' || currentRoute === '/payment-success';
+
+  let showChristmasPromoBanner = false;
+  if (
+    !isChristmasPromoDismissed &&
+    !isChristmasPromoHiddenRoute &&
+    typeof window !== 'undefined' &&
+    Date.now() < CHRISTMAS_SALE_END_TIMESTAMP
+  ) {
+    try {
+      const dismissedAt = Number(localStorage.getItem('topsaas_xmas_banner_dismissed_at'));
+      showChristmasPromoBanner = !(
+        Number.isFinite(dismissedAt) &&
+        dismissedAt > 0 &&
+        Date.now() - dismissedAt < 24 * 60 * 60 * 1000
+      );
+    } catch {
+      showChristmasPromoBanner = true;
+    }
+  }
+
+  const christmasPromoBanner = showChristmasPromoBanner ? (
+    <ChristmasPromoBanner
+      soundEnabled={soundEnabled}
+      onDismiss={dismissChristmasPromo}
+      onClaimOffer={() => {
+        try {
+          localStorage.setItem('topsaas_submit_plan', 'paid_19');
+        } catch { }
+        handleOpenSubmit();
+      }}
+      onSeePricing={handleOpenPricing}
+    />
+  ) : null;
+
   const globalHeader = (
-    <div className="sticky top-0 z-40 w-full">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-neutral-950 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-xl focus:ring-2 focus:ring-mint-500"
-      >
-        Skip to main content
-      </a>
-      <Header
-        onGoHome={handleBackToLeaderboard}
-        onOpenSubmit={handleTopNavSubmit}
-        onSignIn={() => setIsSignInModalOpen(true)}
-        onGoToProfile={handleGoToProfile}
-        onSignOut={handleSignOut}
-        user={user}
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-      />
-    </div>
+    <>
+      {christmasPromoBanner}
+      <div className="sticky top-0 z-40 w-full">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-neutral-950 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-xl focus:ring-2 focus:ring-mint-500"
+        >
+          Skip to main content
+        </a>
+        <Header
+          onGoHome={handleBackToLeaderboard}
+          onOpenSubmit={handleTopNavSubmit}
+          onSignIn={() => setIsSignInModalOpen(true)}
+          onGoToProfile={handleGoToProfile}
+          onSignOut={handleSignOut}
+          user={user}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+        />
+      </div>
+    </>
   );
 
   // Shared modals for every route. The sponsor ticker lives in the header, so
