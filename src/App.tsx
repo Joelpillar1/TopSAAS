@@ -11,7 +11,7 @@ import { ShareModal } from './components/ShareModal';
 import { Pagination } from './components/Pagination';
 import { RichFooter } from './components/RichFooter';
 import { Header, DirectoryTab } from './components/Header';
-import { ChristmasPromoBanner, CHRISTMAS_SALE_END_TIMESTAMP } from './components/ChristmasPromoBanner';
+import { ChristmasPromoBanner, ChristmasPromoReopenButton, CHRISTMAS_SALE_END_TIMESTAMP } from './components/ChristmasPromoBanner';
 import { VerifiedLaunchModal } from './components/VerifiedLaunchModal';
 import { SignInModal } from './components/SignInModal';
 import { LegalTab } from './components/LegalModal';
@@ -3441,35 +3441,52 @@ export default function App() {
     } catch { }
   };
 
+  const reopenChristmasPromo = () => {
+    setIsChristmasPromoDismissed(false);
+    try {
+      localStorage.removeItem('topsaas_xmas_banner_dismissed_at');
+    } catch { }
+  };
+
   // The promo is a non-blocking banner (top on desktop, bottom on mobile),
   // so it can appear immediately instead of interrupting users with a modal.
   const isChristmasPromoHiddenRoute =
     currentRoute === '/submit' || currentRoute === '/accept' || currentRoute === '/payment-success';
 
-  let showChristmasPromoBanner = false;
-  if (
-    !isChristmasPromoDismissed &&
+  const isChristmasPromoAvailable =
     !isChristmasPromoHiddenRoute &&
     typeof window !== 'undefined' &&
-    Date.now() < CHRISTMAS_SALE_END_TIMESTAMP
-  ) {
+    Date.now() < CHRISTMAS_SALE_END_TIMESTAMP;
+
+  let showChristmasPromoBanner = false;
+  let isChristmasPromoStoredDismissed = false;
+  if (!isChristmasPromoDismissed && isChristmasPromoAvailable) {
     try {
       const dismissedAt = Number(localStorage.getItem('topsaas_xmas_banner_dismissed_at'));
-      showChristmasPromoBanner = !(
-        Number.isFinite(dismissedAt) &&
-        dismissedAt > 0 &&
-        Date.now() - dismissedAt < 24 * 60 * 60 * 1000
-      );
+      isChristmasPromoStoredDismissed = Number.isFinite(dismissedAt) && dismissedAt > 0;
+      showChristmasPromoBanner = !isChristmasPromoStoredDismissed;
     } catch {
       showChristmasPromoBanner = true;
     }
   }
+
+  // Once dismissed, stay dismissed for the sale. A compact reopen pill keeps
+  // the offer one tap away without nagging the user every day.
+  const showChristmasPromoReopen =
+    isChristmasPromoAvailable &&
+    !showChristmasPromoBanner &&
+    (isChristmasPromoDismissed || isChristmasPromoStoredDismissed);
 
   const christmasPromoBanner = showChristmasPromoBanner ? (
     <ChristmasPromoBanner
       soundEnabled={soundEnabled}
       onDismiss={dismissChristmasPromo}
       onClaimOffer={handleGoToVerifiedLaunch}
+    />
+  ) : showChristmasPromoReopen ? (
+    <ChristmasPromoReopenButton
+      soundEnabled={soundEnabled}
+      onOpen={reopenChristmasPromo}
     />
   ) : null;
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Clock, Gift, Snowflake, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Clock, Snowflake, X } from 'lucide-react';
 import { playSound } from '../utils/sound';
+import { ChristmasCap } from './TopSAASLogo';
 
 interface ChristmasPromoBannerProps {
   onDismiss: () => void;
@@ -8,8 +9,8 @@ interface ChristmasPromoBannerProps {
   soundEnabled: boolean;
 }
 
-// 5-day Christmas Promo ending Dec 23, 2026 23:59:59 UTC
-export const CHRISTMAS_SALE_END_TIMESTAMP = Date.UTC(2026, 11, 23, 23, 59, 59);
+// Christmas Promo ending on Christmas Day — Dec 25, 2026 23:59:59 UTC
+export const CHRISTMAS_SALE_END_TIMESTAMP = Date.UTC(2026, 11, 25, 23, 59, 59);
 
 export function getChristmasOfferDeadline(): number {
   return CHRISTMAS_SALE_END_TIMESTAMP;
@@ -30,11 +31,7 @@ export function getRemainingTime(targetMs: number) {
   };
 }
 
-export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
-  onDismiss,
-  onClaimOffer,
-  soundEnabled,
-}) => {
+function useChristmasCountdown() {
   const [targetMs] = useState<number>(() => getChristmasOfferDeadline());
   const [timeLeft, setTimeLeft] = useState(() => getRemainingTime(targetMs));
   const [expired, setExpired] = useState(() => Date.now() >= targetMs);
@@ -54,9 +51,19 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
     return () => clearInterval(timer);
   }, [expired, targetMs]);
 
-  if (expired) return null;
+  const daysNum = Number(timeLeft.days);
+  const countdownText = `${daysNum}d ${timeLeft.hours}h ${timeLeft.minutes}m ${timeLeft.seconds}s`;
+  return { expired, timeLeft, daysNum, countdownText };
+}
 
-  const shortCountdownText = `${Number(timeLeft.days)}d ${Number(timeLeft.hours)}h ${Number(timeLeft.minutes)}m`;
+export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
+  onDismiss,
+  onClaimOffer,
+  soundEnabled,
+}) => {
+  const { expired, timeLeft, daysNum, countdownText } = useChristmasCountdown();
+
+  if (expired) return null;
 
   return (
     <>
@@ -67,7 +74,7 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
             Christmas Promo: 60% off Verified Launch — $5.99
           </p>
           <span className="hidden shrink-0 whitespace-nowrap text-[12px] font-medium text-neutral-400 sm:inline">
-            ends in <span className="font-mono-num">{shortCountdownText}</span>
+            ends in <span className="font-mono-num">{countdownText}</span>
           </span>
           <button
             type="button"
@@ -96,20 +103,16 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
 
       {/* ── Mobile: fixed bottom offer bar ── */}
       <div className="md:hidden fixed inset-x-0 bottom-0 z-[60] overflow-hidden border-t border-white/10 bg-neutral-950 text-white shadow-[0_-12px_36px_rgba(2,6,23,0.38)]">
-        {/* Subtle festive top hairline + ambient glows */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-rose-500 via-amber-300 to-emerald-400" aria-hidden="true" />
+        {/* Subtle ambient glows */}
         <div
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_140%_at_0%_0%,rgba(244,63,94,0.12),transparent_45%),radial-gradient(120%_140%_at_100%_0%,rgba(16,185,129,0.10),transparent_45%)]"
           aria-hidden="true"
         />
         <Snowflake className="pointer-events-none absolute -right-2 -top-3 h-16 w-16 text-white/[0.04]" aria-hidden="true" />
 
-        <div className="relative flex items-center gap-2.5 px-3.5 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
-          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 via-red-500 to-amber-500 text-white shadow-[0_6px_16px_rgba(239,68,68,0.28)] ring-1 ring-white/15">
-            <Gift className="h-5 w-5" strokeWidth={2.2} />
-            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-300 text-neutral-950 ring-2 ring-neutral-950">
-              <Sparkles className="h-2.5 w-2.5" />
-            </span>
+        <div className="relative flex items-center gap-2 px-3 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] min-[380px]:gap-2.5 min-[380px]:px-3.5">
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-white via-sky-50 to-blue-100 shadow-[0_6px_16px_rgba(2,6,23,0.35)] ring-1 ring-white/25 min-[380px]:h-11 min-[380px]:w-11">
+            <ChristmasCap className="left-1/2 top-1/2 h-7.5 w-8.5 -translate-x-1/2 -translate-y-1/2 min-[380px]:h-8 min-[380px]:w-9" />
           </span>
 
           <div className="min-w-0 flex-1">
@@ -117,19 +120,23 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
               Christmas Promo
             </p>
             <div className="mt-1.5 flex items-baseline gap-1 whitespace-nowrap">
-              <span className="text-[18px] font-black leading-none tracking-tight text-white">$5.99</span>
+              <span className="text-[17px] font-black leading-none tracking-tight text-white min-[380px]:text-[18px]">$5.99</span>
               <span className="text-[10px] font-bold leading-none text-neutral-500 line-through">$15</span>
               <span className="truncate text-[10px] font-semibold leading-none text-neutral-300">Verified Launch</span>
             </div>
-            <p className="mt-1.5 flex items-center gap-1 truncate text-[10px] font-semibold leading-none text-neutral-400">
-              <Clock className="h-2.5 w-2.5 shrink-0 text-neutral-500" />
+            <p className="mt-1.5 flex items-center gap-1 whitespace-nowrap text-[10px] font-semibold leading-none text-neutral-400">
+              <Clock className="h-2.5 w-2.5 shrink-0 text-amber-300/80" />
               <span>
-                Ends in <span className="font-mono-num text-neutral-300">{shortCountdownText}</span>
+                Ends in{' '}
+                <span className="font-mono-num font-bold text-neutral-200">
+                  {daysNum}d {timeLeft.hours}h {timeLeft.minutes}m{' '}
+                  <span className="text-amber-300">{timeLeft.seconds}s</span>
+                </span>
               </span>
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 min-[380px]:gap-1">
             <button
               type="button"
               data-ml-goal="checkout_click"
@@ -137,7 +144,7 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
                 playSound('click', soundEnabled);
                 onClaimOffer();
               }}
-              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-gradient-to-b from-amber-300 to-amber-400 px-3 text-[12px] font-black text-neutral-950 shadow-[0_4px_14px_rgba(251,191,36,0.25)] transition-all active:scale-[0.97] cursor-pointer"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-gradient-to-b from-amber-300 to-amber-400 px-2.5 text-[12px] font-black text-neutral-950 shadow-[0_4px_14px_rgba(251,191,36,0.25)] transition-all active:scale-[0.97] cursor-pointer min-[380px]:px-3"
             >
               <span>Claim</span>
               <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -149,7 +156,7 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
                 onDismiss();
               }}
               aria-label="Dismiss Christmas promo"
-              className="flex h-8 w-7 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+              className="flex h-8 w-6.5 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-white/10 hover:text-white cursor-pointer min-[380px]:w-7"
             >
               <X className="h-4 w-4" />
             </button>
@@ -157,5 +164,46 @@ export const ChristmasPromoBanner: React.FC<ChristmasPromoBannerProps> = ({
         </div>
       </div>
     </>
+  );
+};
+
+interface ChristmasPromoReopenButtonProps {
+  onOpen: () => void;
+  soundEnabled: boolean;
+}
+
+/** Compact always-available trigger shown after the promo is dismissed. */
+export const ChristmasPromoReopenButton: React.FC<ChristmasPromoReopenButtonProps> = ({
+  onOpen,
+  soundEnabled,
+}) => {
+  const { expired, timeLeft, daysNum, countdownText } = useChristmasCountdown();
+  if (expired) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        playSound('click', soundEnabled);
+        onOpen();
+      }}
+      aria-label={`Show Christmas promo offer — 60% OFF, ends in ${countdownText}`}
+      className="group fixed right-3.5 bottom-[max(0.875rem,calc(0.5rem+env(safe-area-inset-bottom)))] z-50 flex flex-col items-center rounded-2xl border border-amber-300/30 bg-neutral-950/95 px-2.5 pt-2 pb-1.5 text-amber-300 shadow-[0_10px_28px_rgba(2,6,23,0.42)] ring-1 ring-white/5 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-amber-300/50 hover:bg-neutral-900 active:scale-[0.97] cursor-pointer sm:right-5 sm:bottom-5 sm:px-3"
+    >
+      <span className="inline-flex items-center justify-center gap-1.5 text-[11.5px] font-black leading-none tracking-tight text-amber-300">
+        <span className="relative flex h-3.5 w-4 shrink-0 items-center justify-center">
+          <ChristmasCap className="inset-0 h-full w-full" />
+        </span>
+        <span className="whitespace-nowrap">60% OFF</span>
+      </span>
+
+      <span className="mt-1.5 inline-flex items-center justify-center gap-1 rounded-lg bg-white/[0.07] px-2 py-0.5 ring-1 ring-inset ring-white/[0.08]">
+        <Clock className="h-2.5 w-2.5 shrink-0 text-amber-300/80" />
+        <span className="whitespace-nowrap font-mono-num text-[9.5px] font-bold leading-none tracking-tight text-neutral-200">
+          {daysNum}d {timeLeft.hours}h {timeLeft.minutes}m{' '}
+          <span className="text-amber-300">{timeLeft.seconds}s</span>
+        </span>
+      </span>
+    </button>
   );
 };
