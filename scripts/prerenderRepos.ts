@@ -1320,6 +1320,17 @@ ${staticFooter}
       </div>
     `;
 
+const toIsoDate = (raw?: string): string => {
+  if (!raw) return '2026-12-20';
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10);
+  const parsed = new Date(`${trimmed} UTC`);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().slice(0, 10);
+  }
+  return '2026-12-20';
+};
+
 const buildGuideJsonLd = (guide: BuildGuide): string =>
   escapeJson({
     '@context': 'https://schema.org',
@@ -1329,6 +1340,8 @@ const buildGuideJsonLd = (guide: BuildGuide): string =>
         headline: guide.title,
         description: guide.tagline,
         url: `${SITE_URL}/guides/${guide.slug}`,
+        datePublished: '2026-11-01',
+        dateModified: '2026-12-20',
         inLanguage: 'en',
         author: {
           '@type': 'Organization',
@@ -1804,6 +1817,8 @@ const buildOpenSourceBentoPdfJsonLd = (): string =>
         description:
           'Comprehensive technical breakdown of BentoPDF. Explore 51 client-side WebAssembly PDF tools running in browser RAM with zero server uploads, plus SaaS commercial blueprints.',
         url: `${SITE_URL}/opensource/bentopdf`,
+        datePublished: '2026-11-01',
+        dateModified: '2026-12-20',
         inLanguage: 'en',
         about: {
           '@type': 'SoftwareApplication',
@@ -1979,8 +1994,8 @@ const buildBlogPostJsonLd = (post: BlogPost): string =>
         description: post.tagline,
         ...(post.coverImage ? { image: `${SITE_URL}${post.coverImage}` } : {}),
         url: `${SITE_URL}/blog/${post.slug}`,
-        datePublished: post.publishedAt,
-        dateModified: post.updatedAt,
+        datePublished: toIsoDate(post.publishedAt),
+        dateModified: toIsoDate(post.updatedAt),
         articleSection: post.category,
         keywords: post.tags.join(', '),
         author: {
@@ -2383,6 +2398,17 @@ ${staticFooter}
                 name: altHub.title,
                 description: altHub.description,
               },
+              {
+                '@type': 'ItemList',
+                name: 'SaaS & Launch Platform Alternatives',
+                numberOfItems: ALTERNATIVE_GUIDES.length,
+                itemListElement: ALTERNATIVE_GUIDES.map((g, idx) => ({
+                  '@type': 'ListItem',
+                  position: idx + 1,
+                  name: g.footerLabel,
+                  url: `${SITE_URL}/alternatives/${g.slug}`,
+                })),
+              },
               breadcrumbJsonLd([
                 ['Home', `${SITE_URL}/`],
                 ['Alternatives', altHub.canonical],
@@ -2441,7 +2467,23 @@ ${staticFooter}
               '@context': 'https://schema.org',
               '@graph': [
                 ...siteJsonLd(),
-                { '@type': 'WebPage', url: seo.canonical, name: seo.title, description: seo.description },
+                {
+                  '@type': 'Article',
+                  headline: guide.title,
+                  description: seo.description,
+                  url: seo.canonical,
+                  datePublished: '2026-12-19',
+                  dateModified: '2026-12-20',
+                  inLanguage: 'en',
+                  author: { '@type': 'Organization', name: 'TopSAAS', url: `${SITE_URL}/` },
+                  publisher: {
+                    '@type': 'Organization',
+                    name: 'TopSAAS',
+                    url: `${SITE_URL}/`,
+                    logo: `${SITE_URL}/logo/TopSAAS%20-%20blue.png`,
+                  },
+                  mainEntityOfPage: seo.canonical,
+                },
                 breadcrumbJsonLd([
                   ['Home', `${SITE_URL}/`],
                   ['Alternatives', `${SITE_URL}/alternatives`],
