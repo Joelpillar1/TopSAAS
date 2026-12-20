@@ -138,22 +138,6 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   />
                 </a>
                 <a
-                  href="https://spacerrapps.com/apps/topsaas?utm_source=badge&utm_medium=referral&utm_campaign=featured"
-                  target="_blank"
-                  rel="noopener"
-                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
-                >
-                  <img
-                    src="https://spacerrapps.com/badge/topsaas.svg?v=2&theme=light"
-                    alt="TopSAAS is featured on Spacerr"
-                    width={234}
-                    height={54}
-                    className="h-7.5 w-auto"
-                    loading="lazy"
-                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
-                  />
-                </a>
-                <a
                   href="https://launchit.fast"
                   target="_blank"
                   rel="noopener"
@@ -622,22 +606,6 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                     height={153}
                     className="h-8 w-auto"
                     loading="lazy"
-                  />
-                </a>
-                <a
-                  href="https://spacerrapps.com/apps/topsaas?utm_source=badge&utm_medium=referral&utm_campaign=featured"
-                  target="_blank"
-                  rel="noopener"
-                  className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
-                >
-                  <img
-                    src="https://spacerrapps.com/badge/topsaas.svg?v=2&theme=light"
-                    alt="TopSAAS is featured on Spacerr"
-                    width={234}
-                    height={54}
-                    className="h-7.5 w-auto"
-                    loading="lazy"
-                    onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                   />
                 </a>
                 <a
