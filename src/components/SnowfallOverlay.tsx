@@ -43,6 +43,7 @@ interface CardSnowState {
   dirty: boolean;
   isHovered: boolean;
   lastSwipeX: number | null;
+  lastSwipeAt: number;
   capCanvas: HTMLCanvasElement;
   capCtx: CanvasRenderingContext2D | null;
 }
@@ -145,6 +146,7 @@ function buildCardSnowState(el: HTMLElement, width: number, height: number, radi
     dirty: true,
     isHovered: false,
     lastSwipeX: null,
+    lastSwipeAt: 0,
     capCanvas,
     capCtx,
   };
@@ -230,6 +232,28 @@ function relaxSnow(state: CardSnowState) {
   bins[n - 1] = 0;
 }
 
+function refillSnow(state: CardSnowState, dt: number, now: number) {
+  const { bins, width, radius, noiseOffsets } = state;
+  const n = bins.length;
+  const skipSwipeZone = state.lastSwipeX !== null && now - state.lastSwipeAt < 650;
+
+  for (let i = 1; i < n - 1; i++) {
+    const xPos = (i / (n - 1)) * width;
+    if (skipSwipeZone && Math.abs(xPos - state.lastSwipeX!) < 26) continue;
+
+    const cap = MAX_SNOW_HEIGHT * cornerSlopeFactor(xPos, width, radius) * noiseOffsets[i];
+    if (bins[i] >= cap * 0.96) continue;
+
+    const deficit = (cap - bins[i]) / Math.max(0.1, cap);
+    const wave = 0.75 + 0.5 * (0.5 + 0.5 * Math.sin(now * 0.0025 + i * 0.85));
+    const nextVal = Math.min(cap, bins[i] + dt * (0.75 + 1.25 * deficit) * wave);
+    if (nextVal - bins[i] > 0.001) {
+      bins[i] = nextVal;
+      state.dirty = true;
+    }
+  }
+}
+
 function createFlake(
   width: number,
   height: number,
@@ -238,7 +262,7 @@ function createFlake(
 ): Flake {
   const isCrystal = Math.random() < 0.16;
   const radius = isCrystal ? 2.1 + Math.random() * 1.4 : 1.4 + Math.random() * 1.6;
-  const canLand = Math.random() < 0.52;
+  const canLand = Math.random() < 0.72;
 
   let x = Math.random() * width;
   if (canLand && cardRects.length > 0 && Math.random() < 0.35) {
@@ -608,6 +632,7 @@ export const SnowfallOverlay: React.FC = () => {
           if (!state.isHovered && Math.random() < dt * 1.4) {
             addSnowAt(state, Math.random() * rect.width, 0.9);
           }
+          refillSnow(state, dt * 0.5, now);
           relaxSnow(state);
           if (state.dirty) {
             drawCardAccumulatedSnow(state);
@@ -616,6 +641,7 @@ export const SnowfallOverlay: React.FC = () => {
           continue;
         }
 
+        refillSnow(state, dt, now);
         relaxSnow(state);
         if (state.dirty) {
           drawCardAccumulatedSnow(state);
@@ -645,10 +671,16 @@ export const SnowfallOverlay: React.FC = () => {
         if (f.canLand && f.y > headerBottom) {
           for (let c = 0; c < visibleCards.length; c++) {
             const card = visibleCards[c];
-            if (card.state.isHovered) continue;
             if (swayX < card.left + 2 || swayX > card.right - 2) continue;
 
             const localX = swayX - card.left;
+            if (
+              card.state.lastSwipeX !== null &&
+              now - card.state.lastSwipeAt < 650 &&
+              Math.abs(localX - card.state.lastSwipeX) < 26
+            ) {
+              continue;
+            }
             const binIdx = Math.min(
               card.state.bins.length - 1,
               Math.max(0, Math.round((localX / card.width) * (card.state.bins.length - 1)))
@@ -658,7 +690,7 @@ export const SnowfallOverlay: React.FC = () => {
               card.state.bins[binIdx];
 
             if (f.prevY <= surfaceY + 4 && f.y >= surfaceY - 1) {
-              addSnowAt(card.state, localX, 1.45 + f.radius * 0.28);
+              addSnowAt(card.state, localX, 2.1 + f.radius * 0.4);
               if (card.state.dirty) {
                 drawCardAccumulatedSnow(card.state);
                 card.state.dirty = false;
@@ -772,6 +804,7 @@ export const SnowfallOverlay: React.FC = () => {
         totalRemoved += clearSnowAt(state, sx, 22);
       }
       state.lastSwipeX = localX;
+      state.lastSwipeAt = performance.now();
 
       if (totalRemoved > 0.08) {
         const canvasRect = canvas.getBoundingClientRect();
