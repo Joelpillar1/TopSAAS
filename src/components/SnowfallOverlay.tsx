@@ -31,6 +31,8 @@ interface CardSnowState {
   radius: number;
   noiseOffsets: Float32Array;
   dirty: boolean;
+  isHovered: boolean;
+  clearing: boolean;
   capCanvas: HTMLCanvasElement;
   capCtx: CanvasRenderingContext2D | null;
 }
@@ -122,11 +124,49 @@ function buildCardSnowState(el: HTMLElement, width: number, height: number, radi
     radius,
     noiseOffsets,
     dirty: true,
+    isHovered: false,
+    clearing: false,
     capCanvas,
     capCtx,
   };
   syncCardCapSize(state, dpr);
   return state;
+}
+
+function clearSnowAt(state: CardSnowState, localX: number, radiusPx: number = 42) {
+  const { bins, width } = state;
+  const n = bins.length;
+  const binSpan = Math.max(1, Math.round((radiusPx / Math.max(1, width)) * (n - 1)));
+  const centerIdx = Math.round((localX / Math.max(1, width)) * (n - 1));
+
+  for (let i = Math.max(0, centerIdx - binSpan); i <= Math.min(n - 1, centerIdx + binSpan); i++) {
+    if (bins[i] > 0.005) {
+      const dist = Math.abs(i - centerIdx) / binSpan;
+      const factor = dist * dist;
+      const nextVal = bins[i] * factor * 0.25;
+      bins[i] = nextVal < 0.02 ? 0 : nextVal;
+      state.dirty = true;
+    }
+  }
+}
+
+function sweepClearSnow(state: CardSnowState, dt: number) {
+  if (!state.clearing) return;
+  const { bins } = state;
+  const drop = dt * 26;
+  let anyLeft = false;
+
+  for (let i = 0; i < bins.length; i++) {
+    if (bins[i] > 0) {
+      bins[i] = Math.max(0, bins[i] - drop);
+      state.dirty = true;
+      if (bins[i] > 0) anyLeft = true;
+    }
+  }
+
+  if (!anyLeft) {
+    state.clearing = false;
+  }
 }
 
 function addSnowAt(state: CardSnowState, localX: number, amount: number) {
@@ -545,9 +585,10 @@ export const SnowfallOverlay: React.FC = () => {
 
         // Gentle background accumulation if card is off-screen
         if (relBottom < 0 || relTop > height) {
-          if (Math.random() < dt * 1.4) {
+          if (!state.isHovered && Math.random() < dt * 1.4) {
             addSnowAt(state, Math.random() * rect.width, 0.9);
           }
+          sweepClearSnow(state, dt);
           relaxSnow(state);
           if (state.dirty) {
             drawCardAccumulatedSnow(state);
@@ -556,6 +597,7 @@ export const SnowfallOverlay: React.FC = () => {
           continue;
         }
 
+        sweepClearSnow(state, dt);
         relaxSnow(state);
         if (state.dirty) {
           drawCardAccumulatedSnow(state);
@@ -585,6 +627,7 @@ export const SnowfallOverlay: React.FC = () => {
         if (f.canLand && f.y > headerBottom) {
           for (let c = 0; c < visibleCards.length; c++) {
             const card = visibleCards[c];
+            if (card.state.isHovered) continue;
             if (swayX < card.left + 2 || swayX > card.right - 2) continue;
 
             const localX = swayX - card.left;
@@ -663,6 +706,63 @@ export const SnowfallOverlay: React.FC = () => {
 
     animId = window.requestAnimationFrame(tick);
 
+    const handleMouseOver = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const card = target?.closest?.('[data-winter-top-card]') as HTMLElement | null;
+      if (!card) return;
+      const related = e.relatedTarget as HTMLElement | null;
+      if (related && card.contains(related)) return;
+
+      const state = cardStates.get(card);
+      if (!state) return;
+      state.isHovered = true;
+      state.clearing = true;
+
+      const rect = card.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      const localX = e.clientX - rect.left;
+      clearSnowAt(state, localX, 48);
+
+      for (let k = 0; k < 5; k++) {
+        const px = rect.left - canvasRect.left + Math.random() * rect.width;
+        const py = rect.top - canvasRect.top;
+        puffs.push({
+          x: px,
+          y: py,
+          radius: 2.2 + Math.random() * 2,
+          age: 0,
+          maxAge: 0.34,
+        });
+      }
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const card = target?.closest?.('[data-winter-top-card]') as HTMLElement | null;
+      if (!card) return;
+      const state = cardStates.get(card);
+      if (!state) return;
+      state.isHovered = true;
+      const rect = card.getBoundingClientRect();
+      clearSnowAt(state, e.clientX - rect.left, 44);
+    };
+
+    const handleMouseOut = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const card = target?.closest?.('[data-winter-top-card]') as HTMLElement | null;
+      if (!card) return;
+      const related = e.relatedTarget as HTMLElement | null;
+      if (related && card.contains(related)) return;
+      const state = cardStates.get(card);
+      if (state) {
+        state.isHovered = false;
+      }
+    };
+
+    document.addEventListener('mouseover', handleMouseOver);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseout', handleMouseOut);
+
     const handleResize = () => initSize();
     const handleMotionChange = () => {
       if (motionQuery.matches) {
@@ -680,6 +780,9 @@ export const SnowfallOverlay: React.FC = () => {
       window.cancelAnimationFrame(animId);
       observer.disconnect();
       if (mutationTimer !== null) window.clearTimeout(mutationTimer);
+      document.removeEventListener('mouseover', handleMouseOver);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseout', handleMouseOut);
       window.removeEventListener('resize', handleResize);
       window.visualViewport?.removeEventListener('resize', handleResize);
       motionQuery.removeEventListener('change', handleMotionChange);

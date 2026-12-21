@@ -696,3 +696,23 @@
     --promo-banner-offset: 40px;
   }
 }
+
+/* ── Christmas Promo Bar: Santa chariot riding up & down ── */
+@keyframes santa-ride {
+  0%, 100% {
+    transform: translateY(2px) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.5deg);
+  }
+}
+
+.animate-santa-ride {
+  animation: santa-ride 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-santa-ride {
+    animation: none;
+  }
+}
