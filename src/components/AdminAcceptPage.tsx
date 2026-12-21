@@ -481,16 +481,42 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   const [futureSearchQuery, setFutureSearchQuery] = useState('');
   const [futureCategoryFilter, setFutureCategoryFilter] = useState<string>('All');
   const [futureStatusFilter, setFutureStatusFilter] = useState<'all' | 'scheduled' | 'under_review'>('all');
+  const [futureWeekFilter, setFutureWeekFilter] = useState<number | 'all'>('all');
   const [futureSortOrder, setFutureSortOrder] = useState<'date_asc' | 'date_desc' | 'name'>('date_asc');
   const [reschedulingItem, setReschedulingItem] = useState<(typeof allFutureLaunches)[0] | null>(null);
   const [rescheduleWeekChoice, setRescheduleWeekChoice] = useState<number | 'now' | null>(null);
   const [futureLaunchToast, setFutureLaunchToast] = useState<string | null>(null);
+
+  const futureWeekBuckets = React.useMemo(() => {
+    const map = new Map<number, { weekNumber: number; total: number; scheduled: number; pending: number }>();
+    for (const item of allFutureLaunches) {
+      if (futureStatusFilter === 'scheduled' && !item.isApproved) continue;
+      if (futureStatusFilter === 'under_review' && item.isApproved) continue;
+      const w = item.targetWeekNumber;
+      const entry = map.get(w) || { weekNumber: w, total: 0, scheduled: 0, pending: 0 };
+      entry.total += 1;
+      if (item.isApproved) entry.scheduled += 1;
+      else entry.pending += 1;
+      map.set(w, entry);
+    }
+    return [...map.values()]
+      .sort((a, b) => a.weekNumber - b.weekNumber)
+      .map((entry) => {
+        const info = getWeekByNumber(entry.weekNumber);
+        return {
+          ...entry,
+          label: info.label,
+          dateRange: formatWeekDateRange(info, '–'),
+        };
+      });
+  }, [allFutureLaunches, futureStatusFilter]);
 
   const filteredFutureLaunches = React.useMemo(() => {
     return allFutureLaunches
       .filter((item) => {
         if (futureStatusFilter === 'scheduled' && !item.isApproved) return false;
         if (futureStatusFilter === 'under_review' && item.isApproved) return false;
+        if (futureWeekFilter !== 'all' && item.targetWeekNumber !== futureWeekFilter) return false;
         if (futureCategoryFilter !== 'All' && item.category !== futureCategoryFilter) return false;
         if (futureSearchQuery.trim()) {
           const q = futureSearchQuery.toLowerCase();
@@ -507,7 +533,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
         if (futureSortOrder === 'date_desc') return b.targetLaunchMs - a.targetLaunchMs;
         return a.name.localeCompare(b.name);
       });
-  }, [allFutureLaunches, futureStatusFilter, futureCategoryFilter, futureSearchQuery, futureSortOrder]);
+  }, [allFutureLaunches, futureStatusFilter, futureWeekFilter, futureCategoryFilter, futureSearchQuery, futureSortOrder]);
 
   // Only auto-switch to submissions on initial mount if pending items exist
   const hasInitializedTab = React.useRef(false);
@@ -1154,25 +1180,38 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
     const weekMode = analyticsRange === 'week';
-    const bucketMs = weekMode ? 7 * dayMs : dayMs;
-    const bucketCount = weekMode ? 8 : 14;
-    const thisWeekStart = new Date(todayStart);
-    thisWeekStart.setDate(thisWeekStart.getDate() - ((thisWeekStart.getDay() + 6) % 7));
-    const anchorStart = weekMode ? thisWeekStart.getTime() : todayStart.getTime();
-    const trend = Array.from({ length: bucketCount }, (_, i) => {
-      const start = anchorStart - (bucketCount - 1 - i) * bucketMs;
-      const end = start + bucketMs;
-      const inBucket = (time: number) => time >= start && time < end;
-      return {
-        label: new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        caption: weekMode
-          ? `Week of ${new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-          : new Date(start).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-        upvotes: adminUpvoteEvents.filter((event) => inBucket(event.createdAt)).length,
-        comments: adminComments.filter((c) => inBucket(c.createdAt)).length,
-        clicks: adminClickEvents.filter((event) => inBucket(event.createdAt)).length,
-      };
-    });
+    const currentLaunchWeek = getWeekInfo(Date.now());
+    const trend = weekMode
+      ? (() => {
+          const totalWeeks = currentLaunchWeek.weekNumber;
+          const startWeek = Math.max(1, totalWeeks - 11);
+          return getWeeksRange(startWeek, totalWeeks - startWeek + 1).map((week) => {
+            const inBucket = (time: number) => time >= week.start && time < week.end;
+            return {
+              label: week.key,
+              caption: `${week.label} · ${formatWeekDateRange(week)}`,
+              upvotes: adminUpvoteEvents.filter((event) => inBucket(event.createdAt)).length,
+              comments: adminComments.filter((c) => inBucket(c.createdAt)).length,
+              clicks: adminClickEvents.filter((event) => inBucket(event.createdAt)).length,
+            };
+          });
+        })()
+      : Array.from({ length: 14 }, (_, i) => {
+          const start = todayStart.getTime() - (13 - i) * dayMs;
+          const end = start + dayMs;
+          const inBucket = (time: number) => time >= start && time < end;
+          return {
+            label: new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            caption: new Date(start).toLocaleDateString('en-US', {
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+            }),
+            upvotes: adminUpvoteEvents.filter((event) => inBucket(event.createdAt)).length,
+            comments: adminComments.filter((c) => inBucket(c.createdAt)).length,
+            clicks: adminClickEvents.filter((event) => inBucket(event.createdAt)).length,
+          };
+        });
     const trendMax = Math.max(
       1,
       ...trend.map((point) => point.upvotes + point.comments + point.clicks)
@@ -1189,9 +1228,9 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       (p.category || 'Uncategorized').split(',')[0].trim() || 'Uncategorized';
     const periodStart = (() => {
       if (listingPeriod === 'all') return 0;
+      if (listingPeriod === 'week') return currentLaunchWeek.start;
       const start = new Date();
       start.setHours(0, 0, 0, 0);
-      if (listingPeriod === 'week') start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
       if (listingPeriod === 'month') start.setDate(1);
       return start.getTime();
     })();
@@ -3093,6 +3132,63 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               })}
             </div>
 
+            {/* Week Breakdown Strip (products per future launch week) */}
+            {futureWeekBuckets.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFutureWeekFilter('all');
+                    playSound('click', soundEnabled);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                    futureWeekFilter === 'all'
+                      ? 'border-neutral-900 bg-neutral-900 font-semibold text-white'
+                      : 'border-neutral-200 bg-white font-medium text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
+                  }`}
+                >
+                  <span>All weeks</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold font-mono-num ${
+                      futureWeekFilter === 'all' ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-700'
+                    }`}
+                  >
+                    {futureWeekBuckets.reduce((sum, w) => sum + w.total, 0)}
+                  </span>
+                </button>
+                {futureWeekBuckets.map((wb) => {
+                  const active = futureWeekFilter === wb.weekNumber;
+                  return (
+                    <button
+                      key={`fw-${wb.weekNumber}`}
+                      type="button"
+                      onClick={() => {
+                        setFutureWeekFilter(active ? 'all' : wb.weekNumber);
+                        playSound('click', soundEnabled);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                        active
+                          ? 'border-neutral-900 bg-neutral-900 font-semibold text-white'
+                          : 'border-neutral-200 bg-white font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950'
+                      }`}
+                    >
+                      <span>{wb.label}</span>
+                      <span className={active ? 'text-white/70 text-[11px]' : 'text-neutral-400 text-[11px]'}>
+                        {wb.dateRange}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold font-mono-num ${
+                          active ? 'bg-white/20 text-white' : 'bg-sky-50 text-blue-gradient'
+                        }`}
+                      >
+                        {wb.total}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Filter & Toolbar Row */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
@@ -3122,12 +3218,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   onChange={setFutureCategoryFilter}
                 />
 
-                {(futureCategoryFilter !== 'All' || futureSearchQuery.trim()) && (
+                {(futureCategoryFilter !== 'All' || futureSearchQuery.trim() || futureWeekFilter !== 'all') && (
                   <button
                     type="button"
                     onClick={() => {
                       setFutureCategoryFilter('All');
                       setFutureSearchQuery('');
+                      setFutureWeekFilter('all');
                     }}
                     className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
                   >
@@ -3188,7 +3285,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               <>
                 {/* Mobile Card List (< md) */}
                 <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
-                  {filteredFutureLaunches.map((item) => {
+                  {filteredFutureLaunches.map((item, idx) => {
                     const logoSrc = item.logoUrl || getWebsiteFavicon(item.url);
                     const weekInfo = getWeekByNumber(item.targetWeekNumber);
                     const dateRangeStr = formatWeekDateRange(weekInfo, '–');
@@ -3198,6 +3295,9 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       <div key={`mf-${item.id}`} className="p-3.5 space-y-2.5">
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="font-mono-num text-[11px] font-bold text-neutral-400 shrink-0 w-5">
+                              #{idx + 1}
+                            </span>
                             <button
                               type="button"
                               onClick={() => handleViewFutureDetails(item)}
@@ -3283,7 +3383,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <table className="w-full min-w-[760px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50/60 text-[11px] font-medium text-neutral-500">
-                      <th className="py-2.5 pl-4 pr-3 font-medium">Tool</th>
+                      <th className="py-2.5 pl-4 pr-2 font-medium w-10">#</th>
+                      <th className="py-2.5 pl-2 pr-3 font-medium">Tool</th>
                       {visibleFutureCols.status !== false && <th className="px-3 py-2.5 font-medium">Status</th>}
                       {visibleFutureCols.launchWeek !== false && <th className="px-3 py-2.5 font-medium">Launch Week</th>}
                       {visibleFutureCols.countdown !== false && <th className="px-3 py-2.5 font-medium">Countdown</th>}
@@ -3293,7 +3394,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100 text-xs">
-                    {filteredFutureLaunches.map((item) => {
+                    {filteredFutureLaunches.map((item, idx) => {
                       const logoSrc = item.logoUrl || getWebsiteFavicon(item.url);
                       const weekInfo = getWeekByNumber(item.targetWeekNumber);
                       const dateRangeStr = formatWeekDateRange(weekInfo, '–');
@@ -3301,7 +3402,10 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
                       return (
                         <tr key={item.id} className="group hover:bg-neutral-50/70 transition-colors">
-                          <td className="py-3 pl-4 pr-3 max-w-[320px] xl:max-w-[420px]">
+                          <td className="py-3 pl-4 pr-2 font-mono-num text-[11px] font-semibold text-neutral-400">
+                            {idx + 1}
+                          </td>
+                          <td className="py-3 pl-2 pr-3 max-w-[320px] xl:max-w-[420px]">
                             <div className="flex items-center gap-3 min-w-0">
                               <button
                                 type="button"

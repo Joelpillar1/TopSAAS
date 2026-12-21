@@ -2819,3 +2819,101 @@ export async function deletePaidOrder(orderId: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Fetch fresh per-week launch counts directly from Supabase (`products` +
+ * `submissions`), deduplicated by published product ID and excluding rejected
+ * or sponsor-only rows.
+ */
+export async function fetchLiveWeeklyLaunchCounts(): Promise<Record<number, number>> {
+  const counts: Record<number, number> = {};
+  const byWeekIds = new Map<number, Set<string>>();
+
+  const addForWeek = (weekNum: number, id: string) => {
+    if (!Number.isFinite(weekNum) || weekNum < 1) return;
+    let set = byWeekIds.get(weekNum);
+    if (!set) {
+      set = new Set<string>();
+      byWeekIds.set(weekNum, set);
+    }
+    set.add(id);
+  };
+
+  try {
+    const [prodRes, subRes] = await Promise.all([
+      supabase
+        .from('products')
+        .select('id, scheduled_launch_week, created_at, is_sponsor_only')
+        .limit(2000),
+      supabase
+        .from('submissions')
+        .select('id, status, scheduled_launch_week, scheduled_launch_date, submitted_at')
+        .limit(2000),
+    ]);
+
+    const rejectedIds = new Set<string>();
+    const subs = (subRes.data || []) as Array<{
+      id: string;
+      status?: string | null;
+      scheduled_launch_week?: number | null;
+      scheduled_launch_date?: number | string | null;
+      submitted_at?: number | string | null;
+    }>;
+
+    for (const s of subs) {
+      if (s.status === 'rejected') {
+        rejectedIds.add(s.id);
+        rejectedIds.add(`prod-${s.id}`);
+      }
+    }
+
+    const prods = (prodRes.data || []) as Array<{
+      id: string;
+      scheduled_launch_week?: number | null;
+      created_at?: number | string | null;
+      is_sponsor_only?: boolean | null;
+    }>;
+
+    const prodIdsInWeek = new Map<number, Set<string>>();
+    for (const p of prods) {
+      if (p.is_sponsor_only || String(p.id).startsWith('prod_sp_') || rejectedIds.has(p.id)) {
+        continue;
+      }
+      const weekNum =
+        p.scheduled_launch_week != null
+          ? Number(p.scheduled_launch_week)
+          : getWeekNumber(parseEventTime(p.created_at) || Date.now());
+      addForWeek(weekNum, p.id);
+      let s = prodIdsInWeek.get(weekNum);
+      if (!s) {
+        s = new Set<string>();
+        prodIdsInWeek.set(weekNum, s);
+      }
+      s.add(p.id);
+    }
+
+    for (const s of subs) {
+      if (s.status !== 'approved' && s.status !== 'under_review') continue;
+      const weekNum =
+        s.scheduled_launch_week != null
+          ? Number(s.scheduled_launch_week)
+          : getWeekNumber(
+              parseEventTime(s.scheduled_launch_date) ||
+                parseEventTime(s.submitted_at) ||
+                Date.now()
+            );
+      const prodId = `prod-${s.id}`;
+      const weekProds = prodIdsInWeek.get(weekNum);
+      if (weekProds && (weekProds.has(prodId) || weekProds.has(s.id))) continue;
+      addForWeek(weekNum, s.id);
+    }
+
+    for (const [weekNum, set] of byWeekIds.entries()) {
+      counts[weekNum] = set.size;
+    }
+  } catch {
+    // Fall back to empty map so callers can use local props
+  }
+
+  return counts;
+}

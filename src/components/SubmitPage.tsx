@@ -8,7 +8,7 @@ import { prepareRichText } from '../utils/richText';
 import { uploadScreenshotToStorage } from '../utils/storage';
 import { RichTextEditor } from './RichTextEditor';
 import { LaunchWeekSelector } from './LaunchWeekSelector';
-import { getWeekByNumber, getWeekInfo, isProductInLaunchRound } from '../utils/weeks';
+import { getWeekByNumber, getWeekInfo, getWeekNumber, getWeeklyLaunchCap, isProductInLaunchRound } from '../utils/weeks';
 import { autofillWithOpenAI, formatAutofillErrorMessage } from '../utils/autofill';
 import { redirectToCheckout, WHOP_LINKS } from '../utils/whop';
 import { appendTrackkitParams } from '../utils/trackkit';
@@ -17,7 +17,7 @@ import { BorderBeam } from './BorderBeam';
 import { applyPageSeo } from '../utils/pageSeo';
 import { submitSeo } from '../utils/coreSeo';
 import { ProductLogo } from './ProductLogo';
-import { loadProducts, isProductUpvoted, isSponsorOnlyProduct } from '../utils/db';
+import { fetchLiveWeeklyLaunchCounts, loadProducts, isProductUpvoted, isSponsorOnlyProduct } from '../utils/db';
 import {
   DRAFT_KEY,
   STEP_KEY,
@@ -571,6 +571,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
   const selectFreePlan = () => {
     playSound('click', soundEnabled);
+    hasCustomWeekPickRef.current = false;
     setSubmissionPlan('free');
   };
 
@@ -1050,6 +1051,43 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
       const isRelaunch = overrideAutoRelaunch !== undefined ? overrideAutoRelaunch : autoRelaunch;
       const isPaid = overridePaid !== undefined ? overridePaid : autoRelaunchPaid;
+
+      // Hard-gate free submissions to the 20/week cap using fresh live DB counts.
+      // Only paid priority launches (Verified Launch or Auto Weekly Relaunch) can bypass full weeks.
+      if (submissionPlan !== 'paid_19' && !isRelaunch) {
+        const liveCounts = await fetchLiveWeeklyLaunchCounts();
+        const currentWeekNum = getWeekNumber(Date.now());
+        const findFirstOpenWeek = () => {
+          for (let offset = 0; offset < 52; offset++) {
+            const w = currentWeekNum + offset;
+            if ((liveCounts[w] || 0) < getWeeklyLaunchCap(w)) return w;
+          }
+          return currentWeekNum;
+        };
+
+        const targetWeek = form.scheduledLaunchWeek;
+        const targetCount = targetWeek != null ? (liveCounts[targetWeek] || 0) : Infinity;
+        const targetCap = targetWeek != null ? getWeeklyLaunchCap(targetWeek) : 20;
+
+        if (targetWeek == null || targetWeek < currentWeekNum || targetCount >= targetCap) {
+          const nextOpenWeek = findFirstOpenWeek();
+          const nextInfo = getWeekByNumber(nextOpenWeek);
+          hasCustomWeekPickRef.current = false;
+          setForm((prev) => ({
+            ...prev,
+            scheduledLaunchWeek: nextOpenWeek,
+            scheduledLaunchDate: nextInfo.start,
+          }));
+          setBanner(
+            targetWeek != null && targetWeek >= currentWeekNum
+              ? `Week ${targetWeek} is full (${targetCount}/${targetCap} launches). Free launches are capped at ${targetCap} per week—we selected Week ${nextOpenWeek} for you, or choose Verified Launch to launch any week.`
+              : `Please select an open launch week (Week ${nextOpenWeek} is available), or choose Verified Launch to launch any week.`
+          );
+          playSound('error', soundEnabled);
+          setIsSubmitting(false);
+          return undefined;
+        }
+      }
 
       const newId = await onSubmit({
         name: form.name.trim(),
