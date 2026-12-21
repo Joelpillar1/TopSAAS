@@ -24,6 +24,16 @@ interface ImpactPuff {
   maxAge: number;
 }
 
+interface SplashParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  age: number;
+  maxAge: number;
+}
+
 interface CardSnowState {
   bins: Float32Array;
   width: number;
@@ -32,14 +42,14 @@ interface CardSnowState {
   noiseOffsets: Float32Array;
   dirty: boolean;
   isHovered: boolean;
-  clearing: boolean;
+  lastSwipeX: number | null;
   capCanvas: HTMLCanvasElement;
   capCtx: CanvasRenderingContext2D | null;
 }
 
 const BIN_WIDTH = 4;
-const MAX_SNOW_HEIGHT = 5.5;
-const CAP_PAD_TOP = 10;
+const MAX_SNOW_HEIGHT = 10.5;
+const CAP_PAD_TOP = 15;
 const CAP_INNER_HEIGHT = 24;
 const CAP_TOTAL_HEIGHT = CAP_PAD_TOP + CAP_INNER_HEIGHT;
 
@@ -107,25 +117,34 @@ function buildCardSnowState(el: HTMLElement, width: number, height: number, radi
   const noiseOffsets = new Float32Array(count);
   const p1 = Math.random() * Math.PI * 2;
   const p2 = Math.random() * Math.PI * 2;
+  const p3 = Math.random() * Math.PI * 2;
   for (let i = 0; i < count; i++) {
     const t = i / count;
     noiseOffsets[i] =
-      0.72 +
-      0.18 * Math.sin(t * Math.PI * 5 + p1) +
-      0.1 * Math.cos(t * Math.PI * 11 + p2);
+      0.56 +
+      0.22 * Math.sin(t * Math.PI * 6 + p1) +
+      0.14 * Math.cos(t * Math.PI * 13 + p2) +
+      0.08 * Math.sin(t * Math.PI * 23 + p3);
+  }
+
+  const bins = new Float32Array(count);
+  for (let i = 1; i < count - 1; i++) {
+    const xPos = (i / (count - 1)) * width;
+    const cap = MAX_SNOW_HEIGHT * cornerSlopeFactor(xPos, width, radius) * noiseOffsets[i];
+    bins[i] = cap * 0.62;
   }
 
   const capCanvas = ensureCardCapCanvas(el);
   const capCtx = capCanvas.getContext('2d');
   const state: CardSnowState = {
-    bins: new Float32Array(count),
+    bins,
     width,
     height,
     radius,
     noiseOffsets,
     dirty: true,
     isHovered: false,
-    clearing: false,
+    lastSwipeX: null,
     capCanvas,
     capCtx,
   };
@@ -133,40 +152,25 @@ function buildCardSnowState(el: HTMLElement, width: number, height: number, radi
   return state;
 }
 
-function clearSnowAt(state: CardSnowState, localX: number, radiusPx: number = 42) {
+function clearSnowAt(state: CardSnowState, localX: number, radiusPx: number = 22): number {
   const { bins, width } = state;
   const n = bins.length;
   const binSpan = Math.max(1, Math.round((radiusPx / Math.max(1, width)) * (n - 1)));
   const centerIdx = Math.round((localX / Math.max(1, width)) * (n - 1));
+  let removed = 0;
 
   for (let i = Math.max(0, centerIdx - binSpan); i <= Math.min(n - 1, centerIdx + binSpan); i++) {
     if (bins[i] > 0.005) {
       const dist = Math.abs(i - centerIdx) / binSpan;
       const factor = dist * dist;
       const nextVal = bins[i] * factor * 0.25;
-      bins[i] = nextVal < 0.02 ? 0 : nextVal;
+      const clamped = nextVal < 0.02 ? 0 : nextVal;
+      removed += bins[i] - clamped;
+      bins[i] = clamped;
       state.dirty = true;
     }
   }
-}
-
-function sweepClearSnow(state: CardSnowState, dt: number) {
-  if (!state.clearing) return;
-  const { bins } = state;
-  const drop = dt * 26;
-  let anyLeft = false;
-
-  for (let i = 0; i < bins.length; i++) {
-    if (bins[i] > 0) {
-      bins[i] = Math.max(0, bins[i] - drop);
-      state.dirty = true;
-      if (bins[i] > 0) anyLeft = true;
-    }
-  }
-
-  if (!anyLeft) {
-    state.clearing = false;
-  }
+  return removed;
 }
 
 function addSnowAt(state: CardSnowState, localX: number, amount: number) {
@@ -369,20 +373,35 @@ function drawCardAccumulatedSnow(state: CardSnowState) {
 
   const snowGrad = ctx.createLinearGradient(0, baseTopY - maxH, 0, baseTopY + 2);
   snowGrad.addColorStop(0, '#FFFFFF');
-  snowGrad.addColorStop(0.55, '#F0F9FF');
-  snowGrad.addColorStop(1, '#DBEAFE');
+  snowGrad.addColorStop(0.5, '#F0F7FF');
+  snowGrad.addColorStop(1, '#CFE2FA');
 
-  ctx.shadowColor = 'rgba(37, 99, 235, 0.16)';
-  ctx.shadowBlur = 4;
+  ctx.shadowColor = 'rgba(37, 99, 235, 0.18)';
+  ctx.shadowBlur = 5;
   ctx.shadowOffsetY = 1.5;
   ctx.fillStyle = snowGrad;
   ctx.fill();
 
   ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = 'rgba(96, 165, 250, 0.72)';
+  ctx.strokeStyle = 'rgba(147, 197, 253, 0.78)';
   ctx.lineWidth = 1.1;
   ctx.lineJoin = 'round';
   ctx.stroke();
+
+  // Subtle icy grain speckles inside the fluffy snow cap
+  ctx.save();
+  ctx.clip();
+  for (let i = 2; i < n - 2; i += 3) {
+    const h = bins[i];
+    if (h < 3.2) continue;
+    const sx = (i / (n - 1)) * width;
+    const sy = cardTopEdgeY(sx, baseTopY, width, radius) - h * 0.45;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(147, 197, 253, 0.42)' : 'rgba(255, 255, 255, 0.75)';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 1.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 
   // Bright top snow crest highlight
   ctx.beginPath();
@@ -436,6 +455,7 @@ export const SnowfallOverlay: React.FC = () => {
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let flakes: Flake[] = [];
     const puffs: ImpactPuff[] = [];
+    const splashes: SplashParticle[] = [];
     const cardStates = new WeakMap<HTMLElement, CardSnowState>();
     let cachedCards: HTMLElement[] = [];
     let animId = 0;
@@ -588,7 +608,6 @@ export const SnowfallOverlay: React.FC = () => {
           if (!state.isHovered && Math.random() < dt * 1.4) {
             addSnowAt(state, Math.random() * rect.width, 0.9);
           }
-          sweepClearSnow(state, dt);
           relaxSnow(state);
           if (state.dirty) {
             drawCardAccumulatedSnow(state);
@@ -597,7 +616,6 @@ export const SnowfallOverlay: React.FC = () => {
           continue;
         }
 
-        sweepClearSnow(state, dt);
         relaxSnow(state);
         if (state.dirty) {
           drawCardAccumulatedSnow(state);
@@ -701,10 +719,81 @@ export const SnowfallOverlay: React.FC = () => {
         ctx.fill();
       }
 
+      // Draw soft glowing snow splash droplets kicked up when swiping snow off a card
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const sp = splashes[i];
+        sp.age += dt;
+        if (sp.age >= sp.maxAge) {
+          splashes.splice(i, 1);
+          continue;
+        }
+        sp.vy += 240 * dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        const t = sp.age / sp.maxAge;
+        const alpha = (1 - t) * 0.9;
+        const r = sp.radius * (1 - t * 0.25);
+        const grad = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, r);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+        grad.addColorStop(0.55, `rgba(219, 234, 254, ${alpha * 0.75})`);
+        grad.addColorStop(1, 'rgba(191, 219, 254, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       animId = window.requestAnimationFrame(tick);
     };
 
     animId = window.requestAnimationFrame(tick);
+
+    const swipeCardSnow = (card: HTMLElement, clientX: number, clientY: number) => {
+      const state = cardStates.get(card);
+      if (!state) return;
+
+      const rect = card.getBoundingClientRect();
+      const localX = clientX - rect.left;
+      const localY = clientY - rect.top;
+
+      // Only swipe snow when the cursor is over the top snow-cap zone
+      if (localY < -14 || localY > 28) {
+        state.lastSwipeX = null;
+        return;
+      }
+
+      const prevX = state.lastSwipeX ?? localX;
+      const dx = localX - prevX;
+      const steps = Math.max(1, Math.ceil(Math.abs(dx) / 10));
+      let totalRemoved = 0;
+
+      for (let s = 1; s <= steps; s++) {
+        const sx = prevX + (dx * s) / steps;
+        totalRemoved += clearSnowAt(state, sx, 22);
+      }
+      state.lastSwipeX = localX;
+
+      if (totalRemoved > 0.08) {
+        const canvasRect = canvas.getBoundingClientRect();
+        const originX = clientX - canvasRect.left;
+        const originY =
+          cardTopEdgeY(localX, rect.top - canvasRect.top, rect.width, state.radius) - 2;
+        const burstCount = Math.min(10, Math.max(4, Math.round(totalRemoved * 0.55)));
+        const dirBias = Math.max(-130, Math.min(130, dx * 6));
+
+        for (let k = 0; k < burstCount; k++) {
+          splashes.push({
+            x: originX + (Math.random() - 0.5) * 16,
+            y: originY + (Math.random() - 0.5) * 6,
+            vx: dirBias + (Math.random() - 0.5) * 110,
+            vy: -(45 + Math.random() * 85),
+            radius: 2.4 + Math.random() * 3.0,
+            age: 0,
+            maxAge: 0.45 + Math.random() * 0.25,
+          });
+        }
+      }
+    };
 
     const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
@@ -716,24 +805,8 @@ export const SnowfallOverlay: React.FC = () => {
       const state = cardStates.get(card);
       if (!state) return;
       state.isHovered = true;
-      state.clearing = true;
-
-      const rect = card.getBoundingClientRect();
-      const canvasRect = canvas.getBoundingClientRect();
-      const localX = e.clientX - rect.left;
-      clearSnowAt(state, localX, 48);
-
-      for (let k = 0; k < 5; k++) {
-        const px = rect.left - canvasRect.left + Math.random() * rect.width;
-        const py = rect.top - canvasRect.top;
-        puffs.push({
-          x: px,
-          y: py,
-          radius: 2.2 + Math.random() * 2,
-          age: 0,
-          maxAge: 0.34,
-        });
-      }
+      state.lastSwipeX = null;
+      swipeCardSnow(card, e.clientX, e.clientY);
     };
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -743,8 +816,7 @@ export const SnowfallOverlay: React.FC = () => {
       const state = cardStates.get(card);
       if (!state) return;
       state.isHovered = true;
-      const rect = card.getBoundingClientRect();
-      clearSnowAt(state, e.clientX - rect.left, 44);
+      swipeCardSnow(card, e.clientX, e.clientY);
     };
 
     const handleMouseOut = (e: MouseEvent) => {
@@ -756,6 +828,7 @@ export const SnowfallOverlay: React.FC = () => {
       const state = cardStates.get(card);
       if (state) {
         state.isHovered = false;
+        state.lastSwipeX = null;
       }
     };
 
