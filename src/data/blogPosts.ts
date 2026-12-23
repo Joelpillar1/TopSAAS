@@ -149,7 +149,7 @@ export const BLOG_POSTS: BlogPost[] = [
           'Interval’s core philosophy is simple: **adding a task should not feel like filling out a form**. You can type tasks straight into your day—or drop them into the instant **Inbox**—in three seconds flat. Extra fields like exact times, dates, reminders, repeating schedules, and attached notes stay tucked away until you actually need them.',
         ],
         image: {
-          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389990134-noidcb.png',
+          src: 'https://media.topsaas.space/screenshots/Interval-1797389990134-noidcb.webp',
           alt: 'Interval daily planner workspace showing tasks and clean daily layout',
           caption: 'Interval puts your entire day—tasks, schedule, and quick capture—into one clean view without cluttered forms.',
         },
@@ -169,7 +169,7 @@ export const BLOG_POSTS: BlogPost[] = [
           'And if something does not get finished today? **Task rollover** moves unfinished items forward automatically—with zero red overdue badges, zero broken streaks, and zero guilt.',
         ],
         image: {
-          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389990817-ziwui2.png',
+          src: 'https://media.topsaas.space/screenshots/Interval-1797389990817-ziwui2.webp',
           alt: 'Interval Morning, Afternoon, and Evening planning view with notes and calendar',
           caption: 'Plan naturally around Morning, Afternoon, and Evening intervals while keeping exact appointments and notes side by side.',
         },
@@ -202,7 +202,7 @@ export const BLOG_POSTS: BlogPost[] = [
           },
         ],
         image: {
-          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389991342-h0pbql.png',
+          src: 'https://media.topsaas.space/screenshots/Interval-1797389991342-h0pbql.webp',
           alt: 'Interval notes, integrations, and cross-device workflow screenshot',
           caption: 'Built-in Notes, calendar integrations, and cross-device sync across iPhone, iPad, and the web.',
         },

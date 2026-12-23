@@ -1,9 +1,59 @@
 import { supabase } from './supabase';
 
+const R2_UPLOAD_ENDPOINT = 'https://topsaas-r2-media.trackkit.workers.dev/upload';
+
+async function compressToWebP(fileOrBlob: File | Blob): Promise<Blob> {
+  const mime = (fileOrBlob.type || '').toLowerCase();
+  if (
+    typeof document === 'undefined' ||
+    mime === 'image/webp' ||
+    mime === 'image/svg+xml' ||
+    mime === 'image/gif'
+  ) {
+    return fileOrBlob;
+  }
+
+  try {
+    const objectUrl = URL.createObjectURL(fileOrBlob);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Image decode failed'));
+        el.src = objectUrl;
+      });
+
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+      const height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return fileOrBlob;
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const webpBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/webp', 0.82)
+      );
+      if (webpBlob && webpBlob.size > 0 && webpBlob.size <= fileOrBlob.size) {
+        return webpBlob;
+      }
+      return fileOrBlob;
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  } catch {
+    return fileOrBlob;
+  }
+}
+
 /**
- * Upload an image file to Supabase Storage bucket 'screenshots'.
- * If the bucket exists and upload succeeds, returns the public CDN URL.
- * If storage is unconfigured or upload fails, returns null so the app
+ * Compress an image to WebP in-browser and upload it directly to Cloudflare R2
+ * (`https://media.topsaas.space/screenshots/...`) via the authenticated upload Worker.
+ * If the user is not signed in or upload fails, returns null so the app
  * gracefully falls back to the compressed local data URL.
  */
 export async function uploadScreenshotToStorage(
@@ -11,31 +61,33 @@ export async function uploadScreenshotToStorage(
   filenamePrefix: string = 'shot'
 ): Promise<string | null> {
   try {
-    const ext = fileOrBlob.type.includes('png')
-      ? 'png'
-      : fileOrBlob.type.includes('webp')
-      ? 'webp'
-      : 'jpg';
-
-    const cleanPrefix = filenamePrefix.replace(/[^a-z0-9_-]/gi, '').slice(0, 32) || 'shot';
-    const filePath = `${cleanPrefix}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
-
-    const { data, error } = await supabase.storage
-      .from('screenshots')
-      .upload(filePath, fileOrBlob, {
-        contentType: fileOrBlob.type || 'image/jpeg',
-        cacheControl: '31536000', // 1-year browser & CDN cache
-        upsert: false,
-      });
-
-    if (error || !data) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const accessToken = session?.access_token;
+    if (!accessToken) {
       return null;
     }
 
-    const { data: publicData } = supabase.storage.from('screenshots').getPublicUrl(filePath);
-    return publicData?.publicUrl || null;
+    const payload = await compressToWebP(fileOrBlob);
+    const cleanPrefix = filenamePrefix.replace(/[^a-z0-9_-]/gi, '').slice(0, 32) || 'shot';
+
+    const res = await fetch(`${R2_UPLOAD_ENDPOINT}?prefix=${encodeURIComponent(cleanPrefix)}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': payload.type || 'image/webp',
+      },
+      body: payload,
+    });
+
+    if (!res.ok) {
+      return null;
+    }
+
+    const data = (await res.json()) as { ok?: boolean; url?: string };
+    return data?.url || null;
   } catch {
     return null;
   }
 }
-
