@@ -18,6 +18,7 @@ import { applyPageSeo } from '../utils/pageSeo';
 import { submitSeo } from '../utils/coreSeo';
 import { ProductLogo } from './ProductLogo';
 import { fetchLiveWeeklyLaunchCounts, loadProducts, isProductUpvoted, isSponsorOnlyProduct } from '../utils/db';
+import { supabase } from '../utils/supabase';
 import {
   DRAFT_KEY,
   STEP_KEY,
@@ -1054,15 +1055,95 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
       const isRelaunch = overrideAutoRelaunch !== undefined ? overrideAutoRelaunch : autoRelaunch;
       const isPaid = overridePaid !== undefined ? overridePaid : autoRelaunchPaid;
 
-      // Hard-gate free submissions to the 20/week cap using fresh live DB counts.
-      // Only paid priority launches (Verified Launch or Auto Weekly Relaunch) can bypass full weeks.
+      // Hard-gate free submissions:
+      // 1) Duplicate URL guard
+      // 2) Global 20/week cap
+      // 3) Per-founder cap: 1 free launch per week (paid Verified Launch / Auto Relaunch bypasses)
       if (submissionPlan !== 'paid_19' && !isRelaunch) {
+        const normalizeHostPath = (raw: string) => {
+          try {
+            const u = new URL(raw.startsWith('http') ? raw : `https://${raw}`);
+            return `${u.hostname.replace(/^www\./, '').toLowerCase()}${u.pathname.replace(/\/+$/, '').toLowerCase()}`;
+          } catch {
+            return raw.trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
+          }
+        };
+        const targetKey = normalizeHostPath(check.value);
+        const dupSub = submissions.find(
+          (s) => s.status !== 'rejected' && normalizeHostPath(s.url) === targetKey
+        );
+        const dupProd = products.find(
+          (p) => !isSponsorOnlyProduct(p) && normalizeHostPath(p.url) === targetKey
+        );
+        if (dupSub || dupProd) {
+          setBanner(
+            `This website (${check.value}) is already listed or in review on TopSAAS. Upgrade to Verified Launch ($5.99) or Auto Weekly Relaunch if you want to promote it again.`
+          );
+          playSound('error', soundEnabled);
+          setIsSubmitting(false);
+          return undefined;
+        }
+
         const liveCounts = await fetchLiveWeeklyLaunchCounts();
         const currentWeekNum = getWeekNumber(Date.now());
-        const findFirstOpenWeek = () => {
+
+        // Gather weeks where this founder already has a free submission/product
+        const founderFreeWeeks = new Set<number>();
+        const cleanUserEmail = userEmail?.trim().toLowerCase() || '';
+
+        const recordWeekIfFree = (weekVal: number | string | null | undefined, createdTs: number | string | null | undefined, verified?: boolean, paid?: boolean) => {
+          if (verified || paid) return;
+          const w = weekVal != null ? Number(weekVal) : (createdTs != null ? getWeekNumber(Number(createdTs)) : null);
+          if (w && Number.isFinite(w)) founderFreeWeeks.add(w);
+        };
+
+        for (const s of submissions) {
+          if (s.status === 'rejected') continue;
+          const isOwner =
+            (userId && s.submittedBy === userId) ||
+            (cleanUserEmail && s.backerEmail?.trim().toLowerCase() === cleanUserEmail);
+          if (isOwner) {
+            recordWeekIfFree(s.scheduledLaunchWeek, s.submittedAt, s.verified, s.autoRelaunchPaid);
+          }
+        }
+        for (const p of products) {
+          if (isSponsorOnlyProduct(p)) continue;
+          const isOwner =
+            (userId && p.submittedBy === userId) ||
+            (cleanUserEmail && p.sponsorContactEmail?.trim().toLowerCase() === cleanUserEmail);
+          if (isOwner) {
+            recordWeekIfFree(p.scheduledLaunchWeek, p.createdAt, p.verified, p.autoRelaunchPaid);
+          }
+        }
+
+        // Also check live Supabase submissions table in case props are stale
+        if (userId || cleanUserEmail) {
+          try {
+            const filters: string[] = [];
+            if (userId) filters.push(`submitted_by.eq.${userId}`);
+            if (cleanUserEmail) filters.push(`backer_email.ilike.${cleanUserEmail}`);
+            const { data: liveOwnerSubs } = await supabase
+              .from('submissions')
+              .select('status, verified, auto_relaunch_paid, scheduled_launch_week, submitted_at')
+              .or(filters.join(','));
+            for (const row of liveOwnerSubs || []) {
+              if (row.status === 'rejected') continue;
+              recordWeekIfFree(
+                row.scheduled_launch_week,
+                row.submitted_at,
+                Boolean(row.verified),
+                Boolean(row.auto_relaunch_paid)
+              );
+            }
+          } catch { }
+        }
+
+        const findFirstOpenWeek = (excludeFounderWeeks: boolean) => {
           for (let offset = 0; offset < 52; offset++) {
             const w = currentWeekNum + offset;
-            if ((liveCounts[w] || 0) < getWeeklyLaunchCap(w)) return w;
+            if ((liveCounts[w] || 0) >= getWeeklyLaunchCap(w)) continue;
+            if (excludeFounderWeeks && founderFreeWeeks.has(w)) continue;
+            return w;
           }
           return currentWeekNum;
         };
@@ -1071,8 +1152,25 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         const targetCount = targetWeek != null ? (liveCounts[targetWeek] || 0) : Infinity;
         const targetCap = targetWeek != null ? getWeeklyLaunchCap(targetWeek) : 20;
 
+        if (targetWeek != null && founderFreeWeeks.has(targetWeek)) {
+          const nextFounderWeek = findFirstOpenWeek(true);
+          const nextInfo = getWeekByNumber(nextFounderWeek);
+          hasCustomWeekPickRef.current = false;
+          setForm((prev) => ({
+            ...prev,
+            scheduledLaunchWeek: nextFounderWeek,
+            scheduledLaunchDate: nextInfo.start,
+          }));
+          setBanner(
+            `Free launches are limited to 1 product per founder per week (you already have a free launch in Week ${targetWeek}). We moved your free slot to Week ${nextFounderWeek}, or choose Verified Launch ($5.99) to launch multiple products in the same week.`
+          );
+          playSound('error', soundEnabled);
+          setIsSubmitting(false);
+          return undefined;
+        }
+
         if (targetWeek == null || targetWeek < currentWeekNum || targetCount >= targetCap) {
-          const nextOpenWeek = findFirstOpenWeek();
+          const nextOpenWeek = findFirstOpenWeek(true);
           const nextInfo = getWeekByNumber(nextOpenWeek);
           hasCustomWeekPickRef.current = false;
           setForm((prev) => ({

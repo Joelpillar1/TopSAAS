@@ -244,7 +244,7 @@ export const AdminCommandPalette: React.FC<{
       )
     : items;
 
-  const groups = Array.from(new Set(filtered.map((it) => it.group)));
+  const groups = Array.from(new Set<string>(filtered.map((it) => String(it.group))));
 
   return (
     <div
