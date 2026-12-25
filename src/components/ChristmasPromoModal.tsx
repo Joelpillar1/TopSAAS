@@ -11,7 +11,7 @@ interface ChristmasPromoModalProps {
 }
 
 // Christmas Promo ending on Christmas Day — Dec 25, 2026 23:59:59 UTC
-export const CHRISTMAS_SALE_END_TIMESTAMP = Date.UTC(2026, 11, 25, 23, 59, 59);
+export const CHRISTMAS_SALE_END_TIMESTAMP = Date.UTC(2026, 11, 28, 23, 59, 59);
 
 export function getChristmasOfferDeadline(): number {
   return CHRISTMAS_SALE_END_TIMESTAMP;
