@@ -661,6 +661,15 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
         if (statusFilter !== 'all' && currentStatus !== statusFilter) return false;
       }
       if (selectedCategory !== 'All' && !sub.category?.toLowerCase().includes(selectedCategory.toLowerCase())) return false;
+      if (futureWeekFilter !== 'all') {
+        const subWeek =
+          sub.scheduledLaunchWeek != null
+            ? Number(sub.scheduledLaunchWeek)
+            : sub.scheduledLaunchDate != null
+            ? getWeekNumber(Number(sub.scheduledLaunchDate))
+            : getWeekNumber(sub.submittedAt);
+        if (subWeek !== futureWeekFilter) return false;
+      }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchName = (sub.name || '').toLowerCase().includes(q);
@@ -695,6 +704,15 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     if (productVerifiedFilter === 'verified' && !p.verified) return false;
     if (productVerifiedFilter === 'unverified' && p.verified) return false;
     if (productVerifiedFilter === 'relaunch' && !p.autoRelaunch && !p.autoRelaunchPaid) return false;
+    if (futureWeekFilter !== 'all') {
+      const prodWeek =
+        p.scheduledLaunchWeek != null
+          ? Number(p.scheduledLaunchWeek)
+          : p.scheduledLaunchDate != null
+          ? getWeekNumber(Number(p.scheduledLaunchDate))
+          : getWeekNumber(p.createdAt);
+      if (prodWeek !== futureWeekFilter) return false;
+    }
     if (productSearchQuery.trim()) {
       const q = productSearchQuery.toLowerCase();
       const matchName = p.name.toLowerCase().includes(q);
@@ -2626,14 +2644,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
               {/* Week Breakdown Strip (products per future launch week) */}
             {futureWeekBuckets.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 <button
                   type="button"
                   onClick={() => {
                     setFutureWeekFilter('all');
                     playSound('click', soundEnabled);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                     futureWeekFilter === 'all'
                       ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
                       : 'border-neutral-200 bg-surface font-medium text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
@@ -2658,7 +2676,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         setFutureWeekFilter(active ? 'all' : wb.weekNumber);
                         playSound('click', soundEnabled);
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                      className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                         active
                           ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
                           : 'border-neutral-200 bg-surface font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950'
@@ -3251,14 +3269,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
             {/* Week Breakdown Strip (products per future launch week) */}
             {futureWeekBuckets.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 <button
                   type="button"
                   onClick={() => {
                     setFutureWeekFilter('all');
                     playSound('click', soundEnabled);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                     futureWeekFilter === 'all'
                       ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
                       : 'border-neutral-200 bg-surface font-medium text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
@@ -3283,7 +3301,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         setFutureWeekFilter(active ? 'all' : wb.weekNumber);
                         playSound('click', soundEnabled);
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                      className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                         active
                           ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
                           : 'border-neutral-200 bg-surface font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950'
@@ -3700,14 +3718,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
             {/* Week Breakdown Strip (products per future launch week) */}
             {futureWeekBuckets.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 <button
                   type="button"
                   onClick={() => {
                     setFutureWeekFilter('all');
                     playSound('click', soundEnabled);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                  className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                     futureWeekFilter === 'all'
                       ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
                       : 'border-neutral-200 bg-surface font-medium text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
@@ -3732,7 +3750,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         setFutureWeekFilter(active ? 'all' : wb.weekNumber);
                         playSound('click', soundEnabled);
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                      className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                         active
                           ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
                           : 'border-neutral-200 bg-surface font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950'
