@@ -53,7 +53,7 @@ export const Pagination: React.FC<PaginationProps> = ({
     <nav
       id="homepage-pagination"
       aria-label="Pagination Navigation"
-      className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-3.5 sm:px-5 sm:py-3 shadow-xs"
+      className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-surface p-3.5 sm:px-5 sm:py-3 shadow-xs"
     >
       {/* Items count summary */}
       <div className="text-xs text-neutral-600 font-medium">

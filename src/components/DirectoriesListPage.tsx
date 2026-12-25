@@ -55,10 +55,10 @@ const PRICE_STYLES: Record<DirectoryPrice, string> = {
 };
 
 const LINK_STYLES: Record<DirectoryLink, string> = {
-  dofollow: 'border-mint-200 bg-mint-50 text-mint-700',
+  dofollow: 'border-mint-200 bg-mint-50 text-blue-gradient',
   nofollow: 'border-neutral-200 bg-neutral-100 text-neutral-600',
   conditional: 'border-amber-200 bg-amber-50 text-amber-700',
-  unknown: 'border-neutral-200 bg-white text-neutral-500',
+  unknown: 'border-neutral-200 bg-surface text-neutral-500',
 };
 
 const KIND_STYLES: Record<DirectoryKind, string> = {
@@ -164,9 +164,9 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-surface">
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-neutral-200 bg-gradient-to-b from-neutral-50 via-white to-white py-12 sm:py-16">
+      <section className="relative overflow-hidden border-b border-neutral-200 bg-gradient-to-b from-neutral-50 via-surface to-surface py-12 sm:py-16">
         <GridPattern className="opacity-35" />
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6 text-center">
           <div className="flex flex-col items-center gap-6">
@@ -185,7 +185,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                   Checked {LAST_UPDATED}
                 </span>
                 <span className="flex items-center gap-1.5 font-medium">
-                  <ShieldCheck className="h-3.5 w-3.5 text-mint-600" />
+                  <ShieldCheck className="h-3.5 w-3.5 text-blue-gradient" />
                   Tested submission URLs
                 </span>
               </div>
@@ -199,7 +199,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                 { label: 'Dofollow', value: stats.dofollow, icon: Link2 },
                 { label: 'Median DR', value: stats.medianDr, icon: TrendingUp },
               ].map(({ label, value, icon: Icon }) => (
-                <div key={label} className="rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-center shadow-2xs">
+                <div key={label} className="rounded-xl border border-neutral-200 bg-surface px-3.5 py-3 text-center shadow-2xs">
                   <Icon className="mx-auto h-4 w-4 text-neutral-400" />
                   <div className="mt-1 text-xl font-black font-mono-num text-neutral-950">{value}</div>
                   <div className="mt-0.5 text-[10px] font-bold uppercase leading-tight tracking-wide text-neutral-500">{label}</div>
@@ -221,7 +221,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
               navigateTo('/product-directory');
             }}
             className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
-              !hub ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
+              !hub ? 'border-neutral-950 bg-ink-950 text-white' : 'border-neutral-200 bg-surface text-neutral-700 hover:border-neutral-300'
             }`}
           >
             All directories
@@ -237,8 +237,8 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
               }}
               className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                 hub?.slug === item.slug
-                  ? 'border-neutral-950 bg-neutral-950 text-white'
-                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
+                  ? 'border-neutral-950 bg-ink-950 text-white'
+                  : 'border-neutral-200 bg-surface text-neutral-700 hover:border-neutral-300'
               }`}
             >
               {item.label}
@@ -249,7 +249,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
 
       {/* Filters + List / Cards View */}
       <section id="all-directories" className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-8 sm:px-6 sm:py-10">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-3 shadow-2xs sm:p-4">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-3 shadow-2xs sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             {/* Search */}
             <div className="relative flex-1">
@@ -260,7 +260,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search directories, categories, or domains"
                 aria-label="Search directories"
-                className="h-11 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-9 text-sm font-medium text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-mint-400 focus:ring-2 focus:ring-mint-500/15"
+                className="h-11 w-full rounded-xl border border-neutral-200 bg-surface pl-9 pr-9 text-sm font-medium text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-mint-400 focus:ring-2 focus:ring-mint-500/15"
               />
               {query && (
                 <button
@@ -276,7 +276,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
 
             {/* Filter Dropdowns */}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex">
-              <label className="flex h-11 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-semibold text-neutral-600">
+              <label className="flex h-11 items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-2.5 text-xs font-semibold text-neutral-600">
                 <Filter className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
                 <select
                   value={price}
@@ -291,7 +291,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                 </select>
               </label>
 
-              <label className="flex h-11 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-semibold text-neutral-600">
+              <label className="flex h-11 items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-2.5 text-xs font-semibold text-neutral-600">
                 <Link2 className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
                 <select
                   value={link}
@@ -307,7 +307,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                 </select>
               </label>
 
-              <label className="flex h-11 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-semibold text-neutral-600">
+              <label className="flex h-11 items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-2.5 text-xs font-semibold text-neutral-600">
                 <Layers className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
                 <select
                   value={kind}
@@ -323,7 +323,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                 </select>
               </label>
 
-              <label className="flex h-11 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-semibold text-neutral-600">
+              <label className="flex h-11 items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-2.5 text-xs font-semibold text-neutral-600">
                 <TrendingUp className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
                 <select
                   value={minDr}
@@ -366,7 +366,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                   }}
                   className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                     viewMode === 'table'
-                      ? 'bg-white text-neutral-950 shadow-2xs'
+                      ? 'bg-surface text-neutral-950 shadow-2xs'
                       : 'text-neutral-600 hover:text-neutral-900'
                   }`}
                   title="Table view"
@@ -382,7 +382,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                   }}
                   className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                     viewMode === 'cards'
-                      ? 'bg-white text-neutral-950 shadow-2xs'
+                      ? 'bg-surface text-neutral-950 shadow-2xs'
                       : 'text-neutral-600 hover:text-neutral-900'
                   }`}
                   title="Cards view"
@@ -399,7 +399,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                   value={sort}
                   onChange={(event) => setSort(event.target.value as SortKey)}
                   aria-label="Sort directories"
-                  className="rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs font-bold text-neutral-800 outline-none cursor-pointer"
+                  className="rounded-lg border border-neutral-200 bg-surface px-2 py-1.5 text-xs font-bold text-neutral-800 outline-none cursor-pointer"
                 >
                   <option value="dr">Domain Rating</option>
                   <option value="name">Name A to Z</option>
@@ -412,7 +412,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
 
         {/* View Mode: Table (Desktop) */}
         {viewMode === 'table' && (
-          <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-neutral-200 bg-white shadow-2xs md:block">
+          <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-neutral-200 bg-surface shadow-2xs md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="border-b border-neutral-200 bg-neutral-50 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
                 <tr>
@@ -440,7 +440,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                         }}
                         className="block"
                       >
-                        <span className="text-sm font-bold text-neutral-950 transition-colors group-hover:text-mint-700">
+                        <span className="text-sm font-bold text-neutral-950 transition-colors group-hover:text-blue-gradient">
                           {directory.name}
                         </span>
                         <span className="mt-0.5 block text-xs font-medium leading-relaxed text-neutral-500 line-clamp-1">
@@ -449,7 +449,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                       </a>
                     </td>
                     <td className="px-3 py-3 text-center">
-                      <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white px-1.5 text-xs font-black font-mono-num text-neutral-900 shadow-2xs">
+                      <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg border border-neutral-200 bg-surface px-1.5 text-xs font-black font-mono-num text-neutral-900 shadow-2xs">
                         {directory.dr}
                       </span>
                     </td>
@@ -474,7 +474,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={trackOutbound}
-                        className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-bold text-neutral-800 transition-colors hover:border-neutral-400 hover:bg-neutral-50 shadow-2xs"
+                        className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1.5 text-xs font-bold text-neutral-800 transition-colors hover:border-neutral-400 hover:bg-neutral-50 shadow-2xs"
                       >
                         Submit
                         <ArrowUpRight className="h-3 w-3" />
@@ -503,7 +503,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
         {/* View Mode: Cards (Desktop and Mobile) */}
         <div className={`mt-4 ${viewMode === 'cards' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-3 md:hidden'}`}>
           {filtered.map((directory) => (
-            <article key={directory.slug} className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between hover:border-neutral-300 transition-all">
+            <article key={directory.slug} className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-2xs flex flex-col justify-between hover:border-neutral-300 transition-all">
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <a
@@ -516,7 +516,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-bold font-mono-num text-neutral-400">#{directory.rank}</span>
-                      <h3 className="truncate text-sm sm:text-base font-bold text-neutral-950 group-hover:text-blue-600 transition-colors">
+                      <h3 className="truncate text-sm sm:text-base font-bold text-neutral-950 group-hover:text-blue-gradient transition-colors">
                         {directory.name}
                       </h3>
                     </div>
@@ -525,7 +525,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                     </p>
                   </a>
                   <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg border border-neutral-200 bg-white px-1.5 text-xs font-black font-mono-num text-neutral-900 shadow-2xs">
+                    <span className="inline-flex h-8 min-w-9 items-center justify-center rounded-lg border border-neutral-200 bg-surface px-1.5 text-xs font-black font-mono-num text-neutral-900 shadow-2xs">
                       DR {directory.dr}
                     </span>
                   </div>
@@ -545,7 +545,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
                     event.preventDefault();
                     openDirectory(directory);
                   }}
-                  className="inline-flex min-h-[36px] flex-1 items-center justify-center rounded-xl border border-neutral-200 bg-white px-3 text-xs font-bold text-neutral-800 hover:bg-neutral-50 transition-colors cursor-pointer"
+                  className="inline-flex min-h-[36px] flex-1 items-center justify-center rounded-xl border border-neutral-200 bg-surface px-3 text-xs font-bold text-neutral-800 hover:bg-neutral-50 transition-colors cursor-pointer"
                 >
                   Submission Guide
                 </a>
@@ -563,7 +563,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
             </article>
           ))}
           {filtered.length === 0 && (
-            <div className="col-span-full rounded-2xl border border-neutral-200 bg-white px-5 py-10 text-center">
+            <div className="col-span-full rounded-2xl border border-neutral-200 bg-surface px-5 py-10 text-center">
               <p className="text-sm font-bold text-neutral-900">No directories match those filters.</p>
               <p className="mt-1 text-xs text-neutral-500">Try a broader search or reset the filters.</p>
               <button
@@ -591,7 +591,7 @@ export const DirectoriesListPage: React.FC<DirectoriesListPageProps> = ({
           </div>
           <div className="mt-8 space-y-4">
             {DIRECTORY_FAQS.map((faq) => (
-              <div key={faq.q} className="rounded-xl border border-neutral-200 bg-white p-5 shadow-2xs">
+              <div key={faq.q} className="rounded-xl border border-neutral-200 bg-surface p-5 shadow-2xs">
                 <h3 className="text-sm font-bold text-neutral-950">{faq.q}</h3>
                 <p className="mt-2 text-xs sm:text-sm leading-relaxed text-neutral-600 font-normal">{faq.a}</p>
               </div>

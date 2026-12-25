@@ -57,7 +57,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm overflow-y-auto font-sans">
-      <div className="relative w-full max-w-[480px] rounded-2xl border border-neutral-200 bg-white shadow-2xl p-5 sm:p-6 text-neutral-900 animate-in fade-in zoom-in-95 duration-150 my-auto">
+      <div className="relative w-full max-w-[480px] rounded-2xl border border-neutral-200 bg-surface shadow-2xl p-5 sm:p-6 text-neutral-900 animate-in fade-in zoom-in-95 duration-150 my-auto">
         
         {/* Close Button */}
         <button
@@ -70,7 +70,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         </button>
 
         {/* TopSAAS Brand Eyebrow */}
-        <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-blue-600 mb-1 select-none">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase text-blue-gradient mb-1 select-none">
           <Sparkles className="h-3 w-3" />
           <span>Launch Spotlight</span>
         </div>
@@ -93,7 +93,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         </div>
 
         {/* Editable Announcement Text Box */}
-        <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-3.5 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 transition-all">
+        <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-3.5 focus-within:border-blue-500 focus-within:bg-surface focus-within:ring-2 focus-within:ring-blue-100 transition-all">
           <textarea
             id="announcement-post-input"
             value={postText}
@@ -118,7 +118,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           <button
             type="button"
             onClick={handleCopyLaunchLink}
-            className="btn-secondary w-full py-3 px-4 rounded-xl border border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-50 hover:border-neutral-300 text-xs sm:text-sm font-bold shadow-2xs cursor-pointer transition-colors min-h-[44px]"
+            className="btn-secondary w-full py-3 px-4 rounded-xl border border-neutral-200 bg-surface text-neutral-800 hover:bg-neutral-50 hover:border-neutral-300 text-xs sm:text-sm font-bold shadow-2xs cursor-pointer transition-colors min-h-[44px]"
           >
             {copiedLink ? (
               <>

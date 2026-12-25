@@ -167,7 +167,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({
 
       {/* Header */}
       <header className="space-y-3">
-        <div className="flex items-center gap-2 text-[10px] font-black  text-mint-600">
+        <div className="flex items-center gap-2 text-[10px] font-black  text-blue-gradient">
           <BookOpen className="h-3.5 w-3.5" />
           Build Guide
           <span className="text-neutral-600">·</span>
@@ -179,12 +179,12 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({
           </span>
         </div>
         <h1 className="text-2xl font-black leading-tight text-neutral-950 sm:text-3xl">{guide.title}</h1>
-        <p className="text-sm leading-relaxed text-neutral-500 sm:text-[15px]">{guide.tagline}</p>
+        <p className="text-sm leading-relaxed text-neutral-500 sm:text-[15px] text-justify hyphens-auto">{guide.tagline}</p>
 
         {/* Base repo callout */}
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-surface p-4">
           {repo && (
-            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-md border border-neutral-200 bg-white">
+            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-md border border-neutral-200 bg-surface">
               <img src={repo.owner.avatar_url} alt="" width={24} height={24} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
             </span>
           )}
@@ -239,9 +239,9 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({
       </header>
 
       {/* Intro */}
-      <div className="space-y-3 rounded-xl border border-neutral-200 bg-white p-5">
+      <div className="space-y-3 rounded-xl border border-neutral-200 bg-surface p-5">
         {guide.intro.split('\n\n').map((p, i) => (
-          <p key={i} className="text-sm leading-relaxed text-neutral-700">
+          <p key={i} className="text-sm leading-relaxed text-neutral-700 text-justify hyphens-auto">
             {p}
           </p>
         ))}
@@ -254,16 +254,16 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({
           {guide.steps.map((step, i) => (
             <li
               key={step.title}
-              className="rounded-xl border border-neutral-200 bg-white p-5"
+              className="rounded-xl border border-neutral-200 bg-surface p-5"
             >
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-mint-500/15 font-mono-num text-xs font-black text-mint-600">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-mint-500/15 font-mono-num text-xs font-black text-blue-gradient">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1 space-y-2.5">
                   <h3 className="text-sm font-black text-neutral-950">{step.title}</h3>
                   {step.body.split('\n\n').map((p, j) => (
-                    <p key={j} className="text-[13px] leading-relaxed text-neutral-600">
+                    <p key={j} className="text-[13px] leading-relaxed text-neutral-600 text-justify hyphens-auto">
                       {p}
                     </p>
                   ))}
@@ -281,30 +281,30 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({
 
       {/* Customize + Checklist side by side */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section className="rounded-xl border border-neutral-200 bg-white p-5 space-y-3">
+        <section className="rounded-xl border border-neutral-200 bg-surface p-5 space-y-3">
           <SectionTitle className="flex items-center gap-2">
-            <Terminal className="h-4 w-4 text-mint-600" />
+            <Terminal className="h-4 w-4 text-blue-gradient" />
             Make it yours
           </SectionTitle>
           <ul className="space-y-2">
             {guide.customize.map((c) => (
               <li key={c} className="flex items-start gap-2 text-[13px] leading-relaxed text-neutral-600">
-                <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint-600" />
+                <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-gradient" />
                 {c}
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="rounded-xl border border-neutral-200 bg-white p-5 space-y-3">
+        <section className="rounded-xl border border-neutral-200 bg-surface p-5 space-y-3">
           <SectionTitle className="flex items-center gap-2">
-            <ListChecks className="h-4 w-4 text-mint-600" />
+            <ListChecks className="h-4 w-4 text-blue-gradient" />
             Production checklist
           </SectionTitle>
           <ul className="space-y-2">
             {guide.checklist.map((c) => (
               <li key={c} className="flex items-start gap-2 text-[13px] leading-relaxed text-neutral-600">
-                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-mint-600" />
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-gradient" />
                 {c}
               </li>
             ))}
@@ -315,19 +315,19 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({
       {/* FAQ */}
       <section className="space-y-3">
         <SectionTitle className="flex items-center gap-2">
-          <HelpCircle className="h-4 w-4 text-mint-600" />
+          <HelpCircle className="h-4 w-4 text-blue-gradient" />
           FAQ
         </SectionTitle>
         <div className="space-y-2">
           {guide.faq.map((f) => (
             <details
               key={f.q}
-              className="group rounded-xl border border-neutral-200 bg-white px-5 py-3.5"
+              className="group rounded-xl border border-neutral-200 bg-surface px-5 py-3.5"
             >
-              <summary className="cursor-pointer list-none text-sm font-bold text-neutral-950 marker:hidden group-open:text-mint-700">
+              <summary className="cursor-pointer list-none text-sm font-bold text-neutral-950 marker:hidden group-open:text-blue-gradient">
                 {f.q}
               </summary>
-              <p className="mt-2 text-[13px] leading-relaxed text-neutral-600">{f.a}</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-neutral-600 text-justify hyphens-auto">{f.a}</p>
             </details>
           ))}
         </div>
@@ -348,13 +348,13 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({
                     playSound('click', soundEnabled);
                     onOpenRepo(r);
                   }}
-                  className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3.5 text-left transition-all hover:border-neutral-200 hover:bg-neutral-100 cursor-pointer"
+                  className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-surface p-3.5 text-left transition-all hover:border-neutral-200 hover:bg-neutral-100 cursor-pointer"
                 >
-                  <span className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-neutral-200 bg-white">
+                  <span className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-neutral-200 bg-surface">
                     <img src={r.owner.avatar_url} alt="" width={24} height={24} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-neutral-950 group-hover:text-mint-600 transition-colors">
+                    <span className="block truncate text-sm font-bold text-neutral-950 group-hover:text-blue-gradient transition-colors">
                       {r.name}
                     </span>
                     <span className="block truncate text-xs text-neutral-500">{plainCopy(r.description)}</span>
@@ -371,15 +371,15 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({
       )}
 
       {/* Closing CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-5 py-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-surface px-5 py-4 shadow-xs">
         <p className="text-sm font-bold text-neutral-700">
-          <CheckCircle2 className="mr-1.5 inline h-4 w-4 text-mint-600" />
+          <CheckCircle2 className="mr-1.5 inline h-4 w-4 text-blue-gradient" />
           Finished? The full catalog has {CURATED_REPOS.length} more projects to build on.
         </p>
         <button
           type="button"
           onClick={() => navigateTo('/')}
-          className="rounded-lg bg-mint-500 px-4 py-2 text-xs font-black text-white transition-colors hover:bg-mint-400 cursor-pointer"
+          className="rounded-lg bg-blue-gradient px-4 py-2 text-xs font-black text-white transition-colors bg-blue-gradient-hover cursor-pointer"
         >
           Browse projects
         </button>

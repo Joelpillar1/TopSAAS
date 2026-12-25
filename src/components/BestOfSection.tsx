@@ -71,7 +71,7 @@ export const BestOfSection: React.FC<BestOfSectionProps> = ({
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="w-full rounded-3xl border border-neutral-200/90 bg-white p-4 sm:p-6 shadow-xs"
+      className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs"
     >
       <div className="mb-4 pb-3 border-b border-neutral-100">
         <h2
@@ -103,14 +103,14 @@ export const BestOfSection: React.FC<BestOfSectionProps> = ({
                 }}
                 className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
                   active
-                    ? 'border-mint-500/60 bg-mint-500/15 text-mint-700'
-                    : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-950'
+                    ? 'border-mint-500/60 bg-mint-500/15 text-blue-gradient'
+                    : 'border-neutral-200 bg-surface text-neutral-600 hover:border-neutral-300 hover:text-neutral-950'
                 }`}
               >
                 <span className="whitespace-nowrap">{cat}</span>
                 <span
                   className={`rounded-md px-1.5 py-px text-[9px] font-black font-mono-num ${
-                    active ? 'bg-mint-500/20 text-mint-700' : 'bg-neutral-100 text-neutral-600'
+                    active ? 'bg-mint-500/20 text-blue-gradient' : 'bg-neutral-100 text-neutral-600'
                   }`}
                 >
                   {count}
@@ -132,12 +132,13 @@ export const BestOfSection: React.FC<BestOfSectionProps> = ({
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="-mx-4 -mb-4 divide-y divide-neutral-200/70 sm:-mx-6 sm:-mb-6 [&>*:last-child]:rounded-b-[31px]">
           {filteredProducts.map((product, index) => (
             <ProductRow
               key={product.id}
               product={product}
               rank={index + 1}
+              joined
               blueGradient={index < 3}
               soundEnabled={soundEnabled}
               showVerified

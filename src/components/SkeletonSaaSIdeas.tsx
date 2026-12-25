@@ -36,7 +36,7 @@ const SkeletonRepoCard: React.FC = () => (
 
 /** Mirrors SaaSOpportunityCard */
 const SkeletonOpportunityCard: React.FC = () => (
-  <div className="flex flex-col justify-between rounded-2xl border border-neutral-200/90 bg-gradient-to-r from-neutral-100 via-neutral-50 to-white p-3.5 xl:p-4 shadow-2xs">
+  <div className="flex flex-col justify-between rounded-2xl border border-neutral-200/90 bg-gradient-to-r from-neutral-100 via-neutral-50 to-surface p-3.5 xl:p-4 shadow-2xs">
     <div>
       <div className="flex items-center gap-3">
         <Shimmer className="h-9 w-9 rounded-xl shrink-0" />
@@ -90,7 +90,7 @@ export const SkeletonSaaSIdeas: React.FC = () => {
           </section>
 
           {/* Featured spot banner */}
-          <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-neutral-200/90 bg-white px-4 py-3.5 sm:px-5 shadow-2xs">
+          <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-neutral-200/90 bg-surface px-4 py-3.5 sm:px-5 shadow-2xs">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <Shimmer className="h-9 w-9 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1 space-y-1.5">
@@ -109,7 +109,7 @@ export const SkeletonSaaSIdeas: React.FC = () => {
           </div>
 
           {/* Main Repos Directory Frame */}
-          <div className="w-full rounded-3xl border border-neutral-200/90 bg-white p-4 sm:p-6 shadow-xs space-y-4">
+          <div className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs space-y-4">
             {/* Header row: title + subtitle */}
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
               <div className="space-y-1">
@@ -132,14 +132,14 @@ export const SkeletonSaaSIdeas: React.FC = () => {
                 <Shimmer className="h-6 w-24 shrink-0 rounded-lg hidden sm:block" />
                 <Shimmer className="h-6 w-22 shrink-0 rounded-lg hidden md:block" />
               </div>
-              <div className="flex items-center gap-1 self-end sm:self-auto shrink-0 bg-white p-1 rounded-xl border border-neutral-200 shadow-2xs">
+              <div className="flex items-center gap-1 self-end sm:self-auto shrink-0 bg-surface p-1 rounded-xl border border-neutral-200 shadow-2xs">
                 <Shimmer className="h-7 w-16 rounded-lg" />
                 <Shimmer className="h-7 w-16 rounded-lg" />
               </div>
             </div>
 
             {isTableLayout ? (
-              <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+              <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-surface">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>

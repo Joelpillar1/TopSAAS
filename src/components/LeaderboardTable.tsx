@@ -45,7 +45,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   onOpenFeaturedSpotModal,
 }) => {
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs transition-all">
+    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-xs transition-all">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm border-collapse">
           <thead>
@@ -77,14 +77,14 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                           playSound('click', soundEnabled);
                           onOpenFeaturedSpotModal?.();
                         }}
-                        className="group flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-neutral-300 bg-white px-3.5 py-2.5 sm:px-4 text-left transition-all hover:border-mint-500/60 hover:bg-mint-50/20 cursor-pointer shadow-2xs"
+                        className="group flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-neutral-300 bg-surface px-3.5 py-2.5 sm:px-4 text-left transition-all hover:border-mint-500/60 hover:bg-mint-50/20 cursor-pointer shadow-2xs"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 group-hover:bg-mint-500 group-hover:text-white transition-colors">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 group-hover:bg-[linear-gradient(180deg,#3b82f6_0%,#2563eb_100%)] group-hover:text-white transition-colors">
                             <Star className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-neutral-900 group-hover:text-mint-700 transition-colors">
+                            <p className="text-xs font-bold text-neutral-900 group-hover:text-blue-gradient transition-colors">
                               The featured spot is open
                             </p>
                             <p className="text-[11px] text-neutral-500 font-medium truncate">
@@ -92,7 +92,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                             </p>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-lg border border-neutral-200 bg-neutral-100 px-2.5 py-1 text-[11px] font-bold text-neutral-800 group-hover:border-mint-500 group-hover:text-mint-700 shadow-2xs transition-colors">
+                        <span className="shrink-0 rounded-lg border border-neutral-200 bg-neutral-100 px-2.5 py-1 text-[11px] font-bold text-neutral-800 group-hover:border-mint-500 group-hover:text-blue-gradient shadow-2xs transition-colors">
                           Reserve spot
                         </span>
                       </button>
@@ -181,8 +181,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                             soundEnabled={soundEnabled}
                             campaign="leaderboard_table"
                             onTrackClick={onTrackClick}
-                            className="font-bold text-neutral-950 hover:text-blue-600 hover:underline transition-colors text-sm truncate"
-                            fallbackClassName="font-bold text-neutral-950 group-hover:text-mint-600 transition-colors text-sm truncate"
+                            className="font-bold text-neutral-950 hover:text-blue-gradient hover:underline transition-colors text-sm truncate"
+                            fallbackClassName="font-bold text-neutral-950 group-hover:text-blue-gradient transition-colors text-sm truncate"
                           />
                           {(product.featured || product.isSponsored) ? (
                             <VerifiedBadge
@@ -196,7 +196,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                             )
                           )}
                           {product.offerDiscount && (
-                            <span className="rounded bg-mint-50 border border-mint-200 px-1.5 py-px text-[9px] font-black text-mint-700 shrink-0">
+                            <span className="rounded bg-mint-50 border border-mint-200 px-1.5 py-px text-[9px] font-black text-blue-gradient shrink-0">
                               {product.offerDiscount}
                             </span>
                           )}
@@ -220,8 +220,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                         title={isUpvoted ? 'Remove your upvote' : 'Upvote this product'}
                         className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
                           isUpvoted
-                            ? 'border-mint-500 bg-mint-500 text-white shadow-xs'
-                            : 'border-neutral-200 bg-white text-neutral-700 hover:border-mint-500/60 hover:text-mint-600 hover:bg-mint-50'
+                            ? 'border-mint-500 bg-blue-gradient text-white shadow-xs'
+                            : 'border-neutral-200 bg-surface text-neutral-700 hover:border-mint-500/60 hover:text-blue-gradient hover:bg-mint-50'
                         }`}
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
@@ -255,7 +255,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                           onShareProduct(product);
                         }}
                         title="Share launch banner & details"
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 hover:text-neutral-950 hover:border-neutral-300 hover:bg-neutral-100 transition-colors cursor-pointer"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-neutral-200 bg-surface text-neutral-500 hover:text-neutral-950 hover:border-neutral-300 hover:bg-neutral-100 transition-colors cursor-pointer"
                       >
                         <Share2 className="h-3 w-3" />
                       </button>
@@ -263,7 +263,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                         type="button"
                         onClick={handleVisit}
                         title="Visit website"
-                        className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-950 hover:text-white transition-all cursor-pointer"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 hover:bg-ink-950 hover:text-white transition-all cursor-pointer"
                       >
                         <ExternalLink className="h-3 w-3" />
                       </button>

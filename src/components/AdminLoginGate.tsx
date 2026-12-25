@@ -68,7 +68,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
         </div>
 
         {/* Login Form Card */}
-        <div className="mt-8 rounded-2xl border border-neutral-200/90 bg-white p-6 sm:p-8 shadow-sm">
+        <div className="mt-8 rounded-2xl border border-neutral-200/90 bg-surface p-6 sm:p-8 shadow-sm">
           {errorMessage && (
             <div className="mb-5 rounded-xl border border-red-200 bg-red-50/90 p-3.5 text-xs font-semibold text-red-700 flex items-start gap-2.5">
               <span className="shrink-0 mt-0.5 text-red-500 font-bold">✕</span>
@@ -82,7 +82,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
               <label className="block text-xs font-bold text-neutral-700 mb-1.5">
                 Admin Email
               </label>
-              <div className="relative rounded-xl border border-neutral-200 bg-white transition-all focus-within:border-mint-500 focus-within:ring-2 focus-within:ring-mint-500/20 hover:border-neutral-300">
+              <div className="relative rounded-xl border border-neutral-200 bg-surface transition-all focus-within:border-mint-500 focus-within:ring-2 focus-within:ring-mint-500/20 hover:border-neutral-300">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-neutral-400">
                   <Mail className="h-4 w-4" />
                 </div>
@@ -103,7 +103,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
               <label className="block text-xs font-bold text-neutral-700 mb-1.5">
                 Password
               </label>
-              <div className="relative rounded-xl border border-neutral-200 bg-white transition-all focus-within:border-mint-500 focus-within:ring-2 focus-within:ring-mint-500/20 hover:border-neutral-300">
+              <div className="relative rounded-xl border border-neutral-200 bg-surface transition-all focus-within:border-mint-500 focus-within:ring-2 focus-within:ring-mint-500/20 hover:border-neutral-300">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-neutral-400">
                   <Lock className="h-4 w-4" />
                 </div>

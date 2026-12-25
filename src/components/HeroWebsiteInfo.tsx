@@ -76,7 +76,7 @@ export const HeroWebsiteInfo: React.FC<HeroWebsiteInfoProps> = ({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder='Search websites, tools, "AI", "Design"...'
-            className="w-full rounded-xl border border-neutral-300 bg-white py-2.5 pl-10 pr-10 text-xs sm:text-sm text-black placeholder:text-neutral-400 shadow-2xs focus:border-black focus:outline-hidden focus:ring-1 focus:ring-black transition-all"
+            className="w-full rounded-xl border border-neutral-300 bg-surface py-2.5 pl-10 pr-10 text-xs sm:text-sm text-black placeholder:text-neutral-400 shadow-2xs focus:border-black focus:outline-hidden focus:ring-1 focus:ring-black transition-all"
           />
           {searchQuery && (
             <button
@@ -124,7 +124,7 @@ export const HeroWebsiteInfo: React.FC<HeroWebsiteInfoProps> = ({
               className={`rounded-full px-3 py-1 text-[11px] sm:text-xs font-bold transition-all cursor-pointer border ${
                 isSelected
                   ? 'bg-black text-white border-black shadow-2xs'
-                  : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 hover:text-black'
+                  : 'bg-surface text-neutral-600 border-neutral-200 hover:border-neutral-400 hover:text-black'
               }`}
             >
               {cat}

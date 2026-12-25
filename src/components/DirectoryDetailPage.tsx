@@ -45,10 +45,10 @@ const PRICE_STYLES: Record<DirectoryPrice, string> = {
 };
 
 const LINK_STYLES: Record<DirectoryLink, string> = {
-  dofollow: 'border-mint-200 bg-mint-50 text-mint-700',
+  dofollow: 'border-mint-200 bg-mint-50 text-blue-gradient',
   nofollow: 'border-neutral-200 bg-neutral-100 text-neutral-600',
   conditional: 'border-amber-200 bg-amber-50 text-amber-700',
-  unknown: 'border-neutral-200 bg-white text-neutral-500',
+  unknown: 'border-neutral-200 bg-surface text-neutral-500',
 };
 
 const Badge: React.FC<{ children: React.ReactNode; className: string }> = ({ children, className }) => (
@@ -125,7 +125,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
   ];
 
   return (
-    <main className="bg-white">
+    <main className="bg-surface">
       <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-neutral-500">
           <a
@@ -173,7 +173,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => playSound('click', soundEnabled)}
-                className="inline-flex items-center gap-1 text-neutral-700 hover:text-mint-700"
+                className="inline-flex items-center gap-1 text-neutral-700 hover:text-blue-gradient"
               >
                 <Globe2 className="h-3.5 w-3.5" />
                 {directory.siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}
@@ -190,7 +190,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
             </div>
           </div>
 
-          <div className="w-full shrink-0 rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs lg:w-64">
+          <div className="w-full shrink-0 rounded-2xl border border-neutral-200 bg-surface p-4 shadow-2xs lg:w-64">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Domain Rating</span>
               <span className="text-3xl font-black font-mono-num text-neutral-950">{directory.dr}</span>
@@ -211,7 +211,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
 
         <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {stats.map(({ label, value, icon: Icon }) => (
-            <div key={label} className="rounded-xl border border-neutral-200 bg-white px-3 py-3 shadow-2xs">
+            <div key={label} className="rounded-xl border border-neutral-200 bg-surface px-3 py-3 shadow-2xs">
               <Icon className="h-4 w-4 text-neutral-400" />
               <div className="mt-1.5 text-sm font-black text-neutral-950">{value}</div>
               <div className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">{label}</div>
@@ -224,22 +224,22 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
       <section className="border-y border-neutral-200 bg-neutral-50/60">
         <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-12">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mint-50 text-mint-700">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mint-50 text-blue-gradient">
               <ListChecks className="h-4 w-4" />
             </span>
             <SectionTitle>Submit your product, step by step</SectionTitle>
           </div>
           <div className="mt-6 grid gap-3 lg:grid-cols-3">
             {directory.steps.map((step, index) => (
-              <div key={step} className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xs">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-neutral-950 text-xs font-black text-white">
+              <div key={step} className="rounded-2xl border border-neutral-200 bg-surface p-5 shadow-2xs">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink-950 text-xs font-black text-white">
                   {index + 1}
                 </span>
                 <p className="mt-3 text-sm font-medium leading-relaxed text-neutral-700">{step}</p>
               </div>
             ))}
           </div>
-          <div className="mt-4 rounded-xl border border-mint-200 bg-mint-50 px-4 py-3 text-xs font-semibold leading-relaxed text-mint-800">
+          <div className="mt-4 rounded-xl border border-mint-200 bg-mint-50 px-4 py-3 text-xs font-semibold leading-relaxed text-blue-gradient">
             Tip: use the same listing kit everywhere. A consistent name, tagline, logo, and screenshots makes approvals
             faster and keeps your product recognizable across directories.
           </div>
@@ -258,7 +258,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
           <ul className="mt-4 space-y-2.5">
             {directory.requirements.map((item) => (
               <li key={item} className="flex items-start gap-2 text-sm font-medium text-neutral-700">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" />
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-gradient" />
                 {item}
               </li>
             ))}
@@ -299,7 +299,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
           <SectionTitle>{directory.name} FAQ</SectionTitle>
           <div className="mt-5 space-y-4">
             {faqs.map((faq) => (
-              <div key={faq.q} className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+              <div key={faq.q} className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-5">
                 <h3 className="text-sm font-bold text-neutral-950 sm:text-base">{faq.q}</h3>
                 <p className="mt-1.5 text-xs font-medium leading-relaxed text-neutral-500 sm:text-sm">{faq.a}</p>
               </div>
@@ -324,7 +324,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
             All directories
           </a>
         </div>
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-neutral-200 bg-white shadow-2xs">
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-neutral-200 bg-surface shadow-2xs">
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-neutral-200 bg-neutral-50 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
               <tr>
@@ -346,7 +346,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
                         playSound('click', soundEnabled);
                         navigateTo(`/product-directory/${item.slug}`);
                       }}
-                      className="font-bold text-neutral-950 group-hover:text-mint-700"
+                      className="font-bold text-neutral-950 group-hover:text-blue-gradient"
                     >
                       {item.name}
                     </a>
@@ -395,13 +395,13 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
                 playSound('click', soundEnabled);
                 navigateTo(`/product-directory/${hub.slug}`);
               }}
-              className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300"
+              className="rounded-full border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300"
             >
               {hub.label}
             </a>
           ))}
           {kindHub && (
-            <span className="rounded-full border border-mint-200 bg-mint-50 px-3 py-1.5 text-xs font-bold text-mint-700">
+            <span className="rounded-full border border-mint-200 bg-mint-50 px-3 py-1.5 text-xs font-bold text-blue-gradient">
               {kindHub.label}
             </span>
           )}
@@ -410,8 +410,8 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
 
       {/* CTA */}
       <section className="mx-auto w-full max-w-5xl px-4 pb-14 sm:px-6">
-        <div className="rounded-3xl bg-neutral-950 px-6 py-9 text-center sm:px-10 sm:py-12">
-          <Rocket className="mx-auto h-6 w-6 text-mint-400" />
+        <div className="rounded-3xl bg-ink-950 px-6 py-9 text-center sm:px-10 sm:py-12">
+          <Rocket className="mx-auto h-6 w-6 text-blue-gradient" />
           <h2 className="mt-3 text-2xl font-black tracking-tight text-white sm:text-3xl">
             List on TopSAAS before you pay for directories
           </h2>
@@ -426,7 +426,7 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
                 playSound('click', soundEnabled);
                 onOpenSubmit();
               }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-mint-500 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-mint-600 sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-gradient px-5 py-3 text-sm font-bold text-white transition-colors bg-blue-gradient-hover sm:w-auto"
             >
               Submit your SaaS free
               <ArrowRight className="h-4 w-4" />

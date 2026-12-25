@@ -10,7 +10,7 @@ const Shimmer: React.FC<{ className?: string }> = ({ className = '' }) => (
 
 /** Mirrors ProductTile — logo, rank, title, tagline, footer */
 export const SkeletonTile: React.FC = () => (
-  <div className="flex flex-col bg-white p-5 h-full">
+  <div className="flex flex-col bg-surface p-5 h-full">
     <div className="flex items-start justify-between">
       <Shimmer className="h-11 w-11 rounded-lg shrink-0" />
       <Shimmer className="h-3 w-6 rounded" />
@@ -51,7 +51,7 @@ export const SkeletonRows: React.FC<{ count?: number }> = ({ count = 8 }) => (
     {Array.from({ length: count }).map((_, i) => (
       <div
         key={`skeleton-row-${i}`}
-        className="flex w-full items-center gap-3.5 rounded-2xl border border-neutral-200/80 bg-white p-4 sm:gap-4"
+        className="flex w-full items-center gap-3.5 rounded-2xl border border-neutral-200/80 bg-surface p-4 sm:gap-4"
       >
         <Shimmer className="h-12 w-12 shrink-0 rounded-xl sm:h-14 sm:w-14" />
         <div className="min-w-0 flex-1 space-y-2">

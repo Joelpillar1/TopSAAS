@@ -8,7 +8,7 @@ import { prepareRichText } from '../utils/richText';
 import { uploadScreenshotToStorage } from '../utils/storage';
 import { RichTextEditor } from './RichTextEditor';
 import { LaunchWeekSelector } from './LaunchWeekSelector';
-import { getWeekByNumber, getWeekInfo, isProductInLaunchRound } from '../utils/weeks';
+import { getWeekByNumber, getWeekInfo, getWeekNumber, getWeeklyLaunchCap, isProductInLaunchRound } from '../utils/weeks';
 import { autofillWithOpenAI, formatAutofillErrorMessage } from '../utils/autofill';
 import { redirectToCheckout, WHOP_LINKS } from '../utils/whop';
 import { appendTrackkitParams } from '../utils/trackkit';
@@ -17,7 +17,7 @@ import { BorderBeam } from './BorderBeam';
 import { applyPageSeo } from '../utils/pageSeo';
 import { submitSeo } from '../utils/coreSeo';
 import { ProductLogo } from './ProductLogo';
-import { loadProducts, isProductUpvoted, isSponsorOnlyProduct } from '../utils/db';
+import { fetchLiveWeeklyLaunchCounts, loadProducts, isProductUpvoted, isSponsorOnlyProduct } from '../utils/db';
 import {
   DRAFT_KEY,
   STEP_KEY,
@@ -270,7 +270,7 @@ interface SubmitPageProps {
 }
 
 const inputClass = (invalid: boolean) =>
-  `w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 transition-shadow ${invalid
+  `w-full rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 transition-shadow ${invalid
     ? 'border-red-500/70 focus:border-red-500 focus:ring-red-500/25'
     : 'border-neutral-300 focus:border-neutral-900 focus:ring-neutral-900/10'
   }`;
@@ -516,6 +516,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
     const spotlightRankForCurrentWeek = (p: Product): number => {
       const key = `${p.id} ${p.name}`.toLowerCase();
+      // Yardlight (Verified Launch) — keep at the very top of the /submit upvote prompt
+      if (key.includes('prod-sub-1797242696498-1-y509ea') || p.name.trim().toLowerCase() === 'yardlight') return 0;
       // For Week 7, showcase Interval at the very top of the /submit upvote prompt
       if (currentWeek.weekNumber === 7) {
         if (key.includes('prod-sub-1797390121576-1-6yjzcs') || p.name.trim().toLowerCase() === 'interval') return 0;
@@ -571,6 +573,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
   const selectFreePlan = () => {
     playSound('click', soundEnabled);
+    hasCustomWeekPickRef.current = false;
     setSubmissionPlan('free');
   };
 
@@ -1051,6 +1054,43 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
       const isRelaunch = overrideAutoRelaunch !== undefined ? overrideAutoRelaunch : autoRelaunch;
       const isPaid = overridePaid !== undefined ? overridePaid : autoRelaunchPaid;
 
+      // Hard-gate free submissions to the 20/week cap using fresh live DB counts.
+      // Only paid priority launches (Verified Launch or Auto Weekly Relaunch) can bypass full weeks.
+      if (submissionPlan !== 'paid_19' && !isRelaunch) {
+        const liveCounts = await fetchLiveWeeklyLaunchCounts();
+        const currentWeekNum = getWeekNumber(Date.now());
+        const findFirstOpenWeek = () => {
+          for (let offset = 0; offset < 52; offset++) {
+            const w = currentWeekNum + offset;
+            if ((liveCounts[w] || 0) < getWeeklyLaunchCap(w)) return w;
+          }
+          return currentWeekNum;
+        };
+
+        const targetWeek = form.scheduledLaunchWeek;
+        const targetCount = targetWeek != null ? (liveCounts[targetWeek] || 0) : Infinity;
+        const targetCap = targetWeek != null ? getWeeklyLaunchCap(targetWeek) : 20;
+
+        if (targetWeek == null || targetWeek < currentWeekNum || targetCount >= targetCap) {
+          const nextOpenWeek = findFirstOpenWeek();
+          const nextInfo = getWeekByNumber(nextOpenWeek);
+          hasCustomWeekPickRef.current = false;
+          setForm((prev) => ({
+            ...prev,
+            scheduledLaunchWeek: nextOpenWeek,
+            scheduledLaunchDate: nextInfo.start,
+          }));
+          setBanner(
+            targetWeek != null && targetWeek >= currentWeekNum
+              ? `Week ${targetWeek} is full (${targetCount}/${targetCap} launches). Free launches are capped at ${targetCap} per week—we selected Week ${nextOpenWeek} for you, or choose Verified Launch to launch any week.`
+              : `Please select an open launch week (Week ${nextOpenWeek} is available), or choose Verified Launch to launch any week.`
+          );
+          playSound('error', soundEnabled);
+          setIsSubmitting(false);
+          return undefined;
+        }
+      }
+
       const newId = await onSubmit({
         name: form.name.trim(),
         tagline: form.tagline.trim(),
@@ -1175,7 +1215,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
   if (launched) {
     return (
       <div className="min-h-screen bg-neutral-50/50 text-neutral-900 font-sans py-6 sm:py-10 px-3.5 sm:px-6 flex items-center justify-center">
-        <div className="w-full max-w-xl">
+        <div className="w-full max-w-3xl">
           {/* ── 1. Compact Reassurance Header ── */}
           <div className="text-center space-y-1 mb-5">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200/90 px-3 py-0.5 text-[11px] font-bold text-emerald-700 shadow-2xs">
@@ -1192,12 +1232,12 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
           </div>
 
           {/* ── 2. The Premium $9 Verified Launch Upsell Card ── */}
-          <div className="relative rounded-3xl border border-blue-600 bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-white p-5 sm:p-6 shadow-xl shadow-blue-500/10 ring-2 ring-blue-600">
+          <div className="relative rounded-3xl border border-blue-600 pricing-gradient-card bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-surface p-5 sm:p-6 shadow-xl shadow-blue-500/10 ring-2 ring-blue-600">
             {/* Overlapping Top Badge */}
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-600 bg-blue-600 px-3.5 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-blue-600/25">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-600 bg-blue-gradient px-3.5 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-blue-600/25">
                 <Sparkles className="h-3 w-3 fill-white/20" />
-                <span>Most Popular · $9 Fast-Track Offer</span>
+                <span>Christmas Promo · $5.99 Fast-Track Offer</span>
               </span>
             </div>
 
@@ -1218,17 +1258,17 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               <div className="text-right shrink-0">
                 <div className="flex items-baseline gap-1.5 justify-end">
                   <span className="text-sm sm:text-base font-bold text-neutral-400 line-through font-sans">$15</span>
-                  <span className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight font-sans">$9.00</span>
+                  <span className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight font-sans">$5.99</span>
                   <span className="text-[11px] font-bold text-neutral-500 font-sans">one-time</span>
                 </div>
-                <p className="text-[10px] font-bold text-emerald-700">Limited offer · Lifetime listing</p>
+                <p className="text-[10px] font-bold text-emerald-700">Christmas Promo · Lifetime listing</p>
               </div>
             </div>
 
             {/* Compact 2-Column Perks List (Directly on Gradient, All Theme Color SVGs) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 py-3.5 border-b border-blue-100/80">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-600">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
                   <Clock className="h-3 w-3 stroke-[2.5]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
@@ -1237,7 +1277,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               </div>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-600">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
                   <Globe className="h-3 w-3 stroke-[2.5]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
@@ -1246,7 +1286,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               </div>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-600">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
                   <ShieldCheck className="h-3 w-3 stroke-[2.5]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
@@ -1255,7 +1295,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               </div>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-600">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
                   <Award className="h-3 w-3 stroke-[2.5]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
@@ -1264,7 +1304,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               </div>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-600">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
                   <FileText className="h-3 w-3 stroke-[2.5]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
@@ -1273,7 +1313,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               </div>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-600">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
                   <Sparkles className="h-3 w-3 stroke-[2.5]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
@@ -1282,7 +1322,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               </div>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-600">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
                   <Check className="h-3 w-3 stroke-[3]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
@@ -1291,7 +1331,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               </div>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-600">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
                   <Check className="h-3 w-3 stroke-[3]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
@@ -1315,7 +1355,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   </>
                 ) : (
                   <>
-                    <span>Upgrade {launched.name} to Verified — $9</span>
+                    <span>Upgrade {launched.name} to Verified — $5.99</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </>
                 )}
@@ -1323,7 +1363,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
               <div className="flex items-center justify-center gap-2 text-[10px] sm:text-[11px] text-neutral-500 font-medium">
                 <span className="inline-flex items-center gap-1">
-                  <ShieldCheck className="h-3 w-3 text-blue-600 shrink-0" />
+                  <ShieldCheck className="h-3 w-3 text-blue-gradient shrink-0" />
                   1-Click instant checkout
                 </span>
                 <span>·</span>
@@ -1369,8 +1409,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
   );
 
   return (
-    <div className="bg-white text-neutral-900 font-sans flex flex-col flex-1">
-      <main className="mx-auto w-full max-w-2xl flex-1 px-3.5 sm:px-6 pb-12 pt-4 sm:pt-6">
+    <div className="bg-surface text-neutral-900 font-sans flex flex-col flex-1">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-2 sm:px-4 pb-12 pt-4 sm:pt-6">
         <div ref={panelRef}>
           {/* ── Intro ── */}
           <div className="mb-5 pt-1">
@@ -1401,7 +1441,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
           )}
 
           {/* ── Step tabs ── */}
-          <div className="mb-5 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200 bg-white p-1 shadow-2xs" role="tablist" aria-label="Submission steps">
+          <div className="mb-5 grid grid-cols-4 gap-1 rounded-2xl border border-neutral-200 bg-surface p-1 shadow-2xs" role="tablist" aria-label="Submission steps">
             {STEPS.map((label, i) => {
               const active = step === i;
               const isCompleted = isStepComplete(i) && step > i;
@@ -1413,15 +1453,15 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   aria-selected={active}
                   onClick={() => handleTabClick(i)}
                   className={`flex items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-1.5 sm:px-2 py-2.5 text-xs font-bold transition-all cursor-pointer ${active
-                    ? 'bg-neutral-950 text-white shadow-2xs'
+                    ? 'bg-ink-950 text-white shadow-2xs'
                     : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950'
                     }`}
                 >
                   <span
                     className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black shrink-0 ${active
-                      ? 'bg-mint-500 text-white'
+                      ? 'bg-blue-gradient text-white'
                       : isCompleted
-                        ? 'bg-mint-500/20 text-mint-700 border border-mint-500/40'
+                        ? 'bg-mint-500/20 text-blue-gradient border border-mint-500/40'
                         : 'bg-neutral-100 text-neutral-600 border border-neutral-200'
                       }`}
                   >
@@ -1435,7 +1475,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
           {/* ── Step panels ── */}
           {step === 0 && (
-            <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-xs space-y-4">
+            <section className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-6 shadow-xs space-y-4">
               <div>
                 <label className={labelClass}>
                   Website URL <span className="text-red-400">*</span>
@@ -1596,17 +1636,17 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
                 {/* Selected category pill tag */}
                 {form.categories.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mb-3 p-2.5 rounded-xl border border-neutral-200 bg-white">
+                  <div className="flex flex-wrap gap-1.5 mb-3 p-2.5 rounded-xl border border-neutral-200 bg-surface">
                     {form.categories.slice(0, 1).map((cat) => (
                       <span
                         key={cat}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-mint-500/15 border border-mint-500/40 px-2.5 py-1 text-xs font-bold text-mint-700 shadow-2xs"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-mint-500/15 border border-mint-500/40 px-2.5 py-1 text-xs font-bold text-blue-gradient shadow-2xs"
                       >
                         <span>{cat}</span>
                         <button
                           type="button"
                           onClick={() => toggleCategory(cat)}
-                          className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-mint-500/30 text-mint-600 hover:text-white transition-colors cursor-pointer"
+                          className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-mint-500/30 text-blue-gradient hover:text-white transition-colors cursor-pointer"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -1623,7 +1663,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       setIsCategoryOpen((o) => !o);
                       setCategorySearch('');
                     }}
-                    className={`w-full flex items-center justify-between rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-neutral-900 transition-all cursor-pointer text-left ${showCategoryError
+                    className={`w-full flex items-center justify-between rounded-xl border bg-surface px-3.5 py-2.5 text-sm font-semibold text-neutral-900 transition-all cursor-pointer text-left ${showCategoryError
                       ? 'border-red-500/70'
                       : isCategoryOpen
                         ? 'border-neutral-900 ring-2 ring-neutral-900/10'
@@ -1642,7 +1682,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   </button>
 
                   {isCategoryOpen && (
-                    <div className="absolute left-0 right-0 top-full z-30 mt-1.5 rounded-xl border border-neutral-200 bg-white p-2 shadow-2xl space-y-2">
+                    <div className="absolute left-0 right-0 top-full z-30 mt-1.5 rounded-xl border border-neutral-200 bg-surface p-2 shadow-2xl space-y-2">
                       <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-500" />
                         <input
@@ -1666,12 +1706,12 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                                 type="button"
                                 onClick={() => toggleCategory(cat)}
                                 className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${selected
-                                  ? 'bg-mint-500/20 font-bold text-mint-700'
+                                  ? 'bg-mint-500/20 font-bold text-blue-gradient'
                                   : 'font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
                                   }`}
                               >
                                 <span className="truncate">{cat}</span>
-                                {selected && <Check className="h-3.5 w-3.5 shrink-0 text-mint-600 stroke-[3]" />}
+                                {selected && <Check className="h-3.5 w-3.5 shrink-0 text-blue-gradient stroke-[3]" />}
                               </button>
                             );
                           })
@@ -1699,8 +1739,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                           set('pricingModel', selected ? '' : opt.value);
                         }}
                         className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${selected
-                          ? 'border-neutral-950 bg-neutral-950 text-white'
-                          : 'border-neutral-200 bg-white hover:border-neutral-400 text-neutral-900'
+                          ? 'border-neutral-950 bg-ink-950 text-white'
+                          : 'border-neutral-200 bg-surface hover:border-neutral-400 text-neutral-900'
                           }`}
                       >
                         <span className={`block text-xs font-bold ${selected ? 'text-white' : 'text-neutral-900'}`}>
@@ -1727,7 +1767,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                     className="flex w-full items-center justify-between text-left cursor-pointer select-none"
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-white border border-neutral-200 shadow-2xs text-neutral-900 shrink-0">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-surface border border-neutral-200 shadow-2xs text-neutral-900 shrink-0">
                         <SlidersHorizontal className="h-3.5 w-3.5 text-neutral-800" />
                       </div>
                       <div>
@@ -1735,7 +1775,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                           <span className="text-xs font-bold text-neutral-950">
                             Add Advanced Details
                           </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-neutral-200 text-neutral-600 shadow-2xs">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface border border-neutral-200 text-neutral-600 shadow-2xs">
                             Optional
                           </span>
                         </div>
@@ -1744,7 +1784,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                         </p>
                       </div>
                     </div>
-                    <div className="h-6 w-6 rounded-lg border border-neutral-200 flex items-center justify-center bg-white shadow-2xs shrink-0">
+                    <div className="h-6 w-6 rounded-lg border border-neutral-200 flex items-center justify-center bg-surface shadow-2xs shrink-0">
                       <ChevronDown
                         className={`h-3.5 w-3.5 text-neutral-700 transition-transform duration-200 ${
                           showAdvancedDetails ? 'rotate-180' : ''
@@ -1793,12 +1833,12 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       <div className="border-t border-neutral-200 pt-4 space-y-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-mint-500/15 text-mint-600 border border-mint-500/30">
+                            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-mint-500/15 text-blue-gradient border border-mint-500/30">
                               <Tag className="h-3.5 w-3.5" />
                             </div>
                             <h3 className="text-xs font-bold text-neutral-950 flex items-center gap-1.5">
                               <span>Special Offer & Discount</span>
-                              <span className="rounded bg-mint-500/15 border border-mint-500/30 px-1.5 py-0.5 text-[9px] font-black text-mint-600">
+                              <span className="rounded bg-mint-500/15 border border-mint-500/30 px-1.5 py-0.5 text-[9px] font-black text-blue-gradient">
                                 Boosts Clicks
                               </span>
                             </h3>
@@ -1808,7 +1848,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                           </span>
                         </div>
 
-                        <div className="rounded-xl border border-neutral-200 bg-white p-3.5 sm:p-4 space-y-3.5">
+                        <div className="rounded-xl border border-neutral-200 bg-surface p-3.5 sm:p-4 space-y-3.5">
                           {/* Preset chips for quick fill */}
                           <div>
                             <div className="text-[10px] font-bold text-neutral-600 mb-1.5">
@@ -1828,8 +1868,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                                     }
                                   }}
                                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${form.offerDiscount === preset
-                                    ? 'bg-mint-500 text-white border border-mint-400 shadow-2xs'
-                                    : 'bg-white text-neutral-700 border border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-950'
+                                    ? 'bg-blue-gradient text-white border border-mint-400 shadow-2xs'
+                                    : 'bg-surface text-neutral-700 border border-neutral-200 hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-950'
                                     }`}
                                 >
                                   {preset}
@@ -1910,9 +1950,9 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
           )}
 
           {step === 1 && (
-            <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-xs">
+            <section className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-6 shadow-xs">
               <div className="flex flex-col sm:flex-row items-start gap-4">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-surface">
                   {form.logoDataUrl ? (
                     <img src={form.logoDataUrl} alt="Logo preview" className="h-full w-full object-contain" />
                   ) : autoLogoPreview ? (
@@ -1942,7 +1982,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                     onDrop={handleDrop}
                     className={`flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition-colors outline-none ${isDraggingLogo
                       ? 'border-neutral-900 bg-neutral-50'
-                      : 'border-neutral-300 bg-white hover:border-neutral-500 hover:bg-neutral-50/50'
+                      : 'border-neutral-300 bg-surface hover:border-neutral-500 hover:bg-neutral-50/50'
                       }`}
                   >
                     {form.logoDataUrl ? (
@@ -2054,7 +2094,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                         {/* Order / Cover Badge */}
                         <div className="absolute left-2 top-2 z-10">
                           {isFirst ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-mint-500 px-2 py-0.5 text-[10px] font-black text-white shadow-md">
+                            <span className="inline-flex items-center gap-1 rounded-md bg-blue-gradient px-2 py-0.5 text-[10px] font-black text-white shadow-md">
                               <Star className="h-3 w-3 fill-white" />
                               <span>#1 Cover</span>
                             </span>
@@ -2090,7 +2130,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                             }}
                             disabled={isFirst}
                             aria-label="Move left"
-                            className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-800/90 border border-neutral-200/60 text-white hover:bg-mint-500 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                            className="flex h-6 w-6 items-center justify-center rounded-md bg-ink-800/90 border border-neutral-200/60 text-white hover:bg-[linear-gradient(180deg,#3b82f6_0%,#2563eb_100%)] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                             title="Move earlier in gallery"
                           >
                             <ChevronLeft className="h-3.5 w-3.5" />
@@ -2104,7 +2144,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                                 e.stopPropagation();
                                 moveScreenshot(i, 0);
                               }}
-                              className="rounded-md bg-neutral-800/90 border border-neutral-200/60 px-2 py-0.5 text-[9px] font-bold text-neutral-300 hover:text-mint-600 hover:border-mint-500/60 transition-all cursor-pointer"
+                              className="rounded-md bg-ink-800/90 border border-neutral-200/60 px-2 py-0.5 text-[9px] font-bold text-neutral-300 hover:text-blue-gradient hover:border-mint-500/60 transition-all cursor-pointer"
                               title="Set this screenshot as main cover (#1)"
                             >
                               Set as Cover
@@ -2120,7 +2160,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                             }}
                             disabled={isLast}
                             aria-label="Move right"
-                            className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-800/90 border border-neutral-200/60 text-white hover:bg-mint-500 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                            className="flex h-6 w-6 items-center justify-center rounded-md bg-ink-800/90 border border-neutral-200/60 text-white hover:bg-[linear-gradient(180deg,#3b82f6_0%,#2563eb_100%)] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                             title="Move later in gallery"
                           >
                             <ChevronRight className="h-3.5 w-3.5" />
@@ -2135,7 +2175,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       type="button"
                       onClick={() => screenshotsInputRef.current?.click()}
                       disabled={isAddingShots}
-                      className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-950 disabled:opacity-60"
+                      className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-neutral-200 bg-surface text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-950 disabled:opacity-60"
                     >
                       {isAddingShots ? (
                         <>
@@ -2170,7 +2210,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               <div className="mt-6 border-t border-neutral-200 pt-6">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <label className="text-sm font-bold text-neutral-900 flex items-center gap-1.5">
-                    <Video className="h-4 w-4 text-mint-600" />
+                    <Video className="h-4 w-4 text-blue-gradient" />
                     <span>Demo Video URL</span>
                   </label>
                   <span className="text-[10px] font-semibold text-neutral-500">
@@ -2344,19 +2384,19 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
           )}
 
           {step === 2 && (
-            <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-xs space-y-6">
+            <section className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-6 shadow-xs space-y-6">
               {/* Founder Profile Picture */}
               <div>
                 <label className={labelClass}>Founder profile picture</label>
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-4 rounded-xl border border-neutral-200 bg-white">
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-4 rounded-xl border border-neutral-200 bg-surface">
                   {/* Photo Preview */}
-                  <div className="relative h-20 w-20 shrink-0 rounded-full overflow-hidden border-2 border-neutral-200 bg-white flex items-center justify-center shadow-md">
+                  <div className="relative h-20 w-20 shrink-0 rounded-full overflow-hidden border-2 border-neutral-200 bg-surface flex items-center justify-center shadow-md">
                     {form.creatorAvatar ? (
                       <img src={form.creatorAvatar} alt="Founder preview" className="h-full w-full object-cover" />
                     ) : defaultCreatorAvatar ? (
                       <img src={defaultCreatorAvatar} alt="Account avatar" className="h-full w-full object-cover" />
                     ) : (
-                      <span className="text-xl font-black text-mint-600">
+                      <span className="text-xl font-black text-blue-gradient">
                         {(form.creatorName || defaultCreatorName || 'F').slice(0, 1).toUpperCase()}
                       </span>
                     )}
@@ -2471,8 +2511,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       type="button"
                       onClick={() => set('creatorRole', role)}
                       className={`rounded-lg px-2 py-1 text-[10px] font-bold transition-colors cursor-pointer ${form.creatorRole === role
-                        ? 'bg-mint-500/15 text-mint-700 border border-mint-500/40'
-                        : 'bg-white text-neutral-700 border border-neutral-200 hover:text-neutral-950 hover:border-neutral-400 hover:bg-neutral-50'
+                        ? 'bg-mint-500/15 text-blue-gradient border border-mint-500/40'
+                        : 'bg-surface text-neutral-700 border border-neutral-200 hover:text-neutral-950 hover:border-neutral-400 hover:bg-neutral-50'
                         }`}
                     >
                       {role}
@@ -2498,8 +2538,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   <div
                     onClick={selectFreePlan}
                     className={`relative rounded-3xl border transition-all cursor-pointer flex flex-col justify-between p-5 sm:p-6 ${submissionPlan === 'free'
-                      ? 'border-neutral-900 bg-white shadow-xl shadow-neutral-900/5 ring-2 ring-neutral-950'
-                      : 'border-neutral-200/90 bg-white hover:border-neutral-300 hover:shadow-md'
+                      ? 'border-neutral-900 bg-surface shadow-xl shadow-neutral-900/5 ring-2 ring-neutral-950'
+                      : 'border-neutral-200/90 bg-surface hover:border-neutral-300 hover:shadow-md'
                       }`}
                   >
                     <div>
@@ -2527,25 +2567,25 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                         </p>
                         <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-700 font-medium">
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span><strong>Support {requiredUpvotes > 0 ? requiredUpvotes : 5} launches</strong> to unlock</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span>Public SaaS directory listing</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span>Community upvote ranking & discovery</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span>Dedicated product profile page</span>
@@ -2555,7 +2595,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                           {showAllStarterFeatures && (
                             <>
                               <li className="flex items-start gap-2.5 leading-snug animate-in fade-in-50 duration-150">
-                                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                                   <Check className="h-3 w-3 stroke-[3]" />
                                 </div>
                                 <span>Standard community review queue</span>
@@ -2598,8 +2638,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                         selectFreePlan();
                       }}
                       className={`w-full rounded-2xl py-3 px-4 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${submissionPlan === 'free'
-                        ? 'border border-neutral-900 bg-neutral-950 text-white shadow-xs'
-                        : 'border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 shadow-2xs'
+                        ? 'border border-neutral-900 bg-ink-950 text-white shadow-xs'
+                        : 'border border-neutral-200 bg-surface hover:bg-neutral-50 text-neutral-800 shadow-2xs'
                         }`}
                     >
                       <span>{submissionPlan === 'free' ? 'Selected ✓' : 'Select Starter →'}</span>
@@ -2609,14 +2649,14 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   {/* Option 2: Verified Launch ($9 / Product · One-time) with Overlapping Tag */}
                   <div
                     onClick={selectPaidPlan}
-                    className={`relative rounded-3xl border transition-all cursor-pointer flex flex-col justify-between p-5 sm:p-6 bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-white ${submissionPlan === 'paid_19'
+                    className={`relative rounded-3xl border transition-all cursor-pointer flex flex-col justify-between p-5 sm:p-6 pricing-gradient-card bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-surface ${submissionPlan === 'paid_19'
                       ? 'border-blue-600 shadow-xl shadow-blue-500/10 ring-2 ring-blue-600'
                       : 'border-slate-200/90 hover:border-blue-300 hover:shadow-md'
                       }`}
                   >
                     {/* Overlapping Most Popular Tag */}
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-600 bg-blue-600 px-3.5 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-blue-600/25">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-600 bg-blue-gradient px-3.5 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-blue-600/25">
                         <Sparkles className="h-3 w-3 fill-white/20" />
                         <span>Most Popular</span>
                       </span>
@@ -2629,7 +2669,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                           <VerifiedBadge className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
                         </div>
                         {submissionPlan === 'paid_19' && (
-                          <span className="shrink-0 whitespace-nowrap text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700">
+                          <span className="shrink-0 whitespace-nowrap text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-gradient">
                             Selected
                           </span>
                         )}
@@ -2639,13 +2679,17 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                         Fast-track 24h approval, category top-3 spot (7 days), dofollow SEO backlink, and verified badge.
                       </p>
 
-                      <div className="flex items-baseline gap-2 my-1.5 flex-wrap">
-                        <span className="text-lg sm:text-xl font-bold text-neutral-400 line-through font-sans">$15</span>
-                        <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">$9.00</span>
-                        <span className="text-xs font-semibold text-neutral-500 font-sans">/Product (One-time)</span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 self-center">
-                          Limited Offer
-                        </span>
+                      <div className="my-1.5">
+                        <div className="flex items-baseline gap-2 whitespace-nowrap">
+                          <span className="text-lg sm:text-xl font-bold text-neutral-400 line-through font-sans">$15</span>
+                          <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">$5.99</span>
+                          <span className="text-[11px] sm:text-xs font-semibold text-neutral-500 font-sans">/Product (One-time)</span>
+                        </div>
+                        <div className="mt-1.5">
+                          <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                            Christmas Promo
+                          </span>
+                        </div>
                       </div>
 
                       <div className="pt-2 mb-4 space-y-2.5">
@@ -2654,43 +2698,43 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                         </p>
                         <ul className="space-y-2.5 text-xs sm:text-[13px] text-neutral-800 font-medium">
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span><strong>Live within 24 hours</strong> (skip 14-day queue)</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span><strong>Permanent High-Authority DoFollow backlink</strong></span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span><strong>Official Verified Mint Badge</strong> on card & profile</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span><strong>Pinned Top 3</strong> in your primary category (7 Days)</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span><strong>1,000+ word story on /blog</strong></span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span>Indexed in <strong>/llms.txt &amp; Schema.org</strong> for AI search (ChatGPT, Perplexity &amp; Claude)</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
-                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200/90 text-emerald-600 mt-0.5">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span>Lifetime listing — <strong>zero recurring subscription fees</strong></span>
@@ -2707,14 +2751,14 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       }}
                       className="btn-primary w-full rounded-2xl py-3 px-4 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <span>{submissionPlan === 'paid_19' ? 'Selected ✓' : 'Get Verified Launch — $9 →'}</span>
+                      <span>{submissionPlan === 'paid_19' ? 'Selected ✓' : 'Get Verified Launch — $5.99 →'}</span>
                     </button>
                   </div>
                 </div>
               </div>
 
               {/* Target Launch Round / Date Picker */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-2xs">
                 <LaunchWeekSelector
                   selectedWeekNumber={form.scheduledLaunchWeek}
                   allowAnyWeek={submissionPlan === 'paid_19' || autoRelaunch}
@@ -2743,18 +2787,18 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   }}
                   className={`rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer select-none ${autoRelaunch
                     ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/30 shadow-xs'
-                    : 'border-neutral-200 bg-white hover:border-neutral-300'
+                    : 'border-neutral-200 bg-surface hover:border-neutral-300'
                     }`}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0 text-xl font-bold">
+                      <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-gradient flex items-center justify-center shrink-0 text-xl font-bold">
                         🚀
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-black text-neutral-950">Auto Weekly Relaunch</span>
-                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-gradient">
                             +$5 / week
                           </span>
                         </div>
@@ -2762,7 +2806,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                           Relaunch into active weekly voting rounds every Sunday automatically. Re-engage the community, reset weekly votes, and get fresh homepage exposure every week.
                         </p>
                         {autoRelaunch && (
-                          <p className="text-[11px] font-semibold text-blue-700 mt-1 flex items-center gap-1">
+                          <p className="text-[11px] font-semibold text-blue-gradient mt-1 flex items-center gap-1">
                             <Check className="h-3 w-3 stroke-[3]" />
                             <span>Selected: Payment of $5 will be prompted when you click Submit</span>
                           </p>
@@ -2771,11 +2815,11 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                     </div>
                     {/* Switch */}
                     <span
-                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${autoRelaunch ? 'bg-blue-600' : 'bg-neutral-300'
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${autoRelaunch ? 'bg-blue-gradient' : 'bg-neutral-300'
                         }`}
                     >
                       <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${autoRelaunch ? 'translate-x-4.5' : 'translate-x-1'
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface shadow-xs transition-transform ${autoRelaunch ? 'translate-x-4.5' : 'translate-x-1'
                           }`}
                       />
                     </span>
@@ -2787,7 +2831,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         </div>
 
         {/* ── Actions ── */}
-        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 shadow-2xs">
+        <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-surface px-4 py-3 shadow-2xs">
           <button
             type="button"
             onClick={handleSaveDraft}
@@ -2833,7 +2877,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   ) : (
                     <>
                       <span>⚡</span>
-                      <span>Launch Now - $9</span>
+                      <span>Launch Now - $5.99</span>
                     </>
                   )}
                 </button>
@@ -2847,7 +2891,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   className={`px-5 py-2.5 text-xs font-black transition-all rounded-xl select-none ${isSubmitting
                     ? 'btn-primary opacity-80 cursor-wait'
                     : autoRelaunch
-                      ? 'btn-primary bg-blue-600 hover:bg-blue-500 shadow-blue-500/25 cursor-pointer'
+                      ? 'btn-primary bg-blue-gradient bg-blue-gradient-hover shadow-blue-500/25 cursor-pointer'
                       : 'btn-primary cursor-pointer'
                     }`}
                   title={
@@ -2889,7 +2933,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         {/* ── Upvote Requirement Modal (shown on Free Submit) ── */}
         {isUpvoteModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-            <div className="relative w-full max-w-lg rounded-3xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="relative w-full max-w-lg rounded-3xl border border-neutral-200 bg-surface p-5 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
               <button
                 type="button"
                 onClick={() => {
@@ -2925,9 +2969,9 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       {requiredUpvotes}/{requiredUpvotes} upvoted — Free Launch Unlocked!
                     </span>
                   ) : (
-                    <span className="font-bold text-neutral-700 text-[10px] sm:text-[11px] bg-white border border-neutral-200 px-2.5 py-0.5 rounded-full shadow-2xs self-start sm:self-auto whitespace-nowrap">
+                    <span className="font-bold text-neutral-700 text-[10px] sm:text-[11px] bg-surface border border-neutral-200 px-2.5 py-0.5 rounded-full shadow-2xs self-start sm:self-auto whitespace-nowrap">
                       {sessionUpvotedCount}/{requiredUpvotes} upvoted ·{' '}
-                      <span className="text-blue-600 font-extrabold">{Math.max(0, requiredUpvotes - sessionUpvotedCount)} left</span>
+                      <span className="text-blue-gradient font-extrabold">{Math.max(0, requiredUpvotes - sessionUpvotedCount)} left</span>
                     </span>
                   )}
                 </div>
@@ -2935,7 +2979,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                 <div className="w-full bg-neutral-200 rounded-full h-2.5 overflow-hidden mt-2.5">
                   <div
                     className={`h-full rounded-full transition-all duration-300 ${
-                      isUpvoteRequirementMet ? 'bg-emerald-500' : 'bg-blue-600'
+                      isUpvoteRequirementMet ? 'bg-emerald-500' : 'bg-blue-gradient'
                     }`}
                     style={{
                       width: `${requiredUpvotes > 0 ? Math.min(100, Math.round((sessionUpvotedCount / requiredUpvotes) * 100)) : 100}%`
@@ -2953,7 +2997,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               </div>
 
               {/* Live Directory Products List */}
-              <div className="border border-neutral-200 rounded-2xl overflow-hidden shadow-2xs bg-white">
+              <div className="border border-neutral-200 rounded-2xl overflow-hidden shadow-2xs bg-surface">
                 <div className="bg-neutral-100/70 border-b border-neutral-200 px-3.5 py-2 text-[11px] font-bold text-neutral-600 flex items-center justify-between gap-2">
                   <span>{isShowingCurrentWeekOnly ? "This week's launches" : "Active launches"}</span>
                   <span>Click ▲ to upvote</span>
@@ -2981,7 +3025,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                             #{index + 1}
                           </div>
 
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xs">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-surface shadow-2xs">
                             <ProductLogo
                               src={logoSrc}
                               alt={prod.name}
@@ -3028,8 +3072,8 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                             title={upvoted ? 'Remove upvote' : 'Upvote this product'}
                             className={`flex flex-col items-center justify-center rounded-xl border py-1 px-2.5 min-w-[46px] transition-all cursor-pointer active:scale-95 shrink-0 ${
                               upvoted
-                                ? 'border-mint-500 bg-mint-500 text-white shadow-2xs'
-                                : 'border-neutral-200 bg-white text-neutral-800 hover:border-neutral-400 hover:bg-neutral-50 shadow-2xs'
+                                ? 'border-mint-500 bg-blue-gradient text-white shadow-2xs'
+                                : 'border-neutral-200 bg-surface text-neutral-800 hover:border-neutral-400 hover:bg-neutral-50 shadow-2xs'
                             }`}
                           >
                             <ChevronUp
@@ -3089,7 +3133,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         {/* ── Auto Weekly Relaunch Checkout Modal ── */}
         {isAutoRelaunchModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-            <div className="relative w-full max-w-lg rounded-3xl border border-neutral-200 bg-white p-6 sm:p-7 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="relative w-full max-w-lg rounded-3xl border border-neutral-200 bg-surface p-6 sm:p-7 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
               <button
                 type="button"
                 onClick={() => {
@@ -3103,13 +3147,13 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
               {/* Modal Header */}
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-2xl shadow-lg shadow-blue-500/25">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-gradient text-2xl shadow-lg shadow-blue-500/25">
                   🚀
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-lg font-black text-neutral-950">Auto Weekly Relaunch</h3>
-                    <span className="rounded-full bg-blue-100 border border-blue-200 px-2.5 py-0.5 text-[11px] font-black text-blue-800">
+                    <span className="rounded-full bg-blue-100 border border-blue-200 px-2.5 py-0.5 text-[11px] font-black text-blue-gradient">
                       Add-on
                     </span>
                   </div>
@@ -3126,11 +3170,11 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                     <span className="text-3xl sm:text-4xl font-black text-neutral-950">$5</span>
                     <span className="text-xs font-bold text-neutral-600"> / week</span>
                   </div>
-                  <span className="rounded-full bg-blue-600 px-3 py-1 text-[11px] font-bold text-white shadow-xs">
+                  <span className="rounded-full bg-blue-gradient px-3 py-1 text-[11px] font-bold text-white shadow-xs">
                     Cancel anytime
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-blue-950 leading-relaxed font-medium">
+                <p className="mt-2 text-xs text-blue-gradient leading-relaxed font-medium">
                   Every Sunday at 00:00, your SaaS is automatically relaunched into the active voting round. Your weekly votes reset, giving your product 52 high-traffic chances per year to win top rosettes and rank #1.
                 </p>
               </div>
@@ -3226,7 +3270,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                     }}
                     data-ml-goal="checkout_click"
                     data-ml-goal-plan="weekly_relaunch"
-                    className="btn-primary flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 px-5 py-2.5 text-xs font-black text-white shadow-md shadow-blue-600/25 cursor-pointer flex-1 sm:flex-none"
+                    className="btn-primary flex items-center justify-center gap-2 rounded-xl bg-blue-gradient bg-blue-gradient-hover px-5 py-2.5 text-xs font-black text-white shadow-md shadow-blue-600/25 cursor-pointer flex-1 sm:flex-none"
                   >
                     {isPayingRelaunch ? (
                       <>
@@ -3236,7 +3280,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                     ) : (
                       <>
                         <span>🚀</span>
-                        <span>Launch Now - $9</span>
+                        <span>Launch Now - $5.99</span>
                       </>
                     )}
                   </button>

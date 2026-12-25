@@ -1,6 +1,7 @@
 import type { Product } from '../types';
 import type { BuildGuide } from '../data/buildGuides';
 import type { BlogPost } from '../data/blogPosts';
+import type { AlternativeGuide } from '../data/alternatives';
 import { getProductSlug } from './slug';
 import { stripMarkup } from './plainCopy';
 
@@ -67,6 +68,13 @@ export const mrrSeo = (): SeoCopy =>
     `${SITE_URL}/mrr-calculator`
   );
 
+export const llmsTxtGeneratorSeo = (): SeoCopy =>
+  copy(
+    'Free llms.txt Generator & Validator | TopSAAS',
+    'Create and validate a spec-compliant /llms.txt file for your SaaS, API docs, or open-source project in seconds. 100% browser-based with token count and spec checks.',
+    `${SITE_URL}/llms-txt-generator`
+  );
+
 export const submitSeo = (): SeoCopy =>
   copy(
     'Submit & Launch Your Product | TopSAAS',
@@ -123,6 +131,13 @@ export const blogPostSeo = (post: BlogPost): SeoCopy =>
     `${SITE_URL}/blog/${post.slug}`
   );
 
+export const directorySubmissionSeo = (): SeoCopy =>
+  copy(
+    'Directory Submission Service: We Submit Your SaaS by Hand | TopSAAS',
+    'We submit your SaaS to 30 or 50 dofollow directories by hand, track every listing, and email you when it goes live. 30 directories for $39, 50 for $59. One-time payment.',
+    `${SITE_URL}/directory-submission`
+  );
+
 export const privacySeo = (): SeoCopy =>
   copy(
     'Privacy Policy: How TopSAAS Handles Your Data',
@@ -135,4 +150,18 @@ export const termsSeo = (): SeoCopy =>
     'Terms of Service: Rules for Using TopSAAS',
     'The rules for using TopSAAS: directory submission guidelines, fair play and anti-cheat policy, featured spot terms, intellectual property, and liability.',
     `${SITE_URL}/terms`
+  );
+
+export const alternativesHubSeo = (): SeoCopy =>
+  copy(
+    'Best SaaS, Launchpad & SEO Tool Alternatives (2027) | TopSAAS',
+    'Curated guides comparing the best alternatives to Product Hunt, BetaList, Uneed, Ahrefs, Semrush, Canva, Notion, and more—with pricing, DR, and dofollow status.',
+    `${SITE_URL}/alternatives`
+  );
+
+export const alternativeSeo = (guide: AlternativeGuide): SeoCopy =>
+  copy(
+    guide.seoTitle,
+    guide.seoDescription.slice(0, 160),
+    `${SITE_URL}/alternatives/${guide.slug}`
   );

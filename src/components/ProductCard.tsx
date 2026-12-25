@@ -83,11 +83,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 soundEnabled={soundEnabled}
                 campaign="product_card"
                 onTrackClick={onTrackClick}
-                className="font-bold text-neutral-950 hover:text-blue-600 hover:underline transition-colors truncate text-sm"
-                fallbackClassName="font-bold text-neutral-950 group-hover:text-mint-600 transition-colors truncate text-sm"
+                className="font-bold text-neutral-950 hover:text-blue-gradient hover:underline transition-colors truncate text-sm"
+                fallbackClassName="font-bold text-neutral-950 group-hover:text-blue-gradient transition-colors truncate text-sm"
               />
             ) : (
-              <span className="font-bold text-neutral-950 group-hover:text-mint-600 transition-colors truncate text-sm">
+              <span className="font-bold text-neutral-950 group-hover:text-blue-gradient transition-colors truncate text-sm">
                 {product.name}
               </span>
             )}
@@ -112,7 +112,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </span>
             )}
             {product.offerDiscount && (
-              <span className="rounded bg-mint-50 border border-mint-200 px-1.5 py-px text-[9px] font-black text-mint-700 shrink-0">
+              <span className="rounded bg-mint-50 border border-mint-200 px-1.5 py-px text-[9px] font-black text-blue-gradient shrink-0">
                 {product.offerDiscount}
               </span>
             )}
@@ -153,7 +153,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 onShareProduct(product);
               }}
               title="Share launch card & details"
-              className="inline-flex shrink-0 items-center justify-center h-5 w-5 rounded text-neutral-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+              className="inline-flex shrink-0 items-center justify-center h-5 w-5 rounded text-neutral-400 hover:text-blue-gradient hover:bg-blue-50 transition-colors cursor-pointer"
             >
               <Share2 className="h-3 w-3" />
             </button>
@@ -166,8 +166,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             onClick={handleUpvote}
             title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
             className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all cursor-pointer active:scale-95 ${upvoted
-                ? 'border-mint-500 bg-mint-500 text-white'
-                : 'border-neutral-200 bg-white text-neutral-700 hover:border-mint-500/60 hover:text-mint-600 hover:bg-mint-50'
+                ? 'border-mint-500 bg-blue-gradient text-white'
+                : 'border-neutral-200 bg-surface text-neutral-700 hover:border-mint-500/60 hover:text-blue-gradient hover:bg-mint-50'
               }`}
           >
             <ChevronUp className="h-3.5 w-3.5" />
@@ -178,7 +178,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     </>
   );
 
-  const sharedClass = `group relative overflow-hidden flex flex-col justify-between rounded-xl border bg-white p-3.5 transition-all duration-300 ease-out cursor-pointer h-full w-full hover:bg-neutral-100 hover:border-neutral-300 hover:shadow-md hover:-translate-y-0.5 ${cardHighlightClass}`;
+  const sharedClass = `group relative overflow-hidden flex flex-col justify-between rounded-xl border bg-surface p-3.5 transition-all duration-300 ease-out cursor-pointer h-full w-full hover:bg-neutral-100 hover:border-neutral-300 hover:shadow-md hover:-translate-y-0.5 ${cardHighlightClass}`;
 
   if (onOpenDetail) {
     return (

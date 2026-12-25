@@ -38,7 +38,7 @@ export const BADGE_OPTIONS: {
     sublabel: 'Clean light badge for dark sites',
     src: '/Share%20Badge/TopSAAS%20Type%201%20-%20light.png',
     fullUrl: 'https://www.topsaas.space/Share%20Badge/TopSAAS%20Type%201%20-%20light.png',
-    bg: 'bg-white',
+    bg: 'bg-surface',
     previewBg: 'bg-neutral-100',
   },
   {
@@ -56,7 +56,7 @@ export const BADGE_OPTIONS: {
     sublabel: 'Compact clean light badge',
     src: '/Share%20Badge/TopSAAS%20Type%202%20-%20light.png',
     fullUrl: 'https://www.topsaas.space/Share%20Badge/TopSAAS%20Type%202%20-%20light.png',
-    bg: 'bg-white',
+    bg: 'bg-surface',
     previewBg: 'bg-neutral-100',
   },
 ];
@@ -102,11 +102,11 @@ export const EmbedBadgeModal: React.FC<EmbedBadgeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md font-sans">
-      <div className="relative w-full max-w-xl rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-neutral-900 max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-xl rounded-2xl border border-neutral-200 bg-surface shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 text-neutral-900 max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-mint-500/15 border border-mint-500/30 text-mint-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-mint-500/15 border border-mint-500/30 text-blue-gradient">
               <Code2 className="h-4 w-4" />
             </div>
             <div>
@@ -134,7 +134,7 @@ export const EmbedBadgeModal: React.FC<EmbedBadgeModalProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px] font-bold text-neutral-500">
               <span>LIVE PREVIEW</span>
-              <span className="text-mint-600 font-medium">Clicking opens your directory listing</span>
+              <span className="text-blue-gradient font-medium">Clicking opens your directory listing</span>
             </div>
 
             <div
@@ -177,7 +177,7 @@ export const EmbedBadgeModal: React.FC<EmbedBadgeModalProps> = ({
                   } ${badge.bg}`}
                 >
                   {selectedVariant === badge.id && (
-                    <span className="absolute top-2 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-mint-500 shadow-xs">
+                    <span className="absolute top-2 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-blue-gradient shadow-xs">
                       <Check className="h-2.5 w-2.5 text-white" />
                     </span>
                   )}
@@ -210,7 +210,7 @@ export const EmbedBadgeModal: React.FC<EmbedBadgeModalProps> = ({
                   type="button"
                   onClick={() => setFormat('html')}
                   className={`px-2.5 py-0.5 rounded font-bold transition-all cursor-pointer ${
-                    format === 'html' ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:text-neutral-950'
+                    format === 'html' ? 'bg-ink-950 text-white' : 'text-neutral-600 hover:text-neutral-950'
                   }`}
                 >
                   HTML
@@ -219,7 +219,7 @@ export const EmbedBadgeModal: React.FC<EmbedBadgeModalProps> = ({
                   type="button"
                   onClick={() => setFormat('markdown')}
                   className={`px-2.5 py-0.5 rounded font-bold transition-all cursor-pointer ${
-                    format === 'markdown' ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:text-neutral-950'
+                    format === 'markdown' ? 'bg-ink-950 text-white' : 'text-neutral-600 hover:text-neutral-950'
                   }`}
                 >
                   Markdown
@@ -228,7 +228,7 @@ export const EmbedBadgeModal: React.FC<EmbedBadgeModalProps> = ({
                   type="button"
                   onClick={() => setFormat('image_url')}
                   className={`px-2.5 py-0.5 rounded font-bold transition-all cursor-pointer ${
-                    format === 'image_url' ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:text-neutral-950'
+                    format === 'image_url' ? 'bg-ink-950 text-white' : 'text-neutral-600 hover:text-neutral-950'
                   }`}
                 >
                   Image URL
@@ -243,8 +243,8 @@ export const EmbedBadgeModal: React.FC<EmbedBadgeModalProps> = ({
                 onClick={handleCopy}
                 className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer shadow-xs ${
                   copied
-                    ? 'bg-mint-500 text-white'
-                    : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-100 hover:text-neutral-950'
+                    ? 'bg-blue-gradient text-white'
+                    : 'bg-surface text-neutral-700 border border-neutral-200 hover:bg-neutral-100 hover:text-neutral-950'
                 }`}
               >
                 {copied ? (
@@ -279,7 +279,7 @@ export const EmbedBadgeModal: React.FC<EmbedBadgeModalProps> = ({
             type="button"
             onClick={handleCopy}
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black transition-all cursor-pointer shadow-sm ${
-              copied ? 'bg-mint-500 text-white' : 'bg-neutral-950 text-white hover:bg-neutral-800'
+              copied ? 'bg-blue-gradient text-white' : 'bg-ink-950 text-white hover:bg-ink-800'
             }`}
           >
             {copied ? (

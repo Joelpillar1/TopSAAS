@@ -241,7 +241,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               href={BENTO_PDF_META.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-neutral-200 bg-white px-2 sm:px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors shrink-0 whitespace-nowrap shadow-2xs"
+              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2 sm:px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors shrink-0 whitespace-nowrap shadow-2xs"
               title="View BentoPDF source on GitHub"
             >
               <Github className="h-3.5 w-3.5 shrink-0" />
@@ -251,7 +251,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               href={BENTO_PDF_META.dockerPackageUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden md:inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors shrink-0 whitespace-nowrap shadow-2xs"
+              className="hidden md:inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors shrink-0 whitespace-nowrap shadow-2xs"
               title="Inspect Docker container on GitHub Container Registry"
             >
               <Package className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
@@ -262,7 +262,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               href={BENTO_PDF_META.officialWebsite}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg bg-neutral-900 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-white shadow-2xs hover:bg-neutral-800 transition-colors shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-1 sm:gap-1.5 rounded-lg bg-ink-900 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-white shadow-2xs hover:bg-ink-800 transition-colors shrink-0 whitespace-nowrap"
               title="Open Official BentoPDF Live Application"
             >
               <Globe className="h-3.5 w-3.5 text-neutral-300 shrink-0" />
@@ -276,14 +276,14 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
       {/* ── Main Content Container (no inner sidebar; outer sponsor rails sit outside) ── */}
       <div className="mx-auto max-w-4xl px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
         {/* ── View Switcher Bar (Overview + 4 SaaS Blueprints) ── */}
-        <div className="rounded-2xl border border-neutral-200 bg-white p-2 shadow-2xs">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-2 shadow-2xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => handleSelectView('overview')}
               className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 activeView === 'overview'
-                  ? 'bg-neutral-900 text-white shadow-2xs font-semibold'
+                  ? 'bg-ink-900 text-white shadow-2xs font-semibold'
                   : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
               }`}
             >
@@ -291,7 +291,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               <span>Overview &amp; 51 Tools</span>
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono leading-none ${
-                  activeView === 'overview' ? 'bg-neutral-800 text-neutral-200' : 'bg-neutral-100 text-neutral-600'
+                  activeView === 'overview' ? 'bg-ink-800 text-neutral-200' : 'bg-neutral-100 text-neutral-600'
                 }`}
               >
                 51
@@ -307,7 +307,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                   onClick={() => handleSelectView(idea.id)}
                   className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-neutral-900 text-white shadow-2xs font-semibold'
+                      ? 'bg-ink-900 text-white shadow-2xs font-semibold'
                       : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
                   }`}
                 >
@@ -315,7 +315,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                   <span>{idea.name}</span>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[10px] font-mono leading-none ${
-                      isSelected ? 'bg-neutral-800 text-neutral-200' : 'bg-neutral-100 text-neutral-500'
+                      isSelected ? 'bg-ink-800 text-neutral-200' : 'bg-neutral-100 text-neutral-500'
                     }`}
                   >
                     {idea.pricing.split(' ')[0]}
@@ -385,7 +385,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* Architecture Core Pillars */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-100">
                   <div>
                     <h2 className="text-sm sm:text-base font-bold text-neutral-950">
@@ -400,7 +400,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                     <button
                       type="button"
                       onClick={handleCopyDocker}
-                      className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-900 px-3 py-1.5 text-xs font-mono font-medium text-neutral-200 hover:bg-neutral-800 transition-all cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-ink-900 px-3 py-1.5 text-xs font-mono font-medium text-neutral-200 hover:bg-ink-800 transition-all cursor-pointer shrink-0"
                       title="Copy Docker Run command"
                     >
                       <Terminal className="h-3.5 w-3.5 text-neutral-400" />
@@ -411,7 +411,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                       href={BENTO_PDF_META.dockerPackageUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors shadow-2xs"
                       title="Inspect Docker container package on GHCR"
                     >
                       <Package className="h-3.5 w-3.5 text-neutral-500" />
@@ -435,7 +435,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* Tools Filter Bar */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-4 space-y-3">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
@@ -459,7 +459,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search 51 tools..."
-                      className="w-full rounded-lg border border-neutral-200 bg-neutral-50/60 py-1.5 pl-9 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:bg-white focus:outline-none transition-all"
+                      className="w-full rounded-lg border border-neutral-200 bg-neutral-50/60 py-1.5 pl-9 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:bg-surface focus:outline-none transition-all"
                     />
                     {searchQuery && (
                       <button
@@ -492,14 +492,14 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                         }}
                         className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                           isSelected
-                            ? 'bg-neutral-900 text-white shadow-2xs'
+                            ? 'bg-ink-900 text-white shadow-2xs'
                             : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-900'
                         }`}
                       >
                         <span>{cat}</span>
                         <span
                           className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono ${
-                            isSelected ? 'bg-neutral-800 text-white' : 'bg-neutral-200/80 text-neutral-600'
+                            isSelected ? 'bg-ink-800 text-white' : 'bg-neutral-200/80 text-neutral-600'
                           }`}
                         >
                           {count}
@@ -518,7 +518,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                     <div
                       key={tool.id}
                       id={`tool-${tool.slug}`}
-                      className={`rounded-xl border transition-all duration-150 overflow-hidden bg-white ${
+                      className={`rounded-xl border transition-all duration-150 overflow-hidden bg-surface ${
                         isExpanded
                           ? 'border-neutral-400 shadow-2xs'
                           : 'border-neutral-200 hover:border-neutral-300'
@@ -584,7 +584,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* Architectural FAQs */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 space-y-4">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <HelpCircle className="h-4 w-4 text-neutral-700" />
@@ -617,7 +617,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                         </button>
 
                         {isOpen && (
-                          <div className="p-3.5 pt-1 border-t border-neutral-100 text-xs text-neutral-600 leading-relaxed font-normal bg-white">
+                          <div className="p-3.5 pt-1 border-t border-neutral-100 text-xs text-neutral-600 leading-relaxed font-normal bg-surface">
                             {faq.answer}
                           </div>
                         )}
@@ -655,10 +655,10 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                           playSound('click', soundEnabled);
                           navigateTo(link.url);
                         }}
-                        className="group flex items-start justify-between gap-3 py-2 border-b border-neutral-100 last:border-0 hover:text-blue-600 transition-colors"
+                        className="group flex items-start justify-between gap-3 py-2 border-b border-neutral-100 last:border-0 hover:text-blue-gradient transition-colors"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-neutral-900 group-hover:text-blue-600 transition-colors">{link.title}</div>
+                          <div className="text-xs font-semibold text-neutral-900 group-hover:text-blue-gradient transition-colors">{link.title}</div>
                           <p className="text-[11px] text-neutral-500 mt-0.5 leading-relaxed">{link.description}</p>
                         </div>
                         <span className="text-[10px] font-mono text-neutral-400 shrink-0 mt-0.5">{link.badge} →</span>
@@ -682,9 +682,9 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                         className="group flex items-start justify-between gap-3 py-2 border-b border-neutral-100 last:border-0"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-neutral-900 group-hover:text-blue-600 transition-colors flex items-center gap-1">
+                          <div className="text-xs font-semibold text-neutral-900 group-hover:text-blue-gradient transition-colors flex items-center gap-1">
                             {link.title}
-                            <ExternalLink className="h-2.5 w-2.5 text-neutral-400 group-hover:text-blue-600 shrink-0" />
+                            <ExternalLink className="h-2.5 w-2.5 text-neutral-400 group-hover:text-blue-gradient shrink-0" />
                           </div>
                           <p className="text-[11px] text-neutral-500 mt-0.5 leading-relaxed">{link.description}</p>
                         </div>
@@ -701,7 +701,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
           {activeIdea && (
             <div className="space-y-6">
               {/* Idea Header */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-6 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-700 border border-neutral-200">
                     {activeIdea.badge}
@@ -749,7 +749,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* 1. Market & Customer ICP */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-6 space-y-4">
                 <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
                   <Target className="h-4 w-4 text-neutral-700" />
                   <h2 className="text-sm sm:text-base font-bold text-neutral-950">
@@ -776,7 +776,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* 2. The Problem & Incumbent Flaws */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-6 space-y-4">
                 <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
                   <AlertTriangle className="h-4 w-4 text-neutral-700" />
                   <h2 className="text-sm sm:text-base font-bold text-neutral-950">
@@ -804,7 +804,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* 3. The Product Solution */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-6 space-y-4">
                 <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
                   <Boxes className="h-4 w-4 text-neutral-700" />
                   <h2 className="text-sm sm:text-base font-bold text-neutral-950">
@@ -827,7 +827,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* 4. Search Analytics & Market Demand */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-6 space-y-4">
                 <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
                   <TrendingUp className="h-4 w-4 text-neutral-700" />
                   <h2 className="text-sm sm:text-base font-bold text-neutral-950">
@@ -864,7 +864,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* 5. Zero-Ad-Spend Customer Acquisition */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-6 space-y-4">
                 <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
                   <Send className="h-4 w-4 text-neutral-700" />
                   <h2 className="text-sm sm:text-base font-bold text-neutral-950">
@@ -883,7 +883,7 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
               </div>
 
               {/* 6. Technical Delta on BentoPDF */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-6 space-y-4">
                 <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
                   <Wrench className="h-4 w-4 text-neutral-700" />
                   <h2 className="text-sm sm:text-base font-bold text-neutral-950">
@@ -910,14 +910,14 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-neutral-200 bg-neutral-900 p-3.5 text-xs text-neutral-300 font-mono">
+                <div className="rounded-xl border border-neutral-200 bg-ink-900 p-3.5 text-xs text-neutral-300 font-mono">
                   <span className="text-neutral-400">// Architecture Note: </span>
                   {activeIdea.technicalDelta.architectureNote}
                 </div>
               </div>
 
               {/* Cross-Link & Next Steps */}
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-4">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 pb-3">
                   <div>
                     <h3 className="text-xs sm:text-sm font-bold text-neutral-950">Next Steps &amp; Ecosystem Resources</h3>
@@ -947,10 +947,10 @@ export const OpenSourceBentoPdfPage: React.FC<OpenSourceBentoPdfPageProps> = ({
                       className="group flex items-start justify-between gap-3 py-2.5 border-b border-neutral-100 last:border-0 hover:text-neutral-950 transition-colors"
                     >
                       <div>
-                        <div className="text-xs font-semibold text-neutral-900 group-hover:text-blue-600 transition-colors">{item.label}</div>
+                        <div className="text-xs font-semibold text-neutral-900 group-hover:text-blue-gradient transition-colors">{item.label}</div>
                         <p className="text-[11px] text-neutral-500 mt-0.5">{item.desc}</p>
                       </div>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-neutral-400 shrink-0 mt-0.5 group-hover:text-blue-600 transition-colors" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-neutral-400 shrink-0 mt-0.5 group-hover:text-blue-gradient transition-colors" />
                     </a>
                   ))}
                 </div>

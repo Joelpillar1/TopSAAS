@@ -51,7 +51,7 @@ export const DealsToggle: React.FC<DealsToggleProps> = ({
       className={`relative overflow-hidden rounded-2xl border transition-all duration-300 ${
         stealsOnly
           ? 'border-amber-400/60 bg-amber-50/80 shadow-xs ring-1 ring-amber-300'
-          : 'border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-100'
+          : 'border-neutral-200 bg-surface hover:border-neutral-300 hover:bg-neutral-100'
       } ${className}`}
     >
       <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
@@ -119,16 +119,16 @@ export const DealsToggle: React.FC<DealsToggleProps> = ({
             aria-label="Toggle Steals Only deals filter"
             onClick={handleToggle}
             className={`group relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white ${
-              stealsOnly ? 'bg-mint-500' : 'bg-neutral-200 hover:bg-neutral-300'
+              stealsOnly ? 'bg-blue-gradient' : 'bg-neutral-200 hover:bg-neutral-300'
             }`}
           >
             <span
-              className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition duration-300 ease-out flex items-center justify-center ${
+              className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface shadow-sm transition duration-300 ease-out flex items-center justify-center ${
                 stealsOnly ? 'translate-x-5' : 'translate-x-0'
               }`}
             >
               {stealsOnly ? (
-                <Check className="h-3.5 w-3.5 text-mint-700 stroke-[3]" />
+                <Check className="h-3.5 w-3.5 text-blue-gradient stroke-[3]" />
               ) : (
                 <Flame className="h-3 w-3 text-neutral-400" />
               )}

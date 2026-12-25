@@ -83,6 +83,299 @@ export interface BlogPost {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'yardlight-self-hosted-analytics-visits-to-sales',
+    title: 'Yardlight: Self-Hosted Analytics That Connects Visits to Sales',
+    seoTitle: 'Yardlight Review: Self-Hosted Analytics That Connects Visits to Sales | TopSAAS',
+    tagline:
+      'See which landing pages, campaigns, AI referrals, and search queries actually produce paying customers - with self-hosted, cookie-free analytics that costs $49 once for unlimited websites.',
+    directAnswer:
+      'Yardlight (yardlight.keepyard.dev) is a self-hosted web analytics tool created by Roman Likhachev that connects website visits to sales. It records the first page, referrer, and campaign for each visit, passes a daily visitor ID to checkout, and matches same-day Stripe, Paddle, Polar, or Gumroad orders to the page that brought the buyer in. The app runs on your own Linux server or Docker host, stores visits in one SQLite file without cookies or visitor IPs, adds live visitors, goals, funnels, visitor paths, Search Console reports, AI referral tracking, and a read-only MCP server for AI assistants, and costs $49 once for unlimited owned websites plus full source code.',
+    category: 'Product Review',
+    publishedAt: 'December 24, 2026',
+    updatedAt: 'December 24, 2026',
+    readTime: '9 min read',
+    featured: true,
+    coverGradient: 'from-ink-900 via-slate-800 to-amber-700',
+    coverImage: '/blog/yardlight-self-hosted-analytics.webp',
+    tags: [
+      'Self-Hosted Analytics',
+      'Yardlight',
+      'Web Analytics',
+      'Sales Attribution',
+      'Privacy Analytics',
+      'Indie SaaS',
+    ],
+    author: TOPSAAS_AUTHOR,
+    keyTakeaways: [
+      'Yardlight connects visits to revenue by matching a daily visitor ID passed to checkout with the first landing page that visitor saw during the same UTC day.',
+      'It connects Stripe Checkout, Paddle Billing, Polar, and Gumroad orders to landing pages, campaigns, referral sources, and AI referrals from ChatGPT, Claude, and Perplexity.',
+      'The dashboard includes live visitors, goals, funnels that can end with a confirmed payment, visitor paths, scroll depth, button tracking, automatic form tracking, and Search Console reports.',
+      'Yardlight is self-hosted in a single SQLite file, uses no cookies, stores no visitor IPs, and ships a 1.3 KB gzipped tracker that can run on your own domain.',
+      'A $49 one-time licence covers unlimited websites you or your business own, includes the full UI and backend source code, and includes all 1.x updates - with no monthly or per-visitor fees.',
+    ],
+    intro: [
+      'Most website owners can see two disconnected numbers: how many people visited a page, and how many people paid at checkout. What usually stays hidden is the link between them. Your most popular tutorial might bring thousands of readers who never buy, while a quiet setup guide could be responsible for half of your revenue.',
+      '[Yardlight](https://yardlight.keepyard.dev/) (listed as a Verified Launch on [TopSAAS](/products/yardlight)) was built by **Roman Likhachev**, founder of Grizzly Templates, to answer a deceptively practical question: *which page led to your last sale?* Instead of bolting revenue reports onto a hosted analytics subscription, Yardlight runs on your own server, keeps your data in SQLite, and connects visits to orders from the payment providers indie founders actually use.',
+      'In this launch breakdown, we examine how Yardlight attributes a sale to a landing page, what its live dashboard, funnels, Search Console integration, and MCP server can do, how its privacy model works, and whether a $49 one-time self-hosted licence makes sense for your stack.',
+    ],
+    sections: [
+      {
+        id: 'at-a-glance',
+        title: 'Yardlight at a Glance',
+        paragraphs: [
+          'Here is the verified overview of Yardlight capabilities, pricing, integrations, and hosting requirements:',
+        ],
+        table: {
+          caption: 'Yardlight Specifications & Verified Launch Overview',
+          headers: ['Detail', 'Verified Specification'],
+          rows: [
+            ['Product Name & Listing', 'Yardlight (Official site: yardlight.keepyard.dev - TopSAAS profile: /products/yardlight)'],
+            ['Founder', 'Roman Likhachev (Keepyard, Finland)'],
+            ['Primary Category', 'Analytics & Data - Self-Hosted Web & Sales Analytics'],
+            ['Pricing Model', 'Paid one-time: $49 or EUR 49 (VAT may apply), all 1.x updates included'],
+            ['Licence Coverage', 'Unlimited websites owned by you or your business; resale and client hosting excluded'],
+            ['Hosting Options', 'Docker or Linux binary on your own HTTPS server; data stored in one SQLite file'],
+            ['Payment Integrations', 'Stripe Checkout & Payment Links, Paddle Billing, Polar Checkout Links, Gumroad Ping'],
+            ['Attribution Window', 'Same UTC day via a daily visitor ID passed to checkout; no cross-day or cross-device tracking'],
+            ['Search & AI Features', 'Google Search Console sync, AI referrals (ChatGPT, Claude, Perplexity), read-only 12-tool MCP server'],
+            ['Privacy Model', 'No cookies, no stored visitor IPs, anonymous daily ID that differs for each site'],
+            ['Tracker Size', 'About 1.3 KB gzipped; can be served from your own domain'],
+          ],
+        },
+      },
+      {
+        id: 'why-visits-to-sales',
+        title: 'Why Page Views and Checkout Totals Do Not Tell the Whole Story',
+        paragraphs: [
+          'Imagine your most popular article gets thousands of visits, a short setup guide gets a few hundred, and your checkout shows a healthy number of orders. None of those reports tells you which page brought the buyer in.',
+          'A traditional analytics tool can show that readers landed on `/pricing`, but that is often the last stop, not the first one. A payment dashboard can show that a $49 sale arrived today, but it rarely tells you whether the buyer started on a blog post, a documentation page, a newsletter link, or an AI assistant referral.',
+          'That missing connection makes content decisions guesswork. Teams end up optimizing the pages that look busy instead of the pages that introduce paying customers.',
+        ],
+        statCallout: {
+          number: '$49',
+          label: 'One-Time Licence for Unlimited Sites',
+          context:
+            'Run Yardlight on every website you own with full source code, no monthly subscription, and no per-visitor pricing.',
+        },
+      },
+      {
+        id: 'how-attribution-works',
+        title: 'How Yardlight Connects a Visit to a Sale',
+        paragraphs: [
+          'Yardlight starts by recording the **first page, referral source, and campaign** for each visit. When a visitor reaches checkout, you pass their daily visitor ID along with the order. When payment is confirmed, Yardlight matches the order back to that first-page visit.',
+          'In the sample shop shown in the [live demo](https://yardlight.keepyard.dev/demo), a reader lands on a Docker guide, checks the pricing page, and buys a $49 licence. The Docker guide gets credit for the sale because it was the first page the buyer visited that UTC day. The pricing page still played a role - and funnels let you inspect that route - but Yardlight separates *introduction* from *decision support*.',
+        ],
+        image: {
+          src: 'https://media.topsaas.space/screenshots/Yardlight-1797242572167-0l98c8.webp',
+          alt: 'Yardlight self-hosted analytics dashboard showing live visitors, goals, revenue by entry page, funnels, Search Console, and recent visitors',
+          caption: 'Yardlight brings goals, revenue by entry page, funnels, Search Console data, and recent visitors into one self-hosted dashboard.',
+        },
+        subsections: [
+          {
+            title: '1. One Handoff for Each Checkout Provider',
+            paragraphs: [
+              'Yardlight documents the exact field for each provider: a Stripe Payment Link can carry the daily visitor ID in `client_reference_id`, Paddle Billing accepts the same ID in custom data, and a Polar Checkout Link uses `reference_id`. Gumroad connects through Gumroad Ping.',
+              'If your application creates checkout sessions on the server, you pass the same identifier in metadata so the confirmed order can be matched when the provider sends its event.',
+            ],
+          },
+          {
+            title: '2. When a Sale Cannot Be Matched',
+            paragraphs: [
+              'Attribution is intentionally simple and honest. Yardlight matches orders to visits from the **same UTC day** using the daily visitor ID. It does not follow people across days or devices.',
+              'If a buyer returns a week later with no same-day match, the sale still counts. Yardlight can fall back to available campaign tags or referrers, and if no attribution is available the landing page stays unknown instead of inventing a false match.',
+            ],
+          },
+          {
+            title: '3. One-Time Purchases, Not Recurring Revenue',
+            paragraphs: [
+              'Yardlight 1.4.0 tracks one-time Stripe Checkout purchases and completed Paddle checkouts. Stripe subscriptions and automatic Paddle renewals are intentionally excluded - use your billing dashboard for MRR and churn, and use Yardlight to understand which pages bring customers into the funnel.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'live-dashboard-goals-funnels',
+        title: 'Live Visitors, Goals, Funnels & Visitor Paths',
+        paragraphs: [
+          'Yardlight is not just a revenue attribution table. The main dashboard combines real-time activity with the reports you need to diagnose why a page does or does not convert.',
+          'The **live visitors** view shows everyone active in the last five minutes as characters on a globe. Select a visitor to see where they came from and which pages they opened. Below that, goals, funnels, and visitor paths show how people move through your site.',
+        ],
+        table: {
+          caption: 'Inside the Yardlight Analytics Dashboard',
+          headers: ['Report', 'What It Answers', 'Why It Matters'],
+          rows: [
+            ['Live visitors', 'Who is on the site right now, where they came from, and which pages they opened', 'Sanity-check tracking during setup and watch launches unfold in real time'],
+            ['Revenue', 'Orders and revenue grouped by Source, Campaign, Ref tag, Entry page, Country, or Product', 'See which landing pages, campaigns, and payment providers produce sales'],
+            ['Goals', 'Prefix, exact-path, and event goals such as docs views, pricing visits, signups, or outbound clicks', 'Measure meaningful actions without building custom dashboards'],
+            ['Funnels', 'Step-by-step drop-off, including a confirmed payment as the final step in 1.4.0', 'Find the page where readers stop before becoming buyers'],
+            ['Visitor paths', 'Common routes buyers and non-buyers take through the site', 'Compare short checkout paths with longer content-assisted journeys'],
+            ['Engagement', 'Scroll depth, button views and clicks, automatic form tracking, and custom event properties', 'See whether readers actually saw an offer and whether they acted on it'],
+            ['Automated traffic', 'Suspected bots reviewed separately from human visitors', 'Keep crawler noise from distorting traffic and conversion decisions'],
+          ],
+        },
+        proTip:
+          'Open the sample dashboard before installing anything. It contains 30 sample orders and a tour that shows how Source, Entry, Campaign, Provider, and Funnels answer different questions.',
+      },
+      {
+        id: 'search-console-ai-referrals-mcp',
+        title: 'Google Search Console, AI Referrals & a Read-Only MCP Server',
+        paragraphs: [
+          'Yardlight brings search and AI discovery into the same place as on-site behavior. Connect a Google Search Console property to see queries, impressions, clicks, and pages beside visits, goals, and sales.',
+          'The free [Search Console Opportunity Finder](https://yardlight.keepyard.dev/search-console-opportunity-finder) is a lightweight way to preview the workflow: find pages that rank well but earn few clicks, then decide what to improve.',
+        ],
+        subsections: [
+          {
+            title: '1. AI Referral Attribution',
+            paragraphs: [
+              'Yardlight follows referrals from **ChatGPT, Claude, and Perplexity** to landing pages and paid orders. That helps you see when an AI answer sends a buyer to a documentation page or comparison article, even though the original conversation stays outside your analytics.',
+            ],
+          },
+          {
+            title: '2. Ask an Assistant About Your Own Reports',
+            paragraphs: [
+              'Yardlight ships an MCP server with 12 read-only tools. Connect Claude, Cursor, or another MCP client with a revocable token, then ask questions such as which post is close to page one on Google or which pages bring the most visitors.',
+              'Because access is read-only and tokens can be revoked, you can decide whether an assistant should see analytics and Search Console reports at all. The dashboard and reports work without connecting any AI tool.',
+            ],
+          },
+          {
+            title: '3. A Practical Weekly Loop',
+            paragraphs: [
+              'Pick a few pages to watch, connect Search Console, and record the date of each edit. A month later, compare the same pages in Search Console, goals, and revenue by entry page. You will know whether new search clicks led to demo views, checkouts, or paying customers.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'self-hosted-setup-privacy',
+        title: 'Self-Hosted Setup, Privacy & Data Ownership',
+        paragraphs: [
+          'Yardlight runs from a Linux binary or Docker image on an HTTPS server you control. Visits and orders live in a single SQLite file, which makes backups and restores straightforward. The official install guide covers Docker, the Linux binary, and the hosted Keepyard option.',
+          'Setup follows three steps: start Yardlight, open the setup screen with the code from the server log to create your account and add a site, then paste one script into your pages.',
+        ],
+        codeSnippet: {
+          title: 'Yardlight tracker snippet',
+          lang: 'html',
+          code: '<script defer\n  src="https://stats.example.com/s.js"\n  data-site="blog"></script>',
+        },
+        checklist: [
+          'Start with Docker or the Linux binary and point an HTTPS domain at the server.',
+          'Create your account with the setup code printed in the server log, then add each site in Settings.',
+          'Paste the tracker script into your pages and confirm your first visit appears on the live globe.',
+          'Serve the 1.3 KB tracker from your own domain if you want to reduce ad-blocker interference.',
+          'Connect each checkout provider and pass the daily visitor ID so same-day orders can be attributed to landing pages.',
+          'Test a backup and restore on a separate volume before relying on the dashboard for decisions.',
+        ],
+        subsections: [
+          {
+            title: 'Privacy Without a Consent Banner Assumption',
+            paragraphs: [
+              'The tracker sets **no cookies** and stores **no visitor IP addresses**. Its anonymous visitor ID changes daily and differs for every site, so Yardlight avoids building a persistent cross-site profile.',
+              'That does not automatically remove every consent obligation your jurisdiction or other tools may impose, so check your own legal requirements. What it does give you is a much smaller data footprint and full ownership of the SQLite database on your server.',
+            ],
+          },
+          {
+            title: 'No Cloudflare Requirement',
+            paragraphs: [
+              'You do not need Cloudflare to get country data. Yardlight can download a local country database with one command. If you do use Cloudflare, it can read country and optional city headers directly.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'pricing-comparison',
+        title: 'How Yardlight Pricing Compares to Analytics Subscriptions',
+        paragraphs: [
+          'At $49 once (or EUR 49), Yardlight replaces recurring analytics bills with a licence that covers unlimited websites you or your business own. You still pay for hosting, maintenance, and any applicable tax, and there is no included support plan - but there are no monthly fees or per-visitor charges.',
+        ],
+        table: {
+          caption: 'Yardlight vs. Typical Monthly Analytics Subscriptions',
+          headers: ['Evaluation Criterion', 'Yardlight', 'Typical Hosted Analytics Tools'],
+          rows: [
+            ['Pricing', '$49 one-time for unlimited owned websites and all 1.x updates', '$9-$29+ per month, often tiered by traffic or sites'],
+            ['Revenue Attribution', 'Built-in matching for Stripe, Paddle, Polar, and Gumroad orders', 'Usually requires separate revenue tools or add-on plans'],
+            ['Data Ownership', 'Your own SQLite file on your server; full UI and backend source code', 'Data stored on the vendor platform under its terms'],
+            ['Cookies & IP Storage', 'No cookies and no stored visitor IPs; daily anonymous IDs', 'Often persistent IDs, cookies, or longer retention windows'],
+            ['Customization', 'Edit the dashboard HTML, CSS, JavaScript, and Go backend source', 'Limited to vendor-defined dashboards and exports'],
+            ['Setup Overhead', 'You provide hosting, HTTPS, updates, and backups', 'Vendor handles hosting and maintenance for you'],
+            ['Subscriptions & MRR', 'One-time purchases only; subscriptions excluded from attribution', 'Some plans include subscription revenue reporting'],
+          ],
+        },
+      },
+      {
+        id: 'who-it-is-for',
+        title: 'Who Should Try Yardlight (and What to Keep in Mind)',
+        paragraphs: [
+          'Based on our verified launch review ([view Yardlight on TopSAAS](/products/yardlight)), Yardlight fits **indie founders, content-led SaaS teams, and small software businesses** that already publish guides, docs, or comparison pages and sell through hosted checkout.',
+          'It is a particularly strong match if you run several websites, want full source-code control, or prefer paying once instead of adding another monthly analytics subscription.',
+        ],
+        checklist: [
+          'Best fit: founders who sell one-time products or completed checkouts through Stripe, Paddle, Polar, or Gumroad and want to know which landing pages create buyers.',
+          'Also useful: teams running multiple owned sites, content-led businesses, and builders who want Search Console, goals, funnels, and visitor paths in one self-hosted tool.',
+          'Check before buying: you need a Linux server or Docker host, an HTTPS address, and someone comfortable handling updates, backups, and basic server maintenance.',
+          'Attribution limits: same-day matching only, no cross-day or cross-device journeys, and Stripe subscriptions or automatic Paddle renewals are excluded.',
+          'Licence limits: unlimited websites you or your business own, but resale, redistribution, and hosting analytics for clients require separate arrangements.',
+        ],
+      },
+      {
+        id: 'verdict',
+        title: 'A Focused, Self-Hosted Answer to "Which Page Brought the Sale?"',
+        paragraphs: [
+          'Yardlight stands out because it narrows the analytics problem to the question that matters most for indie and content-led businesses: **which page led to a sale?** By pairing first-page attribution with goals, funnels, visitor paths, Search Console reports, AI referrals, and a read-only MCP server, it replaces a stack of disconnected dashboards with one self-hosted view.',
+          'The $49 one-time licence, cookie-free tracking, SQLite storage, and full source code make it an especially practical fit for builders who want control over both their data and their costs. The tradeoff is clear: you are responsible for hosting and backups, and attribution stays within a single UTC day.',
+          'Explore the [live demo](https://yardlight.keepyard.dev/demo), review the [official website](https://yardlight.keepyard.dev/) and [documentation](https://yardlight.keepyard.dev/docs/), and check out [Yardlight on TopSAAS](/products/yardlight) to leave feedback or an upvote.',
+        ],
+        quote: {
+          text: 'Connect your checkout and see which landing pages, campaigns, and referrals bring in paying customers - on your own server, for one $49 payment.',
+          author: 'TopSAAS Verified Launch Spotlight',
+        },
+      },
+    ],
+    faq: [
+      {
+        q: 'What is Yardlight?',
+        a: 'Yardlight is a self-hosted web analytics tool that connects website visits to sales. It records the first landing page, referrer, and campaign for each visit, then matches same-day Stripe, Paddle, Polar, or Gumroad orders to the page that brought the buyer in.',
+      },
+      {
+        q: 'How does Yardlight attribute a sale to a landing page?',
+        a: 'Pass the visitor daily ID to checkout with the provider field Yardlight expects - for example client_reference_id on Stripe Payment Links, reference_id on Polar Checkout Links, or custom data on Paddle Billing. When payment is confirmed, Yardlight matches the order to the first page that visitor visited that UTC day.',
+      },
+      {
+        q: 'Does Yardlight use cookies or store visitor IP addresses?',
+        a: 'No. The tracker sets no cookies and stores no visitor IP addresses. Each visitor gets an anonymous daily ID that changes every UTC day and differs per site, and the data is stored in a SQLite file on your own server.',
+      },
+      {
+        q: 'Does Yardlight track subscriptions and recurring revenue?',
+        a: 'Yardlight 1.4.0 focuses on one-time Stripe Checkout purchases and completed Paddle checkouts. Stripe subscriptions and automatic Paddle renewals are excluded, so recurring revenue and churn should be reviewed in your billing dashboard.',
+      },
+      {
+        q: 'How much does Yardlight cost?',
+        a: 'Yardlight costs $49 or EUR 49 as a one-time payment, plus any applicable VAT. The licence covers unlimited websites you or your business own, includes the full UI and backend source code, and includes all 1.x updates. You provide hosting and there is no included support plan.',
+      },
+      {
+        q: 'Can I track multiple websites with one Yardlight licence?',
+        a: 'Yes. A single Yardlight installation can collect visits for multiple websites you or your business own, with a separate site ID and daily visitor ID for each site. Resale, redistribution, and hosting analytics for clients are excluded.',
+      },
+      {
+        q: 'Where can I view Yardlight on TopSAAS?',
+        a: 'You can view Yardlight verified listing, screenshots, founder details, and community discussion at https://www.topsaas.space/products/yardlight.',
+      },
+    ],
+    relatedInternalLinks: [
+      { label: 'View Yardlight Verified Launch Profile on TopSAAS', href: '/products/yardlight' },
+      { label: 'Visit Yardlight Official Website (yardlight.keepyard.dev)', href: 'https://yardlight.keepyard.dev/' },
+      { label: 'Try the Yardlight Live Demo', href: 'https://yardlight.keepyard.dev/demo' },
+      { label: 'Read Yardlight Documentation', href: 'https://yardlight.keepyard.dev/docs/' },
+      { label: 'View Yardlight on Product Hunt', href: 'https://www.producthunt.com/products/yardlight' },
+      { label: 'Browse Analytics & Data Tools on TopSAAS', href: '/?category=Analytics%20%26%20Data' },
+      { label: 'Launch Your SaaS With Verified Launch', href: '/pricing' },
+      { label: 'View TopSAAS AI Search Index (llms.txt)', href: '/llms.txt' },
+    ],
+    downloadLinks: {
+      label: 'Explore Yardlight & Live Demo',
+      webAppUrl: 'https://yardlight.keepyard.dev/',
+    },
+  },
+  {
     slug: 'interval-minimalist-daily-planner-tasks-notes',
     title: 'Interval: The Minimalist Daily Planner That Puts Tasks, Notes & Calendar in One Place',
     seoTitle: 'Interval Review: Minimalist Daily Planner for Tasks, Notes & Calendar | TopSAAS',
@@ -95,7 +388,7 @@ export const BLOG_POSTS: BlogPost[] = [
     updatedAt: 'December 16, 2026',
     readTime: '7 min read',
     featured: true,
-    coverGradient: 'from-neutral-900 via-slate-800 to-emerald-800',
+    coverGradient: 'from-ink-900 via-slate-800 to-emerald-800',
     coverImage: '/blog/interval-daily-planner-tasks-notes.jpg',
     tags: [
       'Daily Planner',
@@ -149,7 +442,7 @@ export const BLOG_POSTS: BlogPost[] = [
           'Interval’s core philosophy is simple: **adding a task should not feel like filling out a form**. You can type tasks straight into your day—or drop them into the instant **Inbox**—in three seconds flat. Extra fields like exact times, dates, reminders, repeating schedules, and attached notes stay tucked away until you actually need them.',
         ],
         image: {
-          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389990134-noidcb.png',
+          src: 'https://media.topsaas.space/screenshots/Interval-1797389990134-noidcb.webp',
           alt: 'Interval daily planner workspace showing tasks and clean daily layout',
           caption: 'Interval puts your entire day—tasks, schedule, and quick capture—into one clean view without cluttered forms.',
         },
@@ -169,7 +462,7 @@ export const BLOG_POSTS: BlogPost[] = [
           'And if something does not get finished today? **Task rollover** moves unfinished items forward automatically—with zero red overdue badges, zero broken streaks, and zero guilt.',
         ],
         image: {
-          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389990817-ziwui2.png',
+          src: 'https://media.topsaas.space/screenshots/Interval-1797389990817-ziwui2.webp',
           alt: 'Interval Morning, Afternoon, and Evening planning view with notes and calendar',
           caption: 'Plan naturally around Morning, Afternoon, and Evening intervals while keeping exact appointments and notes side by side.',
         },
@@ -202,7 +495,7 @@ export const BLOG_POSTS: BlogPost[] = [
           },
         ],
         image: {
-          src: 'https://mwzwcbqzczlgyokgvyzx.supabase.co/storage/v1/object/public/screenshots/Interval-1797389991342-h0pbql.png',
+          src: 'https://media.topsaas.space/screenshots/Interval-1797389991342-h0pbql.webp',
           alt: 'Interval notes, integrations, and cross-device workflow screenshot',
           caption: 'Built-in Notes, calendar integrations, and cross-device sync across iPhone, iPad, and the web.',
         },
@@ -261,7 +554,7 @@ export const BLOG_POSTS: BlogPost[] = [
     updatedAt: 'December 7, 2026',
     readTime: '8 min read',
     featured: true,
-    coverGradient: 'from-neutral-900 via-slate-800 to-emerald-800',
+    coverGradient: 'from-ink-900 via-slate-800 to-emerald-800',
     coverImage: '/blog/nixm-ai-video-generator-with-sound.jpg',
     tags: [
       'AI Video Generator',

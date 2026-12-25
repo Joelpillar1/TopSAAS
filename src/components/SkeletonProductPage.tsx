@@ -33,7 +33,7 @@ export const SkeletonProductPage: React.FC<{ onBack?: () => void }> = ({ onBack 
       {/* Main Single-Column Content */}
       <div className="w-full space-y-4 sm:space-y-5 min-w-0">
             {/* Header Hero Section */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
+            <div className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-5">
                 {/* Logo and titles */}
                 <div className="flex items-start gap-3.5 sm:gap-4 min-w-0 flex-1">
@@ -67,7 +67,7 @@ export const SkeletonProductPage: React.FC<{ onBack?: () => void }> = ({ onBack 
             </div>
 
             {/* Media Gallery / Screenshot Placeholder */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-xs space-y-4">
+            <div className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <Shimmer className="h-4 w-36 rounded" />
                 <Shimmer className="h-3 w-20 rounded" />
@@ -82,7 +82,7 @@ export const SkeletonProductPage: React.FC<{ onBack?: () => void }> = ({ onBack 
 
             {/* Problem & Solution Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-3">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5 shadow-xs space-y-3">
                 <div className="flex items-center gap-2">
                   <Shimmer className="h-6 w-6 rounded-lg shrink-0" />
                   <Shimmer className="h-4 w-32 rounded" />
@@ -94,7 +94,7 @@ export const SkeletonProductPage: React.FC<{ onBack?: () => void }> = ({ onBack 
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-3">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5 shadow-xs space-y-3">
                 <div className="flex items-center gap-2">
                   <Shimmer className="h-6 w-6 rounded-lg shrink-0" />
                   <Shimmer className="h-4 w-32 rounded" />
@@ -108,7 +108,7 @@ export const SkeletonProductPage: React.FC<{ onBack?: () => void }> = ({ onBack 
             </div>
 
             {/* Discussion / Comments Section */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <Shimmer className="h-5 w-28 rounded" />
                 <Shimmer className="h-4 w-16 rounded" />

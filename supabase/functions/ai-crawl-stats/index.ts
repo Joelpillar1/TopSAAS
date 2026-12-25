@@ -43,6 +43,17 @@ function isAiBot(userAgent?: string): boolean {
   return AI_BOT_MATCHERS.some((m) => m.regex.test(userAgent));
 }
 
+// Known crawlers, scanners, monitors and scripted clients that are not people.
+// Cloudflare labels these as "eyebrow" traffic too, so they must be removed by UA.
+const NON_HUMAN_UA_REGEX =
+  /bot|crawl|spider|slurp|archiver|scanner|monitor|uptime|pingdom|semrush|ahrefs|mj12|dotbot|petalbot|bytespider|externalhit|embedly|preview|whatsapp|telegram|discord|slack|feedfetcher|headless|lighthouse|gtmetrix|pagespeed|inspectiontool|python-requests|curl\/|wget\/|go-http-client|axios|node-fetch|libwww|okhttp|phantomjs|puppeteer|playwright|selenium|applebot|googlebot|bingbot|yandex|baidu|duckduck|seznam/i;
+
+function isHumanUserAgent(userAgent?: string): boolean {
+  if (!userAgent) return false;
+  if (isAiBot(userAgent)) return false;
+  return !NON_HUMAN_UA_REGEX.test(userAgent);
+}
+
 function formatCompactNumber(num: number): string {
   if (num >= 1000) {
     const formatted = (num / 1000).toFixed(num >= 10000 ? 0 : 2);
@@ -216,6 +227,67 @@ Deno.serve(async (req) => {
 
     const cfJson = await cfResponse.json();
     const zoneData = cfJson?.data?.viewer?.zones?.[0];
+
+    // Last 30 days of real visits (Cloudflare counts a visit as an HTML page view
+    // from another site or a direct link). Known bots and AI crawlers are removed.
+    let humanVisitsCount: number | null = null;
+    try {
+      const humanQuery = `
+        query GetHumanVisits30d($zoneTag: String!, $since30d: Time!, $until: Time!) {
+          viewer {
+            zones(filter: { zoneTag: $zoneTag }) {
+              humanVisits: httpRequestsAdaptiveGroups(
+                filter: {
+                  datetime_geq: $since30d
+                  datetime_leq: $until
+                  requestSource: "eyebrow"
+                }
+                limit: 10000
+                orderBy: [sum_visits_DESC]
+              ) {
+                sum {
+                  visits
+                }
+                dimensions {
+                  userAgent
+                }
+              }
+            }
+          }
+        }
+      `;
+
+      const humanResponse = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${cfToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query: humanQuery,
+          variables: {
+            zoneTag: zoneId,
+            since30d: past30dDate.toISOString(),
+            until,
+          },
+        }),
+      });
+
+      if (humanResponse.ok) {
+        const humanJson = await humanResponse.json();
+        const humanRecords = humanJson?.data?.viewer?.zones?.[0]?.humanVisits || [];
+        if (Array.isArray(humanRecords) && humanRecords.length > 0) {
+          const summed = humanRecords.reduce(
+            (acc: number, r: { sum?: { visits?: number }; dimensions?: { userAgent?: string } }) =>
+              isHumanUserAgent(r.dimensions?.userAgent) ? acc + (r.sum?.visits || 0) : acc,
+            0
+          );
+          if (summed > 0) humanVisitsCount = summed;
+        }
+      }
+    } catch (err) {
+      console.error("human visits query failed:", err instanceof Error ? err.message : String(err));
+    }
     const currentRecords = zoneData?.current || [];
     const priorRecords = zoneData?.prior || [];
     const weeklyAiRecords = zoneData?.weeklyAi || [];
@@ -227,11 +299,16 @@ Deno.serve(async (req) => {
       0
     );
 
+    // Fallback only: daily unique counts summed. This over-counts (and includes
+    // bots), so it is used only when the human visits query fails.
     const monthlyUniqueVisits = monthlyDailyRecords.reduce(
       (acc: number, r: { uniq?: { uniques?: number }; sum?: { pageViews?: number } }) =>
         acc + (r.uniq?.uniques || r.sum?.pageViews || 0),
       0
     );
+
+    const monthlyVisitsCount = humanVisitsCount ?? monthlyUniqueVisits;
+    const monthlyVisitsBasis = humanVisitsCount !== null ? "human_visits_30d" : "daily_uniques_30d";
 
     // Filter strictly for AI bots in both windows
     const currentAiRecords = currentRecords.filter((r: { dimensions?: { userAgent?: string } }) =>
@@ -379,8 +456,9 @@ Deno.serve(async (req) => {
         count: weeklyAiCrawlsCount,
       },
       monthlyVisits: {
-        value: formatCompactNumber(monthlyUniqueVisits),
-        count: monthlyUniqueVisits,
+        value: formatCompactNumber(monthlyVisitsCount),
+        count: monthlyVisitsCount,
+        basis: monthlyVisitsBasis,
       },
       metrics: {
         totalRequests: {

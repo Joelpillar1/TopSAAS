@@ -52,7 +52,7 @@ export const HandpickedLaunchpadsSection: React.FC<HandpickedLaunchpadsSectionPr
   return (
     <section
       id="handpicked-launchpads-section"
-      className="w-full rounded-3xl border border-neutral-200/90 bg-white p-4 sm:p-6 shadow-xs space-y-4"
+      className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs space-y-4"
     >
       {/* Header row: title + subtitle matching Open Source Projects */}
       <div className="flex items-center justify-between pb-3 border-b border-neutral-100">

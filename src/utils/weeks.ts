@@ -216,7 +216,7 @@ export function getUpcomingLaunchSlots(
       statusLabel = isFull ? 'Round Active (Full)' : 'Live This Week';
       badgeStyle = isFull
         ? 'bg-neutral-100 text-neutral-600 border-neutral-200'
-        : 'bg-blue-50 text-blue-700 border-blue-200';
+        : 'bg-blue-50 text-blue-gradient border-blue-200';
     } else if (isFull) {
       statusLabel = 'Round Full';
       badgeStyle = 'bg-neutral-100 text-neutral-500 border-neutral-200';
@@ -225,7 +225,7 @@ export function getUpcomingLaunchSlots(
       badgeStyle = 'bg-amber-50 text-amber-700 border-amber-200';
     } else if (count >= cap - 6) {
       statusLabel = 'Popular';
-      badgeStyle = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      badgeStyle = 'bg-indigo-50 text-blue-gradient border-indigo-200';
     } else if (i === 1) {
       statusLabel = 'Recommended';
       badgeStyle = 'bg-emerald-50 text-emerald-700 border-emerald-200';

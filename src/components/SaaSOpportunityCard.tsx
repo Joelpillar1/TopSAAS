@@ -42,7 +42,7 @@ export const SaaSOpportunityCard: React.FC<SaaSOpportunityCardProps> = ({
           handleCardClick();
         }
       }}
-      className="group relative flex w-full flex-col justify-between rounded-2xl border border-neutral-200/90 bg-gradient-to-r from-neutral-100 via-neutral-50 to-white p-3.5 xl:p-4 text-left shadow-2xs transition-all duration-200 hover:border-neutral-300 hover:shadow-xs hover:-translate-y-0.5 cursor-pointer overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="group relative flex w-full flex-col justify-between rounded-2xl border border-neutral-200/90 bg-gradient-to-r from-neutral-100 via-neutral-50 to-surface p-3.5 xl:p-4 text-left shadow-2xs transition-all duration-200 hover:border-neutral-300 hover:shadow-xs hover:-translate-y-0.5 cursor-pointer overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <div>
         {/* Top Row: Logo + Name */}
@@ -58,7 +58,7 @@ export const SaaSOpportunityCard: React.FC<SaaSOpportunityCardProps> = ({
             }}
           />
           <div className="min-w-0 flex-1">
-            <h4 className="truncate text-sm xl:text-[15px] font-bold text-neutral-950 group-hover:text-blue-600 transition-colors">
+            <h4 className="truncate text-sm xl:text-[15px] font-bold text-neutral-950 group-hover:text-blue-gradient transition-colors">
               {opportunity.ideaTitle}
             </h4>
           </div>
@@ -78,7 +78,7 @@ export const SaaSOpportunityCard: React.FC<SaaSOpportunityCardProps> = ({
             e.stopPropagation();
             handleCardClick();
           }}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] py-2.5 px-3 text-xs font-bold text-white shadow-xs shadow-blue-600/20 transition-all cursor-pointer"
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-gradient bg-blue-gradient-hover active:scale-[0.98] py-2.5 px-3 text-xs font-bold text-white shadow-xs shadow-blue-600/20 transition-all cursor-pointer"
         >
           <span>Build on this</span>
           <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />

@@ -66,7 +66,7 @@ export const WeeklyLaunchView: React.FC<WeeklyLaunchViewProps> = ({
         }}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-800 hover:border-neutral-300 hover:bg-neutral-50 transition-all shadow-2xs cursor-pointer"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-bold text-neutral-800 hover:border-neutral-300 hover:bg-neutral-50 transition-all shadow-2xs cursor-pointer"
       >
         <Calendar className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
         <span className="max-w-[160px] sm:max-w-none truncate">{activeLabel}</span>
@@ -81,7 +81,7 @@ export const WeeklyLaunchView: React.FC<WeeklyLaunchViewProps> = ({
         <div
           role="listbox"
           aria-label="Filter launches by week"
-          className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-60 max-h-72 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl shadow-neutral-900/10 z-30 animate-in fade-in zoom-in-95 duration-100"
+          className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-60 max-h-72 overflow-y-auto rounded-2xl border border-neutral-200 bg-surface p-1.5 shadow-xl shadow-neutral-900/10 z-30 animate-in fade-in zoom-in-95 duration-100"
         >
           <button
             type="button"
@@ -94,7 +94,7 @@ export const WeeklyLaunchView: React.FC<WeeklyLaunchViewProps> = ({
             }}
             className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
               selectedWeek === null
-                ? 'bg-neutral-950 text-white'
+                ? 'bg-ink-950 text-white'
                 : 'text-neutral-700 hover:bg-neutral-100'
             }`}
           >
@@ -122,7 +122,7 @@ export const WeeklyLaunchView: React.FC<WeeklyLaunchViewProps> = ({
                 }}
                 className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-neutral-950 text-white font-bold'
+                    ? 'bg-ink-950 text-white font-bold'
                     : 'text-neutral-700 hover:bg-neutral-100 font-semibold'
                 }`}
               >
@@ -130,7 +130,7 @@ export const WeeklyLaunchView: React.FC<WeeklyLaunchViewProps> = ({
                   {isCurrent && (
                     <span
                       className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                        isSelected ? 'bg-mint-400' : 'bg-mint-500'
+                        isSelected ? 'bg-blue-gradient-active' : 'bg-blue-gradient'
                       }`}
                     />
                   )}

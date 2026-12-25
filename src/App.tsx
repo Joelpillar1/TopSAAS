@@ -8,6 +8,8 @@ import { BorderBeam } from './components/BorderBeam';
 import { HomeHero } from './components/HomeHero';
 import { HowItWorksModal } from './components/HowItWorksModal';
 import { ShareModal } from './components/ShareModal';
+import { ChristmasPromoBanner, ChristmasPromoReopenButton, CHRISTMAS_SALE_END_TIMESTAMP } from './components/ChristmasPromoBanner';
+import { SiteReviewWidget } from './components/SiteReviewWidget';
 import { Pagination } from './components/Pagination';
 import { RichFooter } from './components/RichFooter';
 import { Header, DirectoryTab } from './components/Header';
@@ -41,8 +43,15 @@ const loadGuideDetailPage = () => import('./components/GuideDetailPage');
 const loadDirectoriesListPage = () => import('./components/DirectoriesListPage');
 const loadDirectoryDetailPage = () => import('./components/DirectoryDetailPage');
 const loadMrrCalculatorPage = () => import('./components/MrrCalculatorPage');
+const loadLlmsTxtGeneratorPage = () => import('./components/LlmsTxtGeneratorPage');
+const loadDirectorySubmissionPage = () => import('./components/DirectorySubmissionPage');
+const loadDirectorySubmissionCheckoutPage = () => import('./components/DirectorySubmissionCheckoutPage');
+const loadDirectorySubmissionSuccessPage = () => import('./components/DirectorySubmissionSuccessPage');
+const loadAnalyticsPage = () => import('./components/AnalyticsPage');
 const loadBlogListPage = () => import('./components/BlogListPage');
 const loadBlogDetailPage = () => import('./components/BlogDetailPage');
+const loadAlternativesListPage = () => import('./components/AlternativesListPage');
+const loadAlternativesDetailPage = () => import('./components/AlternativesDetailPage');
 const loadLegalPage = () => import('./components/LegalPage');
 const loadPricingPage = () => import('./components/PricingPage');
 const loadRepoDetailPage = () => import('./components/RepoDetailPage');
@@ -61,8 +70,15 @@ const GuideDetailPage = React.lazy(() => loadGuideDetailPage().then((m) => ({ de
 const DirectoriesListPage = React.lazy(() => loadDirectoriesListPage().then((m) => ({ default: m.DirectoriesListPage })));
 const DirectoryDetailPage = React.lazy(() => loadDirectoryDetailPage().then((m) => ({ default: m.DirectoryDetailPage })));
 const MrrCalculatorPage = React.lazy(() => loadMrrCalculatorPage().then((m) => ({ default: m.MrrCalculatorPage })));
+const LlmsTxtGeneratorPage = React.lazy(() => loadLlmsTxtGeneratorPage().then((m) => ({ default: m.LlmsTxtGeneratorPage })));
+const DirectorySubmissionPage = React.lazy(() => loadDirectorySubmissionPage().then((m) => ({ default: m.DirectorySubmissionPage })));
+const DirectorySubmissionCheckoutPage = React.lazy(() => loadDirectorySubmissionCheckoutPage().then((m) => ({ default: m.DirectorySubmissionCheckoutPage })));
+const DirectorySubmissionSuccessPage = React.lazy(() => loadDirectorySubmissionSuccessPage().then((m) => ({ default: m.DirectorySubmissionSuccessPage })));
+const AnalyticsPage = React.lazy(() => loadAnalyticsPage().then((m) => ({ default: m.AnalyticsPage })));
 const BlogListPage = React.lazy(() => loadBlogListPage().then((m) => ({ default: m.BlogListPage })));
 const BlogDetailPage = React.lazy(() => loadBlogDetailPage().then((m) => ({ default: m.BlogDetailPage })));
+const AlternativesListPage = React.lazy(() => loadAlternativesListPage().then((m) => ({ default: m.AlternativesListPage })));
+const AlternativesDetailPage = React.lazy(() => loadAlternativesDetailPage().then((m) => ({ default: m.AlternativesDetailPage })));
 const LegalPage = React.lazy(() => loadLegalPage().then((m) => ({ default: m.LegalPage })));
 const PricingPage = React.lazy(() => loadPricingPage().then((m) => ({ default: m.PricingPage })));
 const RepoDetailPage = React.lazy(() => loadRepoDetailPage().then((m) => ({ default: m.RepoDetailPage })));
@@ -74,9 +90,13 @@ import { SaaSIdeasMobileSponsor } from './components/SaaSIdeasMobileSponsor';
 import { SaaSOpportunityCard } from './components/SaaSOpportunityCard';
 import { FEATURED_SIDEBAR_OPPORTUNITIES } from './data/saasOpportunities';
 import { getDirectoryHub } from './data/directories';
+import { getSortedBlogPosts } from './data/blogPosts';
 import { ProductRow, timeAgo } from './components/ProductRow';
 import { SponsorTile } from './components/SponsorTile';
 import { HeroSponsorRails, DIRECTORY_MOBILE_SLOTS } from './components/HeroSponsorRails';
+import { SideNavRail } from './components/SideNavRail';
+import { ProductSearchModal, openProductSearchModal } from './components/ProductSearchModal';
+import { VerifiedLaunchModal } from './components/VerifiedLaunchModal';
 import { useSmartStickyTop } from './utils/useSmartStickyTop';
 import { WeeklyLaunchView } from './components/WeeklyLaunchView';
 import { BestOfSection } from './components/BestOfSection';
@@ -278,6 +298,12 @@ export default function App() {
       if (path === '/blog' || hash === '#blog' || hash === '#/blog') {
         return 'blog';
       }
+      if (/^\/alternatives\//.test(path)) {
+        return 'alternative-detail';
+      }
+      if (path === '/alternatives' || hash === '#alternatives' || hash === '#/alternatives') {
+        return 'alternatives';
+      }
       if (path === '/product-directory' || path === '/directories') {
         return '/product-directory';
       }
@@ -319,6 +345,24 @@ export default function App() {
       }
       if (path === '/mrr-calculator' || hash === '#mrr-calculator' || hash === '#/mrr-calculator') {
         return '/mrr-calculator';
+      }
+      if (path === '/llms-txt-generator' || hash === '#llms-txt-generator' || hash === '#/llms-txt-generator') {
+        return '/llms-txt-generator';
+      }
+      if (
+        path === '/directory-submission/checkout/success' ||
+        hash === '#/directory-submission/checkout/success'
+      ) {
+        return '/directory-submission/checkout/success';
+      }
+      if (path === '/directory-submission/checkout' || hash === '#/directory-submission/checkout') {
+        return '/directory-submission/checkout';
+      }
+      if (path === '/directory-submission' || hash === '#directory-submission' || hash === '#/directory-submission') {
+        return '/directory-submission';
+      }
+      if (path === '/analytics' || hash === '#analytics' || hash === '#/analytics') {
+        return '/analytics';
       }
       if (path === '/privacy' || hash === '#privacy' || hash === '#/privacy') {
         return '/privacy';
@@ -649,7 +693,15 @@ export default function App() {
             ? 'saas-ideas'
             : currentRoute === '/mrr-calculator'
               ? 'mrr-calculator'
-              : currentRoute === 'blog' || currentRoute === '/blog' || currentRoute === 'blog-post' || currentRoute === '/blog-post'
+              : currentRoute === '/directory-submission' ||
+                  currentRoute === '/directory-submission/checkout' ||
+                  currentRoute === '/directory-submission/checkout/success'
+                ? 'directory-submission'
+                : currentRoute === '/analytics'
+                  ? 'analytics'
+                : currentRoute === '/pricing'
+                  ? 'pricing'
+                : currentRoute === 'blog' || currentRoute === '/blog' || currentRoute === 'blog-post' || currentRoute === '/blog-post'
                 ? 'blog'
                 : null;
 
@@ -796,6 +848,14 @@ export default function App() {
     }
     return null;
   });
+  // Alternatives route state — resolved from /alternatives/:slug
+  const [alternativeSlug, setAlternativeSlug] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      const m = window.location.pathname.match(/^\/alternatives\/(.+)$/);
+      if (m) return decodeURIComponent(m[1]);
+    }
+    return null;
+  });
   // Directory routes — /product-directory, /product-directory/:hub, and /product-directory/:slug
   const [directoryHubSlug, setDirectoryHubSlug] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -874,6 +934,13 @@ export default function App() {
         const bm = path.match(/^\/blog\/(.+)$/);
         setCurrentRoute('blog-post');
         setBlogSlug(bm ? decodeURIComponent(bm[1]) : null);
+      } else if (path === '/alternatives' || hash === '#alternatives' || hash === '#/alternatives') {
+        setCurrentRoute('alternatives');
+        setAlternativeSlug(null);
+      } else if (/^\/alternatives\//.test(path)) {
+        const am = path.match(/^\/alternatives\/(.+)$/);
+        setCurrentRoute('alternative-detail');
+        setAlternativeSlug(am ? decodeURIComponent(am[1]) : null);
       } else if (path === '/product-directory' || path === '/directories' || hash === '#product-directory' || hash === '#/product-directory') {
         setCurrentRoute('/product-directory');
         setDirectoryHubSlug(null);
@@ -904,6 +971,17 @@ export default function App() {
         setCurrentRoute('/ideas');
       } else if (path === '/mrr-calculator' || hash === '#mrr-calculator' || hash === '#/mrr-calculator') {
         setCurrentRoute('/mrr-calculator');
+      } else if (path === '/llms-txt-generator' || hash === '#llms-txt-generator' || hash === '#/llms-txt-generator') {
+        setCurrentRoute('/llms-txt-generator');
+      } else if (
+        path === '/directory-submission/checkout/success' ||
+        hash === '#/directory-submission/checkout/success'
+      ) {
+        setCurrentRoute('/directory-submission/checkout/success');
+      } else if (path === '/directory-submission/checkout' || hash === '#/directory-submission/checkout') {
+        setCurrentRoute('/directory-submission/checkout');
+      } else if (path === '/directory-submission' || hash === '#directory-submission' || hash === '#/directory-submission') {
+        setCurrentRoute('/directory-submission');
       } else if (path === '/privacy' || hash === '#privacy' || hash === '#/privacy') {
         setCurrentRoute('/privacy');
       } else if (path === '/terms' || hash === '#terms' || hash === '#/terms') {
@@ -947,6 +1025,7 @@ export default function App() {
     openSourceSlug,
     guideSlug,
     blogSlug,
+    alternativeSlug,
     directorySlug,
     directoryHubSlug,
   ]);
@@ -957,7 +1036,10 @@ export default function App() {
     const noindex =
       currentRoute === '/accept' ||
       currentRoute === '/profile' ||
+      currentRoute === '/analytics' ||
       currentRoute === '/payment-success' ||
+      currentRoute === '/directory-submission/checkout' ||
+      currentRoute === '/directory-submission/checkout/success' ||
       currentRoute === 'badge';
     let metaRobots = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
     if (noindex) {
@@ -1147,9 +1229,10 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const [profileInitialTab, setProfileInitialTab] = useState<'overview' | 'live' | 'drafts' | 'pending' | 'sponsorships' | 'profile'>('overview');
+  const [profileInitialTab, setProfileInitialTab] = useState<'overview' | 'live' | 'drafts' | 'pending' | 'profile'>('overview');
+  const [profileTabRequest, setProfileTabRequest] = useState(0);
 
-  const handleGoToProfile = (tab: 'overview' | 'live' | 'drafts' | 'pending' | 'sponsorships' | 'profile' = 'overview') => {
+  const handleGoToProfile = (tab: 'overview' | 'live' | 'drafts' | 'pending' | 'profile' = 'overview') => {
     if (!user) {
       setIsSignInModalOpen(true);
       return;
@@ -1157,6 +1240,7 @@ export default function App() {
     const normalizedTab = tab === 'drafts' ? 'pending' : tab;
     const nextUrl = normalizedTab === 'overview' ? '/profile' : `/profile?tab=${normalizedTab}`;
     setProfileInitialTab(normalizedTab);
+    setProfileTabRequest((n) => n + 1);
     setCurrentRoute('/profile');
     try {
       window.history.pushState({}, 'My Profile', nextUrl);
@@ -1164,6 +1248,16 @@ export default function App() {
       window.location.hash = 'profile';
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // The right-rail "Launch Verified" card opens a picker modal listing the
+  // signed-in user's startups so they can choose one and check out.
+  const handleGoToVerifiedLaunch = () => {
+    if (!user) {
+      setIsSignInModalOpen(true);
+      return;
+    }
+    setIsVerifiedLaunchModalOpen(true);
   };
 
   // Navigate to a repo's detail page (/repo/:owner/:name)
@@ -1431,6 +1525,32 @@ export default function App() {
         });
         if (event === 'SIGNED_IN') {
           window.trackkit?.('goal', 'signup_completed');
+          const syncKey = `topsaas_systeme_synced_${session.user.id}`;
+          const alreadySynced = typeof window !== 'undefined' && localStorage.getItem(syncKey) === '1';
+          const optedIn =
+            typeof window === 'undefined' ||
+            localStorage.getItem('topsaas_newsletter_opt_in') !== '0';
+          if (!alreadySynced && optedIn && session.user.email) {
+            if (typeof window !== 'undefined') {
+              try { localStorage.setItem(syncKey, '1'); } catch { }
+            }
+            supabase.functions
+              .invoke('sync-systeme-contact', {
+                body: {
+                  action: 'signup',
+                  email: session.user.email,
+                  fullName:
+                    session.user.user_metadata?.full_name ||
+                    session.user.user_metadata?.name ||
+                    '',
+                },
+              })
+              .catch(() => {
+                if (typeof window !== 'undefined') {
+                  try { localStorage.removeItem(syncKey); } catch { }
+                }
+              });
+          }
         }
       }
       if (event === 'SIGNED_OUT' || !session?.user) {
@@ -1634,8 +1754,11 @@ export default function App() {
   };
 
   // Auth: sign in with Google
-  const handleSignIn = async () => {
+  const handleSignIn = async (subscribeToUpdates = true) => {
     setIsSignInModalOpen(false);
+    try {
+      localStorage.setItem('topsaas_newsletter_opt_in', subscribeToUpdates ? '1' : '0');
+    } catch { }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -1910,23 +2033,51 @@ export default function App() {
       return reRanked;
     });
 
-    // Notify product owner when crossing key upvote milestones (deduplicated server-side)
+    // Notify product owner when crossing key upvote or rank milestones (deduplicated server-side)
     if (willBeUpvoted) {
       const nextUpvotes = (product.upvotes ?? 0) + 1;
-      const UPVOTE_MILESTONES = [10, 25, 50, 100, 250, 500];
-      if (UPVOTE_MILESTONES.includes(nextUpvotes)) {
-        const matchingSub = submissions.find((s) => publishedProductId(s.id) === canonicalId || s.id === canonicalId);
-        const ownerEmail = matchingSub?.backerEmail || product.sponsorContactEmail;
-        if (ownerEmail) {
+      const matchingSub = submissions.find((s) => publishedProductId(s.id) === canonicalId || s.id === canonicalId);
+      const ownerEmail = matchingSub?.backerEmail || product.sponsorContactEmail;
+      const isSelfUpvote =
+        Boolean(user && product.submittedBy && user.id === product.submittedBy) ||
+        Boolean(
+          user?.email &&
+            ownerEmail &&
+            user.email.trim().toLowerCase() === ownerEmail.trim().toLowerCase()
+        );
+
+      const UPVOTE_MILESTONES = [1, 5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 500];
+      if (UPVOTE_MILESTONES.includes(nextUpvotes) && ownerEmail && !isSelfUpvote) {
+        void sendEmailNotification({
+          type: 'milestone',
+          to: ownerEmail,
+          idempotencyKey: `milestone:upvotes:${canonicalId}:${nextUpvotes}`,
+          data: {
+            productName: product.name,
+            slug: getProductSlug(product),
+            milestoneType: 'upvotes',
+            value: nextUpvotes,
+          },
+        });
+      }
+
+      if (ownerEmail && !isSelfUpvote && reRankedProducts.length > 0) {
+        const productWeek = product.scheduledLaunchWeek ?? getWeekNumber(product.createdAt);
+        const weekBoard = reRankedProducts
+          .filter((p) => !p.isSponsorOnly && (p.scheduledLaunchWeek ?? getWeekNumber(p.createdAt)) === productWeek)
+          .sort(compareProductsByRank);
+        const weekRank = weekBoard.findIndex((p) => p.id === canonicalId) + 1;
+        if (weekRank >= 1 && weekRank <= 3) {
+          const targetRank = weekRank === 1 ? 1 : 3;
           void sendEmailNotification({
             type: 'milestone',
             to: ownerEmail,
-            idempotencyKey: `milestone:upvotes:${canonicalId}:${nextUpvotes}`,
+            idempotencyKey: `milestone:rank:${canonicalId}:W${productWeek}:${targetRank}`,
             data: {
               productName: product.name,
               slug: getProductSlug(product),
-              milestoneType: 'upvotes',
-              value: nextUpvotes,
+              milestoneType: 'rank',
+              value: weekRank,
             },
           });
         }
@@ -2934,6 +3085,41 @@ export default function App() {
       .filter(Boolean)
   );
 
+  // Products belonging to paid subscribers (Verified Launch, paid relaunch,
+  // featured spotlight or active paid sponsor placement). Search suggestions
+  // always surface these ahead of free listings.
+  const paidSubscriberProductIds = new Set<string>();
+  for (const p of directoryProducts) {
+    if (
+      p.verified ||
+      p.autoRelaunchPaid ||
+      p.autoRelaunch ||
+      p.isSponsored ||
+      (p.sponsorTier && p.sponsorTier !== 'none' && p.sponsorTier !== 'trial') ||
+      activeFeaturedIdSet.has(p.id) ||
+      activeSponsorProductIdSet.has(p.id)
+    ) {
+      paidSubscriberProductIds.add(p.id);
+    }
+  }
+  for (const sponsor of sponsors) {
+    if (
+      sponsor.tier !== 'none' &&
+      sponsor.tier !== 'trial' &&
+      sponsor.status !== 'ended'
+    ) {
+      if (sponsor.productId) paidSubscriberProductIds.add(sponsor.productId);
+      paidSubscriberProductIds.add(sponsor.id);
+    }
+  }
+  for (const sub of submissions) {
+    if (sub.verified || sub.autoRelaunchPaid) {
+      const publishedId = publishedProductId(sub.id);
+      if (publishedId) paidSubscriberProductIds.add(publishedId);
+      paidSubscriberProductIds.add(sub.id);
+    }
+  }
+
   // Compute isUserOwned and active featured/sponsored flags dynamically
   const markOwnership = (p: Product) => ({
     ...p,
@@ -3168,7 +3354,7 @@ export default function App() {
   const feedFeaturedItems: FeaturedFeedItem[] = selectedCategory === 'All'
     ? resolvedFeaturedItems
     : resolvedFeaturedItems.filter((item) => {
-      if (item.kind === 'banner') return true;
+      if (item.kind === 'banner') return false;
       const p = item.product;
       const productCats = p.category ? p.category.split(',').map((c) => c.trim().toLowerCase()) : [];
       return p.category === selectedCategory || productCats.includes(selectedCategory.toLowerCase());
@@ -3251,10 +3437,27 @@ export default function App() {
     return getActiveVerifiedCategoryPins(directoryProducts.map(markOwnership), selectedCategory, 3);
   }, [selectedCategory, selectedWeek, weekScopedProducts, directoryProducts, markOwnership]);
 
+  const orderedFilteredProducts = React.useMemo(() => {
+    if (selectedCategory === 'All' || verifiedCategoryPins.length === 0) {
+      return filteredProducts;
+    }
+    const pinnedInFiltered = verifiedCategoryPins.filter((pin) =>
+      filteredProducts.some((fp) => fp.id === pin.id)
+    );
+    if (pinnedInFiltered.length === 0) {
+      return filteredProducts;
+    }
+    const activePinIds = new Set(pinnedInFiltered.map((p) => p.id));
+    return [
+      ...pinnedInFiltered,
+      ...filteredProducts.filter((p) => !activePinIds.has(p.id)),
+    ];
+  }, [filteredProducts, selectedCategory, verifiedCategoryPins]);
+
   // Homepage Pagination (100 per page on filtered list)
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(orderedFilteredProducts.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + pageSize);
+  const paginatedProducts = orderedFilteredProducts.slice(startIndex, startIndex + pageSize);
 
   // Keep currentPage valid if products change
   useEffect(() => {
@@ -3277,7 +3480,11 @@ export default function App() {
               ? '/ideas'
               : tab === 'mrr-calculator'
                 ? '/mrr-calculator'
-                : tab === 'blog'
+                : tab === 'directory-submission'
+                  ? '/directory-submission'
+                  : tab === 'analytics'
+                    ? '/analytics'
+                  : tab === 'blog'
                   ? '/blog'
                   : '/pricing';
     const pageTitle =
@@ -3293,7 +3500,11 @@ export default function App() {
                 ? 'Blog'
                 : tab === 'saas-ideas'
                   ? 'SaaS Ideas'
-                  : 'SaaS MRR Calculator';
+                  : tab === 'directory-submission'
+                    ? 'Directory Submission'
+                    : tab === 'analytics'
+                      ? 'Analytics'
+                      : 'SaaS MRR Calculator';
     if (tab === 'blog') {
       setBlogSlug(null);
       setCurrentRoute('blog');
@@ -3422,10 +3633,10 @@ export default function App() {
         window.location.pathname.startsWith('/guides')));
 
   const globalHeader = (
-    <div className="sticky top-0 z-40 w-full">
+    <div className="sticky top-[var(--promo-banner-offset,0px)] z-40 w-full">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-neutral-950 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-xl focus:ring-2 focus:ring-mint-500"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-ink-950 focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white focus:shadow-xl focus:ring-2 focus:ring-mint-500"
       >
         Skip to main content
       </a>
@@ -3436,16 +3647,126 @@ export default function App() {
         onGoToProfile={handleGoToProfile}
         onSignOut={handleSignOut}
         user={user}
+        products={products}
+        submissions={submissions}
+        sponsors={sponsors}
         activeTab={activeTab}
+        onOpenSearch={openProductSearchModal}
         onTabChange={handleTabChange}
       />
     </div>
+  );
+
+  // On xl+ the left navigation rail replaces the top bar. Pages that render the
+  // rail only show the top header on smaller screens.
+  // Sticky on the wrapper too: on mobile the xl:hidden wrapper is the header's
+  // parent, so a sticky header inside it has no room to stick and scrolls away.
+  const railHeader = (
+    <div className="sticky top-[var(--promo-banner-offset,0px)] z-40 w-full xl:hidden">{globalHeader}</div>
+  );
+
+  const globalSideNav = (
+    <SideNavRail
+      activeTab={activeTab}
+      profileActive={currentRoute === '/profile'}
+      onTabChange={handleTabChange}
+      user={user}
+      products={products}
+      submissions={submissions}
+      sponsors={sponsors}
+      soundEnabled={soundEnabled}
+      onOpenSubmit={handleOpenSubmit}
+      onSignIn={() => setIsSignInModalOpen(true)}
+      onGoToProfile={(tab) => handleGoToProfile(tab || 'overview')}
+      onSignOut={handleSignOut}
+      onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
+      onOpenPricing={handleOpenPricing}
+      onOpenPrivacy={() => handleNavigateLegal('privacy')}
+      onOpenTerms={() => handleNavigateLegal('terms')}
+      onNavigateToDirectory={() => handleTabChange('product-directory')}
+      onOpenSearch={openProductSearchModal}
+    />
   );
 
   // Shared modals for every route. The sponsor ticker lives in the header, so
   // every route that renders the header needs the modal mounted too. Without
   // this, "Claim spot" on routes like /profile or /trending flipped the state
   // but rendered nothing until the user navigated to a route that mounted it.
+  const [isChristmasPromoDismissed, setIsChristmasPromoDismissed] = useState(false);
+  const [isVerifiedLaunchModalOpen, setIsVerifiedLaunchModalOpen] = useState(false);
+
+  const dismissChristmasPromo = () => {
+    setIsChristmasPromoDismissed(true);
+    try {
+      localStorage.setItem('topsaas_xmas_banner_dismissed_at', String(Date.now()));
+    } catch { }
+  };
+
+  const reopenChristmasPromo = () => {
+    setIsChristmasPromoDismissed(false);
+    try {
+      localStorage.removeItem('topsaas_xmas_banner_dismissed_at');
+    } catch { }
+  };
+
+  // The promo is now a non-blocking banner (top on desktop, bottom on mobile),
+  // so it can appear immediately instead of interrupting users with a modal.
+  const isChristmasPromoHiddenRoute =
+    currentRoute === '/submit' ||
+    currentRoute === '/accept' ||
+    currentRoute === '/payment-success';
+
+  const isChristmasPromoAvailable =
+    !isChristmasPromoHiddenRoute &&
+    typeof window !== 'undefined' &&
+    Date.now() < CHRISTMAS_SALE_END_TIMESTAMP;
+
+  let showChristmasPromoBanner = false;
+  let isChristmasPromoStoredDismissed = false;
+  if (!isChristmasPromoDismissed && isChristmasPromoAvailable) {
+    try {
+      const dismissedAt = Number(localStorage.getItem('topsaas_xmas_banner_dismissed_at'));
+      isChristmasPromoStoredDismissed = Number.isFinite(dismissedAt) && dismissedAt > 0;
+      showChristmasPromoBanner = !isChristmasPromoStoredDismissed;
+    } catch {
+      showChristmasPromoBanner = true;
+    }
+  }
+
+  // Once dismissed, stay dismissed for the sale. A compact reopen pill keeps
+  // the offer one tap away without nagging the user every day.
+  const showChristmasPromoReopen =
+    isChristmasPromoAvailable &&
+    !showChristmasPromoBanner &&
+    (isChristmasPromoDismissed || isChristmasPromoStoredDismissed);
+
+  const christmasPromoBanner = showChristmasPromoBanner ? (
+    <ChristmasPromoBanner
+      soundEnabled={soundEnabled}
+      onDismiss={dismissChristmasPromo}
+      onClaimOffer={handleGoToVerifiedLaunch}
+    />
+  ) : showChristmasPromoReopen ? (
+    <ChristmasPromoReopenButton
+      soundEnabled={soundEnabled}
+      onOpen={reopenChristmasPromo}
+    />
+  ) : null;
+
+  // Lets sticky headers/rails below the desktop promo bar offset themselves
+  // instead of being covered by it while scrolling.
+  const promoRootClass = showChristmasPromoBanner ? 'has-promo-banner' : '';
+
+  const isSiteReviewHiddenRoute =
+    currentRoute === '/submit' ||
+    currentRoute === '/accept' ||
+    currentRoute === '/payment-success' ||
+    currentRoute === '/directory-submission/checkout' ||
+    currentRoute === '/directory-submission/checkout/success';
+  const siteReviewWidget = isSiteReviewHiddenRoute ? null : (
+    <SiteReviewWidget user={user} soundEnabled={soundEnabled} />
+  );
+
   const globalModals = (
     <>
       <SignInModal
@@ -3479,6 +3800,19 @@ export default function App() {
         onClose={() => setShareProduct(null)}
         soundEnabled={soundEnabled}
       />
+      <VerifiedLaunchModal
+        isOpen={isVerifiedLaunchModalOpen}
+        onClose={() => setIsVerifiedLaunchModalOpen(false)}
+        user={user}
+        allProducts={products}
+        allSubmissions={submissions}
+        soundEnabled={soundEnabled}
+        onOpenSubmit={() => {
+          setIsVerifiedLaunchModalOpen(false);
+          handleOpenSubmit();
+        }}
+      />
+      {siteReviewWidget}
     </>
   );
 
@@ -3488,16 +3822,18 @@ export default function App() {
     fallback?: React.ReactNode,
     options?: { hideMobileSponsor?: boolean }
   ) => (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-0">
-      {globalHeader}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-0 focus:outline-hidden">
-        <HeroSponsorRails
+    <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-0 ${promoRootClass}`}>
+      {christmasPromoBanner}
+      {railHeader}
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-0 focus:outline-hidden">
+        <HeroSponsorRails navRail={globalSideNav}
           hideMobileSponsor={options?.hideMobileSponsor}
           enabled={sponsorRailsEnabled}
           sponsors={activeRailSponsors}
           lastWeeksTop3={topThreeLastWeek}
           lastWeekLabel={lastWeekInfo?.label}
           onNavigateToDirectory={() => handleTabChange('product-directory')}
+          onGoToMyLaunches={handleGoToVerifiedLaunch}
           soundEnabled={soundEnabled}
           isLoading={!productsLoaded}
           onTrackClick={handleTrackClick}
@@ -3527,6 +3863,7 @@ export default function App() {
           footer={
             <RichFooter
               totalProducts={directoryProducts.length}
+              products={directoryProducts}
               soundEnabled={soundEnabled}
               onOpenSubmit={handleOpenSubmit}
               onSelectCategory={setSelectedCategory}
@@ -3617,15 +3954,12 @@ export default function App() {
       <ProfilePage
         user={user}
         initialTab={profileInitialTab}
+        tabRequest={profileTabRequest}
         allProducts={products}
         allSubmissions={submissions}
-        allSponsors={sponsors}
         onBack={handleBackToLeaderboard}
         onSignOut={handleSignOut}
         onOpenSubmit={handleOpenSubmit}
-        onOpenFeaturedSpotModal={() => {
-          setIsSaaSIdeasSponsorModalOpen(true);
-        }}
         onDeleteProduct={handleDelistProduct}
         onUpdateProduct={handleUpdateProduct}
         onSelectProduct={handleOpenProduct}
@@ -3721,15 +4055,17 @@ export default function App() {
     if (!product) {
       if (!productsLoaded) {
         return (
-          <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
-            {globalHeader}
-            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
-              <HeroSponsorRails
+          <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
+            {christmasPromoBanner}
+            {railHeader}
+            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
+              <HeroSponsorRails navRail={globalSideNav}
                 enabled={sponsorRailsEnabled}
                 sponsors={activeRailSponsors}
                 lastWeeksTop3={topThreeLastWeek}
                 lastWeekLabel={lastWeekInfo?.label}
                 onNavigateToDirectory={() => handleTabChange('product-directory')}
+                onGoToMyLaunches={handleGoToVerifiedLaunch}
                 soundEnabled={soundEnabled}
                 isLoading={!productsLoaded}
                 onTrackClick={handleTrackClick}
@@ -3747,15 +4083,17 @@ export default function App() {
         );
       }
       return (
-        <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
-          {globalHeader}
-          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
-            <HeroSponsorRails
+        <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
+          {christmasPromoBanner}
+          {railHeader}
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
+            <HeroSponsorRails navRail={globalSideNav}
               enabled={sponsorRailsEnabled}
               sponsors={activeRailSponsors}
               lastWeeksTop3={topThreeLastWeek}
               lastWeekLabel={lastWeekInfo?.label}
               onNavigateToDirectory={() => handleTabChange('product-directory')}
+              onGoToMyLaunches={handleGoToVerifiedLaunch}
               soundEnabled={soundEnabled}
               isLoading={!productsLoaded}
               onTrackClick={handleTrackClick}
@@ -3774,7 +4112,7 @@ export default function App() {
                       setCurrentRoute('/');
                       try { window.history.pushState('', document.title, '/'); } catch { }
                     }}
-                    className="mt-2 rounded-xl bg-neutral-900 text-white px-4 py-2 text-xs font-bold cursor-pointer hover:bg-neutral-800 transition-colors"
+                    className="mt-2 rounded-xl bg-ink-900 text-white px-4 py-2 text-xs font-bold cursor-pointer hover:bg-ink-800 transition-colors"
                   >
                     Back to Home
                   </button>
@@ -3810,18 +4148,18 @@ export default function App() {
         Boolean(s.autoRelaunchPaid || s.verified)
       )
     );
-    const canViewAnalytics = Boolean(isAdmin || (isProductOwner && isThisProductPaid));
-
     return (
-      <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans pb-0">
-        {globalHeader}
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
-          <HeroSponsorRails
+      <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
+        {christmasPromoBanner}
+        {railHeader}
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
+          <HeroSponsorRails navRail={globalSideNav}
             enabled={sponsorRailsEnabled}
             sponsors={activeRailSponsors}
             lastWeeksTop3={topThreeLastWeek}
             lastWeekLabel={lastWeekInfo?.label}
             onNavigateToDirectory={() => handleTabChange('product-directory')}
+            onGoToMyLaunches={handleGoToVerifiedLaunch}
             soundEnabled={soundEnabled}
             isLoading={!productsLoaded}
             onTrackClick={handleTrackClick}
@@ -3849,6 +4187,7 @@ export default function App() {
             footer={
               <RichFooter
                 totalProducts={directoryProducts.length}
+                products={directoryProducts}
                 soundEnabled={soundEnabled}
                 onOpenSubmit={handleOpenSubmit}
                 onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
@@ -3884,7 +4223,6 @@ export default function App() {
               isSignedIn={!!user}
               userId={user?.id}
               isOwner={isProductOwner}
-              isAdmin={isAdmin}
               userName={submitterName}
               userEmail={user?.email}
               userAvatar={user?.user_metadata?.avatar_url || user?.user_metadata?.picture}
@@ -3908,12 +4246,6 @@ export default function App() {
               isUpvoted={isProductUpvoted(product.id, userUpvotes)}
               commentCounts={commentCounts}
               isProductUpvotedFn={(id) => isProductUpvoted(id, userUpvotes)}
-              hasPaidAccess={canViewAnalytics}
-              onOpenPricing={() => {
-                setCurrentRoute('/pricing');
-                try { window.history.pushState('', document.title, '/pricing'); } catch { }
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
             />
           </HeroSponsorRails>
         </main>
@@ -3924,10 +4256,11 @@ export default function App() {
 
   // Shared persistent 3-column Ideas & Repo chrome for /repo/:id, /trending, /guides, /guides/:slug
   const renderRepoChrome = (content: React.ReactNode) => (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col font-sans">
+    <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col font-sans ${promoRootClass}`}>
+      {christmasPromoBanner}
       {globalHeader}
       {/* Mobile Floating Sticky Sponsor under top nav (SaaS Ideas sponsors) */}
-      <div className="sticky top-[60px] z-30 xl:hidden w-full px-3.5 sm:px-6 pt-2 pointer-events-none flex justify-center">
+      <div className="sticky top-[calc(60px+var(--promo-banner-offset,0px))] z-30 xl:hidden w-full px-3.5 sm:px-6 pt-2 pointer-events-none flex justify-center">
         <div className="pointer-events-auto w-full max-w-xl">
           <SaaSIdeasMobileSponsor
             slots={IDEAS_SPONSOR_SLOTS.slice(0, 5)}
@@ -3943,22 +4276,22 @@ export default function App() {
         </div>
       </div>
       {/* Persistent 3-col Ideas layout */}
-      <div className="mx-auto w-full max-w-[1600px] px-3.5 sm:px-6 flex flex-row items-start gap-4 xl:gap-6 pt-1 sm:pt-2 flex-1">
+      <div className="mx-auto w-full max-w-[1600px] px-3.5 sm:px-6 xl:px-10 2xl:px-16 flex flex-row items-start gap-4 xl:gap-6 pt-1 sm:pt-2 flex-1">
 
         {/* ── Left Side Rail (Desktop xl+, smart bottom-sticky) ── */}
         <aside
           ref={repoLeftSticky.ref}
-          style={{ top: `${repoLeftSticky.stickyTop}px` }}
+          style={{ top: `calc(${repoLeftSticky.stickyTop}px + var(--promo-banner-offset, 0px))` }}
           className="hidden xl:flex flex-col w-[260px] min-[1380px]:w-[280px] 2xl:w-[320px] shrink-0 sticky self-start py-0.5"
           aria-label="Sponsor rail"
         >
-          <div className="w-full min-h-[min(780px,calc(100vh-5.25rem))] rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-2.5 xl:p-3 shadow-xs flex flex-col justify-between">
+          <div className="w-full min-h-[min(780px,calc(100vh-5.25rem))] rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-surface p-2.5 xl:p-3 shadow-xs flex flex-col justify-between">
             {/* Header: ─── SPONSORED ─── */}
             <div className="relative flex items-center justify-center my-0.5 shrink-0">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-neutral-200" />
               </div>
-              <span className="relative bg-white px-2.5 py-0.5 rounded-full border border-neutral-300 text-[10px] font-bold text-neutral-500 uppercase tracking-wider select-none">
+              <span className="relative bg-surface px-2.5 py-0.5 rounded-full border border-neutral-300 text-[10px] font-bold text-neutral-500 uppercase tracking-wider select-none">
                 SPONSORED
               </span>
             </div>
@@ -3987,6 +4320,7 @@ export default function App() {
           {content}
           <RichFooter
             totalProducts={directoryProducts.length}
+            products={directoryProducts}
             soundEnabled={soundEnabled}
             onOpenSubmit={handleOpenSubmit}
             onSelectCategory={setSelectedCategory}
@@ -4007,7 +4341,7 @@ export default function App() {
 
         {/* ── Right Side Rail (Desktop xl+) ── */}
         <aside className="hidden xl:flex flex-col w-[280px] 2xl:w-[320px] shrink-0 xl:h-full xl:overflow-y-auto no-scrollbar py-0.5" aria-label="Top picks side rail">
-          <div className="w-full rounded-3xl border border-neutral-200/90 bg-white p-3 2xl:p-3.5 shadow-xs space-y-3">
+          <div className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-3 2xl:p-3.5 shadow-xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-neutral-100 px-1">
               <div className="flex items-center gap-1.5">
                 <span className="flex h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
@@ -4142,7 +4476,7 @@ export default function App() {
       );
     }
     return (
-      <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between font-sans">
+      <div className="min-h-screen bg-surface text-neutral-900 flex flex-col justify-between font-sans">
         <React.Suspense fallback={<div className="mx-auto w-full max-w-7xl px-4 py-8"><SkeletonRows count={6} /></div>}>
           <AdminAcceptPage
             submissions={submissions}
@@ -4215,7 +4549,7 @@ export default function App() {
         onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
         onOpenPricing={handleOpenPricing}
       />,
-      <div className="min-h-screen bg-white" />
+      <div className="min-h-screen bg-surface" />
     );
   }
 
@@ -4289,10 +4623,87 @@ export default function App() {
     );
   }
 
+  // 1.094 ANALYTICS PAGE ROUTE (/analytics)
+  if (currentRoute === '/analytics') {
+    if (!authLoaded) {
+      return renderDirectoryRailsChrome(<SkeletonProfile />, <SkeletonProfile />);
+    }
+    const markedProducts = sortedByRankProducts.map((p, idx) => ({ ...markOwnership(p), rank: idx + 1 }));
+    const ownedProducts = user ? markedProducts.filter((p) => p.isUserOwned) : [];
+    return renderDirectoryRailsChrome(
+      <AnalyticsPage
+        user={user}
+        ownedProducts={ownedProducts}
+        allProducts={markedProducts}
+        commentCounts={commentCounts}
+        sponsors={sponsors}
+        canViewAnalytics={(p) => {
+          const isOwner = Boolean(
+            p.isUserOwned ||
+            (user && p.submittedBy && (p.submittedBy === user.id || (user.email && p.submittedBy.toLowerCase() === user.email.toLowerCase())))
+          );
+          const isPaid = Boolean(
+            p.verified ||
+            p.autoRelaunchPaid ||
+            p.autoRelaunch ||
+            p.isSponsored ||
+            (p.sponsorTier && p.sponsorTier !== 'none' && p.sponsorTier !== 'trial') ||
+            featuredProductId === p.id ||
+            featuredProductIds.includes(p.id) ||
+            sponsors.some(
+              (s) => s.productId === p.id && s.tier !== 'none' && s.tier !== 'trial' && s.status !== 'ended'
+            ) ||
+            submissions.some(
+              (s) => publishedProductId(s.id) === p.id && Boolean(s.autoRelaunchPaid || s.verified)
+            )
+          );
+          return Boolean(isAdmin || (isOwner && isPaid));
+        }}
+        onOpenSignIn={() => setIsSignInModalOpen(true)}
+        onOpenPricing={handleOpenPricing}
+        onOpenSubmit={handleOpenSubmit}
+        soundEnabled={soundEnabled}
+      />,
+      <SkeletonProfile />
+    );
+  }
+
+  // 1.093 DIRECTORY SUBMISSION CHECKOUT SUCCESS ROUTE (/directory-submission/checkout/success)
+  if (currentRoute === '/directory-submission/checkout/success') {
+    return renderDirectoryRailsChrome(
+      <DirectorySubmissionSuccessPage soundEnabled={soundEnabled} />,
+      <SkeletonMrrCalculator />
+    );
+  }
+
+  // 1.094 DIRECTORY SUBMISSION CHECKOUT ROUTE (/directory-submission/checkout)
+  if (currentRoute === '/directory-submission/checkout') {
+    return renderDirectoryRailsChrome(
+      <DirectorySubmissionCheckoutPage soundEnabled={soundEnabled} userEmail={user?.email ?? null} />,
+      <SkeletonMrrCalculator />
+    );
+  }
+
+  // 1.095 DIRECTORY SUBMISSION SERVICE ROUTE (/directory-submission)
+  if (currentRoute === '/directory-submission') {
+    return renderDirectoryRailsChrome(
+      <DirectorySubmissionPage soundEnabled={soundEnabled} />,
+      <SkeletonMrrCalculator />
+    );
+  }
+
   // 1.10 SAAS MRR CALCULATOR ROUTE (/mrr-calculator)
   if (currentRoute === '/mrr-calculator') {
     return renderDirectoryRailsChrome(
       <MrrCalculatorPage soundEnabled={soundEnabled} />,
+      <SkeletonMrrCalculator />
+    );
+  }
+
+  // 1.102 LLMS.TXT GENERATOR ROUTE (/llms-txt-generator)
+  if (currentRoute === '/llms-txt-generator') {
+    return renderDirectoryRailsChrome(
+      <LlmsTxtGeneratorPage soundEnabled={soundEnabled} />,
       <SkeletonMrrCalculator />
     );
   }
@@ -4333,20 +4744,38 @@ export default function App() {
     );
   }
 
+  // 1.13 ALTERNATIVES HUB ROUTE (/alternatives)
+  if (currentRoute === 'alternatives' || currentRoute === '/alternatives') {
+    return renderDirectoryRailsChrome(
+      <AlternativesListPage soundEnabled={soundEnabled} />,
+      <SkeletonBlogList />
+    );
+  }
+
+  // 1.14 ALTERNATIVES DETAIL ROUTE (/alternatives/:slug)
+  if (currentRoute === 'alternative-detail' || currentRoute === '/alternative-detail') {
+    return renderDirectoryRailsChrome(
+      <AlternativesDetailPage slug={alternativeSlug} soundEnabled={soundEnabled} />,
+      <SkeletonArticleDetail />
+    );
+  }
+
   // 2. MAIN DIRECTORY HOMEPAGE ROUTE
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-16 lg:pb-0 xl:pb-0">
-      {globalHeader}
+    <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-16 lg:pb-0 xl:pb-0 ${promoRootClass}`}>
+      {christmasPromoBanner}
+      {railHeader}
       {/* Main Content Area */}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 flex-1 pt-1 sm:pt-2 pb-16 xl:pb-0 focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-16 xl:pb-0 focus:outline-hidden">
 
         {activeTab === 'saas-ideas' ? (
-          <HeroSponsorRails
+          <HeroSponsorRails navRail={globalSideNav}
             enabled={sponsorRailsEnabled}
             sponsors={activeRailSponsors}
             lastWeeksTop3={topThreeLastWeek}
             lastWeekLabel={lastWeekInfo?.label}
             onNavigateToDirectory={() => handleTabChange('product-directory')}
+            onGoToMyLaunches={handleGoToVerifiedLaunch}
             soundEnabled={soundEnabled}
             isLoading={!productsLoaded}
             onTrackClick={handleTrackClick}
@@ -4376,6 +4805,7 @@ export default function App() {
             footer={
               <RichFooter
                 totalProducts={directoryProducts.length}
+                products={directoryProducts}
                 soundEnabled={soundEnabled}
                 onOpenSubmit={handleOpenSubmit}
                 onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
@@ -4423,12 +4853,13 @@ export default function App() {
         ) : (
           <>
             {/* ── Hero: brand statement + search ── */}
-            <HeroSponsorRails
+            <HeroSponsorRails navRail={globalSideNav}
               enabled={sponsorRailsEnabled}
               sponsors={activeRailSponsors}
               lastWeeksTop3={topThreeLastWeek}
               lastWeekLabel={lastWeekInfo?.label}
               onNavigateToDirectory={() => handleTabChange('product-directory')}
+              onGoToMyLaunches={handleGoToVerifiedLaunch}
               soundEnabled={soundEnabled}
               isLoading={!productsLoaded}
               onTrackClick={handleTrackClick}
@@ -4463,6 +4894,7 @@ export default function App() {
               footer={
                 <RichFooter
                   totalProducts={directoryProducts.length}
+                  products={directoryProducts}
                   soundEnabled={soundEnabled}
                   onOpenSubmit={handleOpenSubmit}
                   onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
@@ -4505,7 +4937,7 @@ export default function App() {
               {/* ── Directory board: centered ranked list within sponsor rails ── */}
               <section
                 id="leaderboard-section"
-                className="w-full rounded-3xl border border-neutral-200/90 bg-white p-4 sm:p-6 shadow-xs mt-4"
+                className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs mt-4"
               >
                 <div className="w-full space-y-4">
                   {/* Header row: title + weekly dropdown on one line */}
@@ -4547,13 +4979,13 @@ export default function App() {
                               setCurrentPage(1);
                             }}
                             className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${active
-                              ? 'border-mint-500/60 bg-mint-500/15 text-mint-700'
-                              : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:text-neutral-950'
+                              ? 'border-mint-500/60 bg-mint-500/15 text-blue-gradient'
+                              : 'border-neutral-200 bg-surface text-neutral-600 hover:border-neutral-300 hover:text-neutral-950'
                               }`}
                           >
                             <span className="whitespace-nowrap">{cat}</span>
                             {productsLoaded && (
-                              <span className={`rounded-md px-1.5 py-px text-[9px] font-black font-mono-num ${active ? 'bg-mint-500/20 text-mint-700' : 'bg-neutral-100 text-neutral-600'}`}>
+                              <span className={`rounded-md px-1.5 py-px text-[9px] font-black font-mono-num ${active ? 'bg-mint-500/20 text-blue-gradient' : 'bg-neutral-100 text-neutral-600'}`}>
                                 {count}
                               </span>
                             )}
@@ -4593,7 +5025,7 @@ export default function App() {
                         title={stealsOnly ? 'Turn off Steals Only filter' : 'Show only tools with exclusive discounts (50% OFF, lifetime deals, promo codes)'}
                         className={`group hidden sm:inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer select-none ${stealsOnly
                           ? 'border-amber-400/70 bg-amber-50 text-amber-800 ring-1 ring-amber-400/40'
-                          : 'border-neutral-200 bg-white text-neutral-500 hover:border-neutral-300 hover:text-neutral-950'
+                          : 'border-neutral-200 bg-surface text-neutral-500 hover:border-neutral-300 hover:text-neutral-950'
                           }`}
                       >
                         <Flame
@@ -4618,7 +5050,7 @@ export default function App() {
                             }`}
                         >
                           <span
-                            className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform duration-200 ease-out ${stealsOnly ? 'translate-x-3' : 'translate-x-0'
+                            className={`inline-block h-3 w-3 transform rounded-full bg-surface shadow-xs transition-transform duration-200 ease-out ${stealsOnly ? 'translate-x-3' : 'translate-x-0'
                               }`}
                           />
                         </span>
@@ -4630,7 +5062,7 @@ export default function App() {
                   {!productsLoaded ? (
                     <div className="space-y-3">
                       {/* Top featured spot placeholder shimmer */}
-                      <div className="h-[84px] sm:h-[88px] w-full rounded-2xl border border-neutral-200/80 bg-white p-3.5 sm:p-4 flex items-center justify-between animate-pulse">
+                      <div className="h-[84px] sm:h-[88px] w-full rounded-2xl border border-neutral-200/80 bg-surface p-3.5 sm:p-4 flex items-center justify-between animate-pulse">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-neutral-200 shrink-0" />
                           <div className="space-y-2">
@@ -4688,7 +5120,7 @@ export default function App() {
                         </div>
                       )}
 
-                      <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-12 text-center">
+                      <div className="rounded-2xl border border-neutral-200 bg-surface p-6 sm:p-12 text-center">
                         {selectedWeek && weekScopedProducts.length === 0 ? (
                           <>
                             <Trophy className="mx-auto h-10 w-10 text-neutral-700 mb-3" />
@@ -4719,7 +5151,7 @@ export default function App() {
                                   playSound('click', soundEnabled);
                                   handleOpenSubmit();
                                 }}
-                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-200 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-surface px-4 py-2 text-xs font-bold text-black hover:bg-neutral-200 transition-colors cursor-pointer"
                               >
                                 <Plus className="h-3.5 w-3.5 shrink-0" />
                                 <span className="sm:hidden">Launch</span>
@@ -4797,7 +5229,7 @@ export default function App() {
                                   playSound('click', soundEnabled);
                                   handleOpenSubmit();
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-200 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-surface px-4 py-2 text-xs font-bold text-black hover:bg-neutral-200 transition-colors cursor-pointer"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                                 <span>New Launch</span>
@@ -4808,17 +5240,18 @@ export default function App() {
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-3">
+                    <div>
                       {/* Featured sponsor(s) / default banner(s) placed at Top (position 0) or fallback reserve spot */}
                       {currentPage === 1 && !isEmptyFeatured && (
                         feedFeaturedItems.length > 0 ? (
                           feedFeaturedItems.filter((item) => (featuredPositions[item.id] !== undefined ? featuredPositions[item.id] : featuredPosition) === 0).length > 0 && (
-                            <div className="space-y-3">
+                            <div className="-mx-4 divide-y divide-neutral-200/80 border-t border-neutral-200/90 sm:-mx-6">
                               {feedFeaturedItems
                                 .filter((item) => (featuredPositions[item.id] !== undefined ? featuredPositions[item.id] : featuredPosition) === 0)
                                 .map((item) => (
                                   <SponsorTile
                                     key={item.id}
+                                    joined
                                     soundEnabled={soundEnabled}
                                     product={item.kind === 'product' ? item.product : null}
                                     onOpenProduct={handleOpenProduct}
@@ -4838,98 +5271,70 @@ export default function App() {
                             </div>
                           )
                         ) : (
-                          <SponsorTile
-                            soundEnabled={soundEnabled}
-                            product={null}
-                            onOpenProduct={handleOpenProduct}
-                            onTrackClick={handleTrackClick}
-                            onUpvote={handleUpvote}
-                            upvoted={false}
-                            onOpenFeaturedSpotModal={() => {
-                              setFeaturedModalMode('featured');
-                              if (!user) {
-                                setIsSignInModalOpen(true);
-                              } else {
-                                setIsFeaturedSpotModalOpen(true);
-                              }
-                            }}
-                          />
+                          <div className="-mx-4 border-t border-neutral-200/90 sm:-mx-6">
+                            <SponsorTile
+                              joined
+                              soundEnabled={soundEnabled}
+                              product={null}
+                              onOpenProduct={handleOpenProduct}
+                              onTrackClick={handleTrackClick}
+                              onUpvote={handleUpvote}
+                              upvoted={false}
+                              onOpenFeaturedSpotModal={() => {
+                                setFeaturedModalMode('featured');
+                                if (!user) {
+                                  setIsSignInModalOpen(true);
+                                } else {
+                                  setIsFeaturedSpotModalOpen(true);
+                                }
+                              }}
+                            />
+                          </div>
                         )
                       )}
 
-                      {/* Verified Launch Category Showcase (7-Day Paid Pin per Option B, separate from organic upvote ranking) */}
-                      {currentPage === 1 && selectedCategory !== 'All' && verifiedCategoryPins.length > 0 && (
-                        <div className="rounded-2xl border border-emerald-200/90 bg-emerald-50/35 p-3 sm:p-3.5 space-y-2.5">
-                          <div className="flex items-center justify-between gap-2 px-0.5">
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800">
-                              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                              <span>Verified Top in {selectedCategory}</span>
-                            </span>
-                            <span className="text-[10px] font-semibold text-emerald-700/80">
-                              7-Day Pinned Launch
-                            </span>
-                          </div>
-                          <div className="space-y-2.5">
-                            {verifiedCategoryPins.map((pinProd, pinIdx) => (
-                              <ProductRow
-                                key={`cat-pin-${pinProd.id}`}
-                                product={pinProd}
-                                rank={pinIdx + 1}
-                                blueGradient
-                                showRankMedals={false}
-                                soundEnabled={soundEnabled}
-                                showVerified
-                                commentCount={commentCounts[pinProd.id] ?? 0}
-                                onOpen={handleOpenProduct}
-                                onUpvote={handleUpvote}
-                                upvoted={isProductUpvoted(pinProd.id, userUpvotes)}
-                                onTrackClick={handleTrackClick}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Single-column row list */}
-                      {paginatedProducts.map((p, index) => {
-                        const currentRank = startIndex + index + 1;
-                        const isLastItem = index === paginatedProducts.length - 1;
-
-                        // Per-item featured items (products & default banners) placed after this rank
-                        const featuredAfterThis = feedFeaturedItems.filter((item) => {
-                          const pos = featuredPositions[item.id] !== undefined ? featuredPositions[item.id] : featuredPosition;
-                          if (pos === currentRank) return true;
-                          if (isLastItem && pos > currentRank) return true;
-                          return false;
+                      {/* Single-column row list: joined edge-to-edge rows */}
+                      {(() => {
+                        type FeedRow = { product: (typeof paginatedProducts)[number]; rank: number };
+                        type FeedBlock =
+                          | { kind: 'rows'; rows: FeedRow[] }
+                          | { kind: 'sponsors'; items: typeof feedFeaturedItems };
+                        const blocks: FeedBlock[] = [];
+                        paginatedProducts.forEach((p, index) => {
+                          const currentRank = startIndex + index + 1;
+                          const isLastItem = index === paginatedProducts.length - 1;
+                          const featuredAfterThis = feedFeaturedItems.filter((item) => {
+                            const pos = featuredPositions[item.id] !== undefined ? featuredPositions[item.id] : featuredPosition;
+                            if (pos === currentRank) return true;
+                            if (isLastItem && pos > currentRank) return true;
+                            return false;
+                          });
+                          const lastBlock = blocks[blocks.length - 1];
+                          if (lastBlock && lastBlock.kind === 'rows') {
+                            lastBlock.rows.push({ product: p, rank: currentRank });
+                          } else {
+                            blocks.push({ kind: 'rows', rows: [{ product: p, rank: currentRank }] });
+                          }
+                          if (currentPage === 1 && !isEmptyFeatured && featuredAfterThis.length > 0) {
+                            blocks.push({ kind: 'sponsors', items: featuredAfterThis });
+                          }
                         });
 
-                        return (
-                          <React.Fragment key={p.id}>
-                            <ProductRow
-                              product={p}
-                              rank={currentRank}
-                              gradientVariant={
-                                currentRank <= 3
-                                  ? selectedWeek?.isCurrent
-                                    ? 'amber'
-                                    : selectedWeek
-                                      ? 'blue'
-                                      : 'none'
-                                  : 'none'
-                              }
-                              soundEnabled={soundEnabled}
-                              showVerified
-                              commentCount={commentCounts[p.id] ?? 0}
-                              onOpen={handleOpenProduct}
-                              onUpvote={handleUpvote}
-                              upvoted={isProductUpvoted(p.id, userUpvotes)}
-                              onTrackClick={handleTrackClick}
-                            />
-                            {currentPage === 1 && !isEmptyFeatured && featuredAfterThis.length > 0 && (
-                              <div className="pt-0.5 space-y-3">
-                                {featuredAfterThis.map((item) => (
+                        return blocks.map((block, blockIndex) => {
+                          const isLastBlock = blockIndex === blocks.length - 1;
+                          const bleedClass = `-mx-4 border-t border-neutral-200/90 sm:-mx-6 ${
+                            isLastBlock && totalPages <= 1
+                              ? '-mb-4 [&>*:last-child]:rounded-b-[31px] sm:-mb-6'
+                              : ''
+                          }`;
+
+                          if (block.kind === 'sponsors') {
+                            return (
+                              <div key={`sponsors-${blockIndex}`} className={`${bleedClass} divide-y divide-neutral-200/80`}>
+                                {block.items.map((item) => (
                                   <SponsorTile
                                     key={item.id}
+                                    joined
                                     soundEnabled={soundEnabled}
                                     product={item.kind === 'product' ? item.product : null}
                                     onOpenProduct={handleOpenProduct}
@@ -4947,13 +5352,47 @@ export default function App() {
                                   />
                                 ))}
                               </div>
-                            )}
-                          </React.Fragment>
-                        );
-                      })}
+                            );
+                          }
+
+                          return (
+                            <div
+                              key={`rows-${blockIndex}`}
+                              className={`${bleedClass} divide-y divide-neutral-200/70`}
+                            >
+                              {block.rows.map(({ product, rank }) => (
+                                <ProductRow
+                                  key={product.id}
+                                  product={product}
+                                  rank={rank}
+                                  joined
+                                  gradientVariant={
+                                    rank <= 3
+                                      ? selectedWeek?.isCurrent
+                                        ? 'amber'
+                                        : selectedWeek
+                                          ? 'blue'
+                                          : 'none'
+                                      : 'none'
+                                  }
+                                  showChristmasCap={rank <= 3 && Boolean(selectedWeek?.isCurrent)}
+                                  soundEnabled={soundEnabled}
+                                  showVerified
+                                  commentCount={commentCounts[product.id] ?? 0}
+                                  onOpen={handleOpenProduct}
+                                  onUpvote={handleUpvote}
+                                  upvoted={isProductUpvoted(product.id, userUpvotes)}
+                                  onTrackClick={handleTrackClick}
+                                />
+                              ))}
+                            </div>
+                          );
+                        });
+                      })()}
 
                       {/* Homepage Pagination */}
                       {totalPages > 1 && (
+                        <div className="pt-3">
                         <Pagination
                           currentPage={currentPage}
                           totalPages={totalPages}
@@ -4970,10 +5409,78 @@ export default function App() {
                           }}
                           soundEnabled={soundEnabled}
                         />
+                        </div>
                       )}
                     </div>
                   )}
 
+                </div>
+              </section>
+
+              {/* ── Latest blog posts (horizontal) ── */}
+              <section className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs mt-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-neutral-100">
+                  <h2 className="text-sm font-extrabold tracking-tight text-neutral-950 sm:text-lg">
+                    Latest from the blog
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSound('click', soundEnabled);
+                      setCurrentRoute('blog');
+                      try { window.history.pushState('', document.title, '/blog'); } catch { }
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="text-xs font-bold text-blue-gradient hover:underline cursor-pointer"
+                  >
+                    View all
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+                  {getSortedBlogPosts().slice(0, 3).map((post) => (
+                    <article
+                      key={post.slug}
+                      onClick={() => {
+                        playSound('click', soundEnabled);
+                        setCurrentRoute('blog-post');
+                        setBlogSlug(post.slug);
+                        try { window.history.pushState('', document.title, `/blog/${post.slug}`); } catch { }
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="group cursor-pointer rounded-2xl border border-neutral-200/90 bg-surface overflow-hidden shadow-2xs transition-all duration-200 hover:bg-blue-50 hover:border-blue-400 hover:shadow-md"
+                    >
+                      {post.coverImage ? (
+                        <div className="aspect-[16/10] w-full overflow-hidden bg-neutral-100">
+                          <img
+                            src={post.coverImage}
+                            alt={post.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          />
+                        </div>
+                      ) : (
+                        <div className="aspect-[16/10] w-full bg-gradient-to-br from-[#0c1222] via-[#0f1738] to-[#1a2580]/40 p-3 flex flex-col justify-between">
+                          <p className="text-[11px] font-bold text-white leading-tight line-clamp-3 drop-shadow-xs">
+                            {post.title}
+                          </p>
+                          <span className="text-[9px] font-medium text-blue-200/70">{post.readTime}</span>
+                        </div>
+                      )}
+                      <div className="p-3.5">
+                        <h3 className="text-sm font-bold tracking-tight text-neutral-950 group-hover:text-blue-gradient transition-colors leading-snug line-clamp-2">
+                          {post.title}
+                        </h3>
+                        <p className="mt-1.5 text-xs text-neutral-600 leading-relaxed line-clamp-2">
+                          {post.tagline}
+                        </p>
+                        <div className="mt-2 flex items-center gap-1.5 text-[10.5px] text-neutral-500 font-medium">
+                          <span>{post.publishedAt}</span>
+                          <span>·</span>
+                          <span>{post.readTime}</span>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
                 </div>
               </section>
 
@@ -5028,6 +5535,7 @@ export default function App() {
       {activeTab !== 'saas-ideas' && currentRoute !== '/' && (
         <RichFooter
           totalProducts={directoryProducts.length}
+          products={directoryProducts}
           soundEnabled={soundEnabled}
           onOpenSubmit={handleOpenSubmit}
           onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
@@ -5046,12 +5554,30 @@ export default function App() {
         />
       )}
 
+      <ProductSearchModal
+        products={directoryProducts}
+        paidProductIds={paidSubscriberProductIds}
+        onSelectProduct={handleOpenProduct}
+      />
+
       <SignInModal
         isOpen={isSignInModalOpen}
         onClose={() => setIsSignInModalOpen(false)}
         onSignIn={handleSignIn}
       />
 
+      <VerifiedLaunchModal
+        isOpen={isVerifiedLaunchModalOpen}
+        onClose={() => setIsVerifiedLaunchModalOpen(false)}
+        user={user}
+        allProducts={products}
+        allSubmissions={submissions}
+        soundEnabled={soundEnabled}
+        onOpenSubmit={() => {
+          setIsVerifiedLaunchModalOpen(false);
+          handleOpenSubmit();
+        }}
+      />
 
       {/* Share Modal */}
       <ShareModal
@@ -5104,6 +5630,7 @@ export default function App() {
         onRequireSignIn={() => setIsSignInModalOpen(true)}
       />
 
+      {siteReviewWidget}
 
     </div>
   );

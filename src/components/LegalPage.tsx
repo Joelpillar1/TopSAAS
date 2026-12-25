@@ -76,8 +76,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({
   }, [activeDoc]);
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col justify-between selection:bg-mint-500 selection:text-white font-sans">
-      <main className="mx-auto w-full max-w-4xl px-4 sm:px-6 py-6 sm:py-8 flex-1 space-y-6">
+    <div className="min-h-screen bg-surface text-neutral-900 flex flex-col justify-between selection:bg-blue-gradient selection:text-white font-sans">
+      <main className="mx-auto w-full max-w-4xl px-4 sm:px-6 py-6 sm:py-8 flex-1 space-y-6 text-justify hyphens-auto">
         {/* Unified Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-neutral-500 flex-wrap">
           <a
@@ -99,10 +99,10 @@ export const LegalPage: React.FC<LegalPageProps> = ({
         </nav>
 
         {/* Page Hero & Tab Switcher */}
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 shadow-xs space-y-5">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-7 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-500 text-white shadow-xs">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-gradient text-white shadow-xs">
                 {activeDoc === 'privacy' ? <Lock className="h-6 w-6" /> : <FileText className="h-6 w-6" />}
               </div>
               <div>
@@ -122,7 +122,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({
                 onClick={() => handleDocSwitch('privacy')}
                 className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                   activeDoc === 'privacy'
-                    ? 'bg-neutral-950 text-white shadow-xs'
+                    ? 'bg-ink-950 text-white shadow-xs'
                     : 'text-neutral-500 hover:text-neutral-950'
                 }`}
               >
@@ -134,7 +134,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({
                 onClick={() => handleDocSwitch('terms')}
                 className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                   activeDoc === 'terms'
-                    ? 'bg-neutral-950 text-white shadow-xs'
+                    ? 'bg-ink-950 text-white shadow-xs'
                     : 'text-neutral-500 hover:text-neutral-950'
                 }`}
               >
@@ -146,7 +146,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({
         </div>
 
         {/* Document Content Card */}
-        <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-10 shadow-xs space-y-8 text-neutral-700 text-sm leading-relaxed">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-6 sm:p-10 shadow-xs space-y-8 text-neutral-700 text-sm leading-relaxed">
           {(activeDoc === 'privacy' ? PRIVACY_SECTIONS : TERMS_SECTIONS).map((section) => (
             <section key={section.heading} className="space-y-2.5">
               <h2 className="text-base sm:text-lg font-black text-neutral-950 tracking-tight">{section.heading}</h2>
@@ -181,7 +181,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({
         {/* Compliance Footer Note */}
         <div className="flex items-center justify-between px-2 pt-2 text-xs text-neutral-500">
           <div className="flex items-center gap-1.5 font-medium">
-            <CheckCircle2 className="h-4 w-4 text-mint-600" />
+            <CheckCircle2 className="h-4 w-4 text-blue-gradient" />
             <span>TopSAAS Standards Compliant</span>
           </div>
           <button

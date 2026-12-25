@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, Check, Compass, ArrowRight, Share2, Trash2 } from 'lucide-react';
 import { ProductLogo } from './ProductLogo';
 import { getWebsiteFavicon } from '../utils/logo';
-import { getWeekByNumber, getWeekByOffset } from '../utils/weeks';
+import { WEEK_MS, getWeekByNumber, getWeekByOffset } from '../utils/weeks';
 import { getProductSlug } from '../utils/slug';
 import { navigateTo } from '../utils/nav';
 import { playSound } from '../utils/sound';
@@ -94,14 +94,23 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
     return () => clearInterval(timer);
   }, []);
 
+  // If the scheduled launch slot has already started (e.g. a submission queued
+  // for the current week), roll the target forward to the next launch day so the
+  // countdown keeps ticking instead of freezing at 00:00:00:00.
+  const effectiveTarget = useMemo(() => {
+    if (targetTimestamp > nowMs) return targetTimestamp;
+    const missedWeeks = Math.floor((nowMs - targetTimestamp) / WEEK_MS) + 1;
+    return targetTimestamp + missedWeeks * WEEK_MS;
+  }, [targetTimestamp, nowMs]);
+
   const countdown = useMemo(
-    () => computeCountdown(targetTimestamp, nowMs),
-    [targetTimestamp, nowMs]
+    () => computeCountdown(effectiveTarget, nowMs),
+    [effectiveTarget, nowMs]
   );
 
   const formattedLaunchDate = useMemo(
-    () => formatUtcLaunchDate(targetTimestamp),
-    [targetTimestamp]
+    () => formatUtcLaunchDate(effectiveTarget),
+    [effectiveTarget]
   );
 
   const handleShareLaunch = async () => {
@@ -144,7 +153,7 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
     <div
       className={
         compact
-          ? 'rounded-2xl border border-neutral-200 bg-white px-4 py-7 sm:px-8 sm:py-9 shadow-xs'
+          ? 'rounded-2xl border border-neutral-200 bg-surface px-4 py-7 sm:px-8 sm:py-9 shadow-xs'
           : 'mx-auto max-w-lg px-4 py-8 sm:py-12'
       }
     >
@@ -166,7 +175,7 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
               onOpenDetails();
             }
           }}
-          className={`mt-6 rounded-[22px] border border-neutral-200/80 bg-white p-2 shadow-[0_10px_30px_rgba(15,23,42,0.08)] ${
+          className={`mt-6 rounded-[22px] border border-neutral-200/80 bg-surface p-2 shadow-[0_10px_30px_rgba(15,23,42,0.08)] ${
             onOpenDetails ? 'cursor-pointer transition-transform hover:scale-[1.03]' : ''
           }`}
         >
@@ -192,7 +201,7 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
         </p>
 
         {/* Launch Date Pill */}
-        <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs sm:text-[13px] text-neutral-600 shadow-2xs">
+        <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-surface px-4 py-1.5 text-xs sm:text-[13px] text-neutral-600 shadow-2xs">
           <Calendar className="h-3.5 w-3.5 text-orange-500 shrink-0" />
           <span>
             Launching on{' '}
@@ -210,7 +219,7 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
             { label: 'SECS', value: countdown.secs, accent: true },
           ].map((unit, idx) => (
             <React.Fragment key={unit.label}>
-              <div className="flex min-w-[64px] sm:min-w-[78px] flex-1 max-w-[84px] flex-col items-center justify-center rounded-2xl border border-neutral-200/90 bg-white py-3 sm:py-3.5 shadow-2xs">
+              <div className="flex min-w-[64px] sm:min-w-[78px] flex-1 max-w-[84px] flex-col items-center justify-center rounded-2xl border border-neutral-200/90 bg-surface py-3 sm:py-3.5 shadow-2xs">
                 <span
                   className={`text-xl sm:text-2xl font-black tabular-nums tracking-tight ${
                     unit.accent ? 'text-orange-500' : 'text-neutral-950'
@@ -243,14 +252,14 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
                 Want to launch today?
               </p>
               <p className="text-[11px] sm:text-xs text-neutral-500 mt-0.5">
-                Upgrade {name} for $9 and skip the waiting period.
+                Upgrade {name} for <span className="line-through text-neutral-400">$15</span> <strong>$5.99</strong> and skip the waiting period.
               </p>
             </div>
             <button
               type="button"
               onClick={onUpgrade}
               disabled={isUpgrading}
-              className="shrink-0 rounded-xl bg-neutral-950 px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-neutral-800 cursor-pointer disabled:opacity-60"
+              className="shrink-0 rounded-xl bg-ink-950 px-4 py-2.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-ink-800 cursor-pointer disabled:opacity-60"
             >
               {isUpgrading ? 'Redirecting…' : 'Upgrade & Launch Today'}
             </button>
@@ -262,7 +271,7 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
           <button
             type="button"
             onClick={handleShareLaunch}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-xs sm:text-sm font-bold text-neutral-800 shadow-2xs transition-colors hover:bg-neutral-50 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-surface px-4 py-3 text-xs sm:text-sm font-bold text-neutral-800 shadow-2xs transition-colors hover:bg-neutral-50 cursor-pointer"
           >
             {copiedShare ? (
               <>
@@ -280,7 +289,7 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
           <button
             type="button"
             onClick={handleExploreLive}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-xs transition-colors hover:bg-neutral-800 cursor-pointer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ink-950 px-4 py-3 text-xs sm:text-sm font-bold text-white shadow-xs transition-colors hover:bg-ink-800 cursor-pointer"
           >
             <Compass className="h-4 w-4" />
             <span>Explore Live Launches</span>

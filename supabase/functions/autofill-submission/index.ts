@@ -83,6 +83,21 @@ const BROWSER_HEADERS: Record<string, string> = {
   "Cache-Control": "no-cache",
 };
 
+const isTopSaasHost = (url: string): boolean => {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    return host === "topsaas.space";
+  } catch {
+    return false;
+  }
+};
+
+// "TopSAAS - Curated Directory..." -> "TopSAAS"
+const getSiteBrand = (title: string): string => {
+  const first = title.split(/\s+[-\u2013\u2014|:\u00b7]\s+/)[0].trim();
+  return first.length >= 2 && first.length <= 60 ? first : "";
+};
+
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -242,7 +257,14 @@ Deno.serve(async (req) => {
   let text = html.replace(/<(script|style|svg|noscript|iframe|nav|footer)[^>]*>[\s\S]*?<\/\1>/gi, " ");
   text = text.replace(/<!--[\s\S]*?-->/g, " ");
   text = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  const cleanText = text.slice(0, 7000);
+  let cleanText = text.slice(0, 7000);
+
+  // Directory homepages list other products after the intro. Do not send those
+  // listings to the model: for the TopSAAS site, keep only the intro text.
+  if (isTopSaasHost(finalUrl)) {
+    const listingStart = cleanText.search(/Top SaaS products/i);
+    if (listingStart > 150) cleanText = cleanText.slice(0, listingStart).trim();
+  }
 
   // Socials
   const socials: Record<string, string> = {};
@@ -267,8 +289,16 @@ Deno.serve(async (req) => {
   }
 
   // 3. Call OpenAI
-  const prompt = `You are an expert product marketing analyst for TopSAAS (https://topsaas.org).
-Extract and generate structured product details for this website.
+  const siteBrand = getSiteBrand(title);
+  const prompt = `You are an expert product marketing analyst for TopSAAS (https://topsaas.space).
+Extract and generate structured product details for the website at the URL below.
+
+CRITICAL RULES:
+- The product is the website itself, owned by its own brand. Do not pick a third-party product.
+- "Detected Title" and "Detected Description" come from the site's own meta tags. Treat them as the main source of truth for the product name and purpose.
+- The page content can be a directory, marketplace, blog, or list that shows OTHER products, tools, startups, articles, or sponsor cards. Ignore those listings completely. Never use a listed item as the product, and never copy a listed item's name, tagline, or links.
+- The "name" must be the site's own brand${siteBrand ? ` (use "${siteBrand}")` : ""}. Never use the name of an item listed on the page.
+- Write the tagline and description about what the website itself offers, using its hero/intro text.
 
 Website URL: ${finalUrl}
 Detected Title: ${title}
@@ -330,7 +360,10 @@ Output strict JSON with this exact structure:
     const aiData = await aiRes.json();
     const parsed = JSON.parse(aiData.choices?.[0]?.message?.content || "{}");
 
-    const cleanName = String(parsed.name || title || "").slice(0, 60).trim();
+    let cleanName = String(parsed.name || siteBrand || title || "").slice(0, 60).trim();
+    // Directory homepages can confuse the model with listed products. For the
+    // TopSAAS site itself the product is always TopSAAS.
+    if (isTopSaasHost(finalUrl)) cleanName = "TopSAAS";
     const cleanTagline = String(parsed.tagline || description || "").slice(0, 80).trim();
     const cleanDescription = String(parsed.description || "").slice(0, 2000).trim();
 

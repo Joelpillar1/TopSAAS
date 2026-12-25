@@ -192,7 +192,7 @@ export const SaaSIdeasMobileSponsor: React.FC<SaaSIdeasMobileSponsorProps> = ({
           handleClick(e as unknown as React.MouseEvent);
         }
       }}
-      className={`group relative w-full box-border overflow-hidden rounded-2xl border bg-white p-1 text-left transition-all duration-200 cursor-pointer active:scale-[0.99] select-none ${
+      className={`group relative w-full box-border overflow-hidden rounded-2xl border bg-surface p-1 text-left transition-all duration-200 cursor-pointer active:scale-[0.99] select-none ${
         currentProduct ? 'border-neutral-200/90' : 'border-dashed border-neutral-300'
       } ${
         isFloating
@@ -209,7 +209,7 @@ export const SaaSIdeasMobileSponsor: React.FC<SaaSIdeasMobileSponsorProps> = ({
       >
         {/* Inline Logo + Name – Tagline */}
         <p className="text-[12px] leading-[17px] text-neutral-600 line-clamp-2 min-w-0 flex-1">
-          <span className="inline-flex h-[18px] w-[18px] max-h-[18px] max-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-white border border-neutral-200/70 overflow-hidden align-middle mr-1.5 -mt-0.5 shadow-2xs">
+          <span className="inline-flex h-[18px] w-[18px] max-h-[18px] max-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-surface border border-neutral-200/70 overflow-hidden align-middle mr-1.5 -mt-0.5 shadow-2xs">
             {logoSrc ? (
               <img
                 src={logoSrc}
@@ -222,7 +222,7 @@ export const SaaSIdeasMobileSponsor: React.FC<SaaSIdeasMobileSponsorProps> = ({
                 }}
               />
             ) : (
-              <span className="flex h-[18px] w-[18px] items-center justify-center bg-blue-600 text-white">
+              <span className="flex h-[18px] w-[18px] items-center justify-center bg-blue-gradient text-white">
                 <Megaphone className="h-2.5 w-2.5" />
               </span>
             )}
@@ -240,7 +240,7 @@ export const SaaSIdeasMobileSponsor: React.FC<SaaSIdeasMobileSponsorProps> = ({
         </p>
 
         {/* Compact Ad Pill */}
-        <span className="shrink-0 rounded-md border border-neutral-200/80 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-neutral-400 select-none">
+        <span className="shrink-0 rounded-md border border-neutral-200/80 bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-neutral-400 select-none">
           Ad
         </span>
       </div>

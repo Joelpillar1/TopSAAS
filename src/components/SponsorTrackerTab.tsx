@@ -310,7 +310,7 @@ https://www.topsaas.space`,
   const getTierBadge = (sponsor: Sponsor) => {
     if (sponsor.tier === '1mo') {
       return (
-        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-gradient">
           <Award className="h-3 w-3" />
           <span>1-Month ($29)</span>
         </span>
@@ -318,7 +318,7 @@ https://www.topsaas.space`,
     }
     if (sponsor.tier === '3mo') {
       return (
-        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-gradient">
           <Award className="h-3 w-3" />
           <span>3-Month ($69)</span>
         </span>
@@ -326,7 +326,7 @@ https://www.topsaas.space`,
     }
     if (sponsor.tier === '1yr') {
       return (
-        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-gradient">
           <Award className="h-3 w-3" />
           <span>1-Year ($199)</span>
         </span>
@@ -342,7 +342,7 @@ https://www.topsaas.space`,
     }
     if (isPaidTier(sponsor.tier)) {
       return (
-        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+        <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-gradient">
           <Award className="h-3 w-3" />
           <span>Paid Sponsor</span>
         </span>
@@ -360,7 +360,7 @@ https://www.topsaas.space`,
       {/* ── Master Homepage Sponsor Rails Switch ── */}
       <div className={`rounded-2xl border p-4 sm:p-5 transition-all ${
         sponsorRailsEnabled
-          ? 'bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-white border-emerald-300/80 shadow-2xs'
+          ? 'bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-surface border-emerald-300/80 shadow-2xs'
           : 'bg-neutral-50/90 border-neutral-200 text-neutral-500'
       }`}>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -408,7 +408,7 @@ https://www.topsaas.space`,
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-surface shadow-lg ring-0 transition duration-200 ease-in-out ${
                   sponsorRailsEnabled ? 'translate-x-7' : 'translate-x-0'
                 }`}
               />
@@ -419,18 +419,18 @@ https://www.topsaas.space`,
 
       {/* ── Top Metric Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-bold text-neutral-500 mb-1">
             <span>Paid Sponsors</span>
-            <Award className="h-4 w-4 text-blue-600" />
+            <Award className="h-4 w-4 text-blue-gradient" />
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-blue-600 font-mono-num">
+          <div className="text-2xl sm:text-3xl font-black text-blue-gradient font-mono-num">
             {paidSponsors.length}
           </div>
           <p className="text-[11px] text-neutral-500 mt-1">$29/mo, $69/3mo, $199/yr</p>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-bold text-neutral-500 mb-1">
             <span>Active Free Trials</span>
             <Megaphone className="h-4 w-4 text-emerald-600" />
@@ -441,7 +441,7 @@ https://www.topsaas.space`,
           <p className="text-[11px] text-neutral-500 mt-1">Live on sponsor rails</p>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-bold text-neutral-500 mb-1">
             <span>Expiring Soon (≤2d)</span>
             <Clock className="h-4 w-4 text-amber-500" />
@@ -452,10 +452,10 @@ https://www.topsaas.space`,
           <p className="text-[11px] text-neutral-500 mt-1">Ready for pitch/renewal</p>
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-bold text-neutral-500 mb-1">
             <span>Clicks Delivered</span>
-            <TrendingUp className="h-4 w-4 text-blue-600" />
+            <TrendingUp className="h-4 w-4 text-blue-gradient" />
           </div>
           <div className="text-2xl sm:text-3xl font-black text-neutral-950 font-mono-num">
             {totalClicksDelivered}
@@ -497,8 +497,8 @@ https://www.topsaas.space`,
               }}
               className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                 grantTier === t.id
-                  ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'bg-white border border-neutral-200 text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100'
+                  ? 'bg-blue-gradient text-white shadow-2xs'
+                  : 'bg-surface border border-neutral-200 text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100'
               }`}
             >
               {t.label}
@@ -517,10 +517,10 @@ https://www.topsaas.space`,
                 setSelectedGrantProduct(null);
               }}
               placeholder="Search product to sponsor…"
-              className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+              className="w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
             />
             {grantSearch && !selectedGrantProduct && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg max-h-48 overflow-y-auto z-20 p-1">
+              <div className="absolute left-0 right-0 top-full mt-1 bg-surface border border-neutral-200 rounded-xl shadow-lg max-h-48 overflow-y-auto z-20 p-1">
                 {products
                   .filter((p) => p.name.toLowerCase().includes(grantSearch.toLowerCase()))
                   .slice(0, 6)
@@ -551,7 +551,7 @@ https://www.topsaas.space`,
               value={grantEmail}
               onChange={(e) => setGrantEmail(e.target.value)}
               placeholder="Founder email (for outreach & receipts)"
-              className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+              className="w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
             />
           </div>
 
@@ -565,7 +565,7 @@ https://www.topsaas.space`,
                 value={grantDays}
                 onChange={(e) => setGrantDays(parseInt(e.target.value, 10) || 7)}
                 placeholder="Days"
-                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
               />
             </div>
           )}
@@ -585,7 +585,7 @@ https://www.topsaas.space`,
         </div>
 
         {selectedGrantProduct && (
-          <div className="mt-2.5 flex items-center gap-2 text-xs text-neutral-600 bg-white/80 border border-neutral-200 rounded-xl px-3 py-1.5">
+          <div className="mt-2.5 flex items-center gap-2 text-xs text-neutral-600 bg-surface/80 border border-neutral-200 rounded-xl px-3 py-1.5">
             <span className="font-bold text-neutral-900">Target Selected:</span>
             <span>{selectedGrantProduct.name}</span>
             <span className="text-neutral-400">({selectedGrantProduct.url})</span>
@@ -595,7 +595,7 @@ https://www.topsaas.space`,
 
       {/* ── Sidebar Rail Display Order (just like Featured tab) ── */}
       {onSetSponsorOrder && orderedLiveSponsors.length > 0 && (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-2xs space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-black text-neutral-950">
@@ -610,16 +610,16 @@ https://www.topsaas.space`,
             {orderedLiveSponsors.map((sp, idx) => (
               <div
                 key={sp.id}
-                className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white hover:bg-neutral-50/80 transition-colors"
+                className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface hover:bg-neutral-50/80 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-black text-blue-700 font-mono-num">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 border border-blue-200 text-[11px] font-black text-blue-gradient font-mono-num">
                     #{idx + 1}
                   </span>
                   <ProductLogo
                     src={sp.logoUrl}
                     alt={sp.name}
-                    containerClassName="h-8 w-8 shrink-0 rounded-lg border border-neutral-200 bg-white flex items-center justify-center overflow-hidden"
+                    containerClassName="h-8 w-8 shrink-0 rounded-lg border border-neutral-200 bg-surface flex items-center justify-center overflow-hidden"
                     iconClassName="h-4 w-4 text-neutral-400"
                   />
                   <div className="min-w-0">
@@ -632,7 +632,7 @@ https://www.topsaas.space`,
                     type="button"
                     disabled={idx === 0}
                     onClick={() => handleMoveSponsor(idx, -1)}
-                    className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all"
+                    className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all"
                     title="Move up"
                   >
                     <ChevronUp className="h-3.5 w-3.5" />
@@ -641,7 +641,7 @@ https://www.topsaas.space`,
                     type="button"
                     disabled={idx === orderedLiveSponsors.length - 1}
                     onClick={() => handleMoveSponsor(idx, 1)}
-                    className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all"
+                    className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all"
                     title="Move down"
                   >
                     <ChevronDown className="h-3.5 w-3.5" />
@@ -674,8 +674,8 @@ https://www.topsaas.space`,
               }}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                 tierFilter === tab.key
-                  ? 'bg-neutral-950 text-white shadow-2xs'
-                  : 'bg-white border border-neutral-200 text-neutral-600 hover:text-neutral-950 hover:bg-neutral-50'
+                  ? 'bg-ink-950 text-white shadow-2xs'
+                  : 'bg-surface border border-neutral-200 text-neutral-600 hover:text-neutral-950 hover:bg-neutral-50'
               }`}
             >
               {tab.label}
@@ -690,13 +690,13 @@ https://www.topsaas.space`,
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search sponsors or email…"
-            className="w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
+            className="w-full rounded-xl border border-neutral-200 bg-surface pl-9 pr-3 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900"
           />
         </div>
       </div>
 
       {/* ── Sponsor Listings Table ── */}
-      <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden shadow-2xs">
+      <div className="rounded-2xl border border-neutral-200 bg-surface overflow-hidden shadow-2xs">
         {filteredSponsors.length === 0 ? (
           <div className="py-12 text-center text-neutral-500 space-y-2">
             <Megaphone className="h-8 w-8 mx-auto text-neutral-300" />
@@ -735,7 +735,7 @@ https://www.topsaas.space`,
                           <ProductLogo
                             src={sponsor.logoUrl}
                             alt={sponsor.name}
-                            containerClassName="h-8 w-8 rounded-lg border border-neutral-200 bg-white shrink-0 overflow-hidden relative flex items-center justify-center"
+                            containerClassName="h-8 w-8 rounded-lg border border-neutral-200 bg-surface shrink-0 overflow-hidden relative flex items-center justify-center"
                             iconClassName="h-4 w-4 text-neutral-700 shrink-0"
                           />
                           <div className="min-w-0">
@@ -743,7 +743,7 @@ https://www.topsaas.space`,
                               href={sponsor.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="font-bold text-neutral-950 hover:text-blue-600 transition-colors inline-flex items-center gap-1"
+                              className="font-bold text-neutral-950 hover:text-blue-gradient transition-colors inline-flex items-center gap-1"
                             >
                               <span>{sponsor.name}</span>
                               <ExternalLink className="h-3 w-3 text-neutral-400" />
@@ -834,7 +834,7 @@ https://www.topsaas.space`,
                           <button
                             type="button"
                             onClick={() => openOutreach(sponsor, !live ? 'day7' : daysLeft <= 2 ? 'day5' : 'day1')}
-                            className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11px] font-bold text-blue-600 hover:border-blue-300 hover:bg-blue-50 transition-all cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-surface px-2 py-1 text-[11px] font-bold text-blue-gradient hover:border-blue-300 hover:bg-blue-50 transition-all cursor-pointer shadow-2xs"
                             title="Open outreach playbook and copy customized pitch"
                           >
                             <Mail className="h-3 w-3" />
@@ -844,7 +844,7 @@ https://www.topsaas.space`,
                           <button
                             type="button"
                             onClick={() => handleExtendDays(sponsor, 7)}
-                            className="rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11px] font-bold text-neutral-700 hover:bg-neutral-100 transition-all cursor-pointer"
+                            className="rounded-lg border border-neutral-200 bg-surface px-2 py-1 text-[11px] font-bold text-neutral-700 hover:bg-neutral-100 transition-all cursor-pointer"
                             title="Extend sponsor placement by +7 days"
                           >
                             +7d
@@ -853,7 +853,7 @@ https://www.topsaas.space`,
                           <button
                             type="button"
                             onClick={() => handleExtendDays(sponsor, 30)}
-                            className="rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11px] font-bold text-neutral-700 hover:bg-neutral-100 transition-all cursor-pointer"
+                            className="rounded-lg border border-neutral-200 bg-surface px-2 py-1 text-[11px] font-bold text-neutral-700 hover:bg-neutral-100 transition-all cursor-pointer"
                             title="Extend sponsor placement by +30 days"
                           >
                             +30d
@@ -862,7 +862,7 @@ https://www.topsaas.space`,
                           <button
                             type="button"
                             onClick={() => handleConvertToTier(sponsor, '1mo')}
-                            className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition-all cursor-pointer"
+                            className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-gradient hover:bg-blue-100 transition-all cursor-pointer"
                             title="Convert to 1-Month Paid ($29)"
                           >
                             $29/1mo
@@ -871,7 +871,7 @@ https://www.topsaas.space`,
                           <button
                             type="button"
                             onClick={() => handleConvertToTier(sponsor, '3mo')}
-                            className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition-all cursor-pointer"
+                            className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-gradient hover:bg-blue-100 transition-all cursor-pointer"
                             title="Convert to 3-Month Paid ($69)"
                           >
                             $69/3mo
@@ -881,7 +881,7 @@ https://www.topsaas.space`,
                             <button
                               type="button"
                               onClick={() => handleEndSponsor(sponsor)}
-                              className="rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                              className="rounded-lg border border-neutral-200 bg-surface px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 transition-all cursor-pointer"
                               title="End and remove sponsor placement immediately"
                             >
                               End
@@ -901,7 +901,7 @@ https://www.topsaas.space`,
       {/* ── Outreach Playbook Modal ── */}
       {outreachModal.isOpen && outreachModal.sponsor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto font-sans">
-          <div className="relative w-full max-w-lg rounded-2xl border border-neutral-200 bg-white shadow-2xl p-5 sm:p-6 my-4 text-neutral-900 animate-in fade-in zoom-in-95 duration-150">
+          <div className="relative w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface shadow-2xl p-5 sm:p-6 my-4 text-neutral-900 animate-in fade-in zoom-in-95 duration-150">
             <button
               type="button"
               onClick={() => setOutreachModal({ ...outreachModal, isOpen: false })}
@@ -911,7 +911,7 @@ https://www.topsaas.space`,
             </button>
 
             <div className="flex items-center gap-3 mb-4 pr-6">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 border border-blue-200">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-gradient border border-blue-200">
                 <Mail className="h-5 w-5" />
               </div>
               <div>
@@ -944,7 +944,7 @@ https://www.topsaas.space`,
                   }}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all cursor-pointer ${
                     outreachModal.activeTemplate === tab.id
-                      ? 'bg-neutral-950 text-white'
+                      ? 'bg-ink-950 text-white'
                       : 'text-neutral-600 hover:bg-neutral-100'
                   }`}
                 >

@@ -63,7 +63,7 @@ export const FreeSubmitUpvoteModal: React.FC<FreeSubmitUpvoteModalProps> = ({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm overflow-y-auto font-sans"
     >
-      <div className="relative w-full max-w-xl rounded-3xl border border-neutral-200 bg-white shadow-2xl p-5 sm:p-7 my-auto text-neutral-900 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-xl rounded-3xl border border-neutral-200 bg-surface shadow-2xl p-5 sm:p-7 my-auto text-neutral-900 animate-in fade-in zoom-in-95 duration-200">
         {/* Close Button */}
         <button
           type="button"
@@ -88,7 +88,7 @@ export const FreeSubmitUpvoteModal: React.FC<FreeSubmitUpvoteModalProps> = ({
               <h3 className="text-base sm:text-xl font-extrabold text-neutral-950 tracking-tight leading-snug">
                 Upvote to Launch Free
               </h3>
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-gradient border border-blue-200">
                 Community
               </span>
             </div>
@@ -115,9 +115,9 @@ export const FreeSubmitUpvoteModal: React.FC<FreeSubmitUpvoteModalProps> = ({
                 {upvotedCount}/{requiredCount} upvoted — Ready!
               </span>
             ) : (
-              <span className="font-bold text-neutral-700 text-[11px] bg-white border border-neutral-200 px-2.5 py-0.5 rounded-full shadow-2xs whitespace-nowrap">
+              <span className="font-bold text-neutral-700 text-[11px] bg-surface border border-neutral-200 px-2.5 py-0.5 rounded-full shadow-2xs whitespace-nowrap">
                 {upvotedCount}/{requiredCount} upvoted ·{' '}
-                <span className="text-blue-600 font-extrabold">{remaining} left</span>
+                <span className="text-blue-gradient font-extrabold">{remaining} left</span>
               </span>
             )}
           </div>
@@ -125,7 +125,7 @@ export const FreeSubmitUpvoteModal: React.FC<FreeSubmitUpvoteModalProps> = ({
           <div className="w-full bg-neutral-200 rounded-full h-2 overflow-hidden mt-2.5">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                isRequirementMet ? 'bg-emerald-500' : 'bg-blue-600'
+                isRequirementMet ? 'bg-emerald-500' : 'bg-blue-gradient'
               }`}
               style={{ width: `${progressPercent}%` }}
             />
@@ -142,7 +142,7 @@ export const FreeSubmitUpvoteModal: React.FC<FreeSubmitUpvoteModalProps> = ({
             </span>
           </div>
 
-          <div className="max-h-[320px] sm:max-h-[360px] overflow-y-auto divide-y divide-neutral-100 bg-white">
+          <div className="max-h-[320px] sm:max-h-[360px] overflow-y-auto divide-y divide-neutral-100 bg-surface">
             {modalProducts.length === 0 ? (
               <div className="p-8 text-center text-xs text-neutral-400">
                 No un-upvoted directory apps available.
@@ -165,7 +165,7 @@ export const FreeSubmitUpvoteModal: React.FC<FreeSubmitUpvoteModalProps> = ({
                     </div>
 
                     {/* Product Logo */}
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xs">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-surface shadow-2xs">
                       <ProductLogo
                         src={logoSrc}
                         alt={prod.name}
@@ -210,8 +210,8 @@ export const FreeSubmitUpvoteModal: React.FC<FreeSubmitUpvoteModalProps> = ({
                       title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
                       className={`flex flex-col items-center justify-center rounded-xl border py-1 w-11 transition-all cursor-pointer active:scale-95 shrink-0 ${
                         upvoted
-                          ? 'border-mint-500 bg-mint-500 text-white shadow-2xs'
-                          : 'border-neutral-200 bg-white text-neutral-800 hover:border-neutral-400 hover:bg-neutral-50 shadow-2xs'
+                          ? 'border-mint-500 bg-blue-gradient text-white shadow-2xs'
+                          : 'border-neutral-200 bg-surface text-neutral-800 hover:border-neutral-400 hover:bg-neutral-50 shadow-2xs'
                       }`}
                     >
                       <ChevronUp
@@ -254,7 +254,7 @@ export const FreeSubmitUpvoteModal: React.FC<FreeSubmitUpvoteModalProps> = ({
             disabled={!isRequirementMet || isSubmitting}
             className={`w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl py-3 px-6 text-xs font-black transition-all ${
               isRequirementMet && !isSubmitting
-                ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md cursor-pointer'
+                ? 'bg-blue-gradient text-white bg-blue-gradient-hover shadow-md cursor-pointer'
                 : 'bg-neutral-100 text-neutral-400 border border-neutral-200 cursor-not-allowed opacity-80'
             }`}
           >

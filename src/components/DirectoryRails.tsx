@@ -13,12 +13,12 @@ interface SpotlightCardProps {
 /** "Rent this spotlight" ad card used at the top of the left side rail */
 export const SpotlightCard: React.FC<SpotlightCardProps> = ({ soundEnabled, onRent }) => {
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xs">
+    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-2xs">
       <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-2.5">
         <span className="text-[9px] font-black  text-neutral-500">
           Featured Spotlight
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-mint-50 px-2 py-0.5 text-[8px] font-black  text-mint-700 ring-1 ring-inset ring-mint-200">
+        <span className="inline-flex items-center gap-1 rounded-full bg-mint-50 px-2 py-0.5 text-[8px] font-black  text-blue-gradient ring-1 ring-inset ring-mint-200">
           Sponsored
         </span>
       </div>
@@ -55,10 +55,10 @@ interface RailCardProps {
 /** Framed card with a title bar for the rail feeds */
 export const RailCard: React.FC<RailCardProps> = ({ title, dot = 'neutral', children }) => {
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white overflow-hidden">
+    <div className="rounded-2xl border border-neutral-200 bg-surface overflow-hidden">
       <div className="flex items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
         <span
-          className={`h-1.5 w-1.5 rounded-full ${dot === 'red' ? 'bg-mint-500 animate-pulse' : 'bg-neutral-300'
+          className={`h-1.5 w-1.5 rounded-full ${dot === 'red' ? 'bg-blue-gradient animate-pulse' : 'bg-neutral-300'
             }`}
         />
         <h3 className="text-[10px] font-black  text-black">
@@ -137,7 +137,7 @@ export const SponsoredCard: React.FC<SponsoredCardProps> = ({ product, soundEnab
           playSound('click', soundEnabled);
           onRent();
         }}
-        className="group flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-neutral-300 bg-white px-4 py-6 text-center transition-all hover:border-neutral-400 hover:shadow-sm cursor-pointer"
+        className="group flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-neutral-300 bg-surface px-4 py-6 text-center transition-all hover:border-neutral-400 hover:shadow-sm cursor-pointer"
       >
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500">
           <Megaphone className="h-5 w-5" />
@@ -154,13 +154,13 @@ export const SponsoredCard: React.FC<SponsoredCardProps> = ({ product, soundEnab
   }
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-neutral-200 bg-surface p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <ProductLogo
             src={product.logoUrl}
             alt={product.name}
-            containerClassName="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xs relative"
+            containerClassName="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-surface shadow-2xs relative"
             iconClassName="h-4 w-4 text-neutral-400 shrink-0"
           />
           <div className="min-w-0">
@@ -211,8 +211,8 @@ export const SponsoredLaunchBanner: React.FC<SponsoredLaunchBannerProps> = ({
   return (
     <div className="flex items-stretch gap-0 overflow-hidden rounded-2xl border border-mint-300/70 bg-mint-50/50 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
       {/* Vertical SPONSORED label */}
-      <div className="flex shrink-0 items-center justify-center border-r border-mint-200/70 bg-white px-1.5">
-        <span className="text-[8px] font-black  text-mint-700 [writing-mode:vertical-rl] rotate-180">
+      <div className="flex shrink-0 items-center justify-center border-r border-mint-200/70 bg-surface px-1.5">
+        <span className="text-[8px] font-black  text-blue-gradient [writing-mode:vertical-rl] rotate-180">
           Sponsored
         </span>
       </div>
@@ -228,7 +228,7 @@ export const SponsoredLaunchBanner: React.FC<SponsoredLaunchBannerProps> = ({
         <ProductLogo
           src={product.logoUrl}
           alt={product.name}
-          containerClassName="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-mint-300/60 bg-white shadow-2xs relative"
+          containerClassName="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-mint-300/60 bg-surface shadow-2xs relative"
           iconClassName="h-4 w-4 text-neutral-400 shrink-0"
         />
         <div className="min-w-0 flex-1">

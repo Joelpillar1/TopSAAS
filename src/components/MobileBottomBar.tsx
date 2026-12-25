@@ -12,7 +12,7 @@ export const MobileBottomBar: React.FC<MobileBottomBarProps> = ({
   soundEnabled,
 }) => {
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur-lg px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden shadow-lg">
+    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-200 bg-surface/95 backdrop-blur-lg px-3.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden shadow-lg">
       <a
         href="/submit"
         onClick={(e) => {

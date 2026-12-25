@@ -29,11 +29,11 @@ export const SponsoredPartnersSidebar: React.FC<SponsoredPartnersSidebarProps> =
     .slice(0, 4);
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
+    <div className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-xs space-y-3.5">
       {/* Card Header */}
       <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
         <div className="flex items-center gap-2">
-          <Zap className="h-4 w-4 text-blue-600 fill-blue-600" />
+          <Zap className="h-4 w-4 text-blue-gradient fill-blue-600" />
           <h2 className="text-sm font-black text-neutral-950 tracking-tight">
             Sponsors
           </h2>
@@ -45,7 +45,7 @@ export const SponsoredPartnersSidebar: React.FC<SponsoredPartnersSidebarProps> =
               playSound('click', soundEnabled);
               onOpenFeaturedSpotModal();
             }}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-600 hover:text-blue-600 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-600 hover:text-blue-gradient transition-colors cursor-pointer"
           >
             <span>Advertise</span>
             <ArrowUpRight className="h-3 w-3" />
@@ -105,11 +105,11 @@ export const SponsoredPartnersSidebar: React.FC<SponsoredPartnersSidebarProps> =
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className="truncate text-xs font-bold text-neutral-950 group-hover:text-blue-600 transition-colors">
+                  <h3 className="truncate text-xs font-bold text-neutral-950 group-hover:text-blue-gradient transition-colors">
                     {sponsor.name}
                   </h3>
                   <VerifiedBadge variant="gold" className="h-3.5 w-3.5 shrink-0" title="Golden Verified Sponsor" />
-                  <ExternalLink className="h-2.5 w-2.5 text-neutral-400 opacity-60 group-hover:opacity-100 group-hover:text-blue-600 transition-all shrink-0 ml-auto" />
+                  <ExternalLink className="h-2.5 w-2.5 text-neutral-400 opacity-60 group-hover:opacity-100 group-hover:text-blue-gradient transition-all shrink-0 ml-auto" />
                 </div>
                 <p className="mt-0.5 text-[11px] text-neutral-500 line-clamp-2 leading-relaxed">
                   {sponsor.tagline}
@@ -139,19 +139,19 @@ export const SponsoredPartnersSidebar: React.FC<SponsoredPartnersSidebarProps> =
           className="group flex items-center justify-between gap-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 hover:bg-blue-50/40 hover:border-blue-300/80 p-3 text-left transition-all cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 border border-blue-200/80 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-gradient border border-blue-200/80 group-hover:bg-[linear-gradient(180deg,#3b82f6_0%,#2563eb_100%)] group-hover:text-white transition-colors">
               <Megaphone className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h4 className="text-xs font-bold text-neutral-900 group-hover:text-blue-600 transition-colors truncate">
+              <h4 className="text-xs font-bold text-neutral-900 group-hover:text-blue-gradient transition-colors truncate">
                 Become a Sponsor
               </h4>
               <p className="text-[10.5px] text-neutral-500 truncate">
-                Prime sidebar placement · <span className="text-blue-600 font-semibold">Open Spot</span>
+                Prime sidebar placement · <span className="text-blue-gradient font-semibold">Open Spot</span>
               </p>
             </div>
           </div>
-          <ArrowUpRight className="h-4 w-4 text-neutral-400 group-hover:text-blue-600 transition-colors shrink-0" />
+          <ArrowUpRight className="h-4 w-4 text-neutral-400 group-hover:text-blue-gradient transition-colors shrink-0" />
         </div>
       )}
     </div>

@@ -63,7 +63,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
   };
 
   return (
-    <div className="min-h-screen bg-white pb-24 pt-6 sm:pt-10">
+    <div className="min-h-screen bg-surface pb-24 pt-6 sm:pt-10">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
         {/* Centralized Header optimized for SEO, GEO & AEO */}
         <div className="pt-2 sm:pt-6 pb-2 text-center">
@@ -100,7 +100,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
                   </div>
 
                   {/* Title */}
-                  <h2 className="mt-2 text-xl sm:text-2xl font-bold tracking-tight text-neutral-950 group-hover:text-blue-600 transition-colors leading-snug">
+                  <h2 className="mt-2 text-xl sm:text-2xl font-bold tracking-tight text-neutral-950 group-hover:text-blue-gradient transition-colors leading-snug">
                     <a
                       href={`/blog/${post.slug}`}
                       onClick={(e) => {
@@ -161,10 +161,10 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
         </div>
 
         {/* Founder Call to Action Banner */}
-        <div className="mt-14 rounded-2xl border border-neutral-200 bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-950 p-6 sm:p-8 text-white relative overflow-hidden">
+        <div className="mt-14 rounded-2xl border border-neutral-200 bg-gradient-to-br from-ink-950 via-ink-900 to-ink-950 p-6 sm:p-8 text-white relative overflow-hidden">
           <div className="relative z-10 max-w-xl">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white mb-2.5 backdrop-blur-xs">
-              <Rocket className="h-3.5 w-3.5 text-mint-400" />
+              <Rocket className="h-3.5 w-3.5 text-blue-gradient" />
               <span>Launch Your Software</span>
             </div>
             <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
@@ -192,7 +192,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
                 }}
                 className="rounded-xl border border-neutral-700 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
-                View Launch Plans ($9 Verified)
+                View Launch Plans ($5.99 Verified)
               </button>
             </div>
           </div>

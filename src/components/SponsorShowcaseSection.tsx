@@ -24,7 +24,7 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
   };
 
   return (
-    <div className="w-full rounded-3xl border border-neutral-200/80 bg-white p-6 sm:p-10 shadow-sm font-sans">
+    <div className="w-full rounded-3xl border border-neutral-200/80 bg-surface p-6 sm:p-10 shadow-sm font-sans">
       {/* ── Section Header ── */}
       <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-neutral-950 tracking-tight">
@@ -48,7 +48,7 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
               <Clock className="h-3.5 w-3.5 text-neutral-400" />
               <span>Availability</span>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200/90 bg-white px-4 py-2.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200/90 bg-surface px-4 py-2.5 shadow-2xs">
               <span className="text-xs sm:text-sm font-medium text-neutral-700">
                 Slots open right now
               </span>
@@ -69,7 +69,7 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
       {/* ── 2 Cards Grid ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto items-stretch">
         {/* CARD 1: 1-Week Sponsor ($10) */}
-        <div className="rounded-2xl border border-neutral-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between">
+        <div className="rounded-2xl border border-neutral-200/90 bg-surface p-5 sm:p-6 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-lg font-bold text-neutral-950 tracking-tight">1-Week Sponsor</h3>
@@ -93,25 +93,25 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
 
             <ul className="space-y-3 text-xs sm:text-[13px] text-neutral-700 font-medium mb-6">
               <li className="flex items-center gap-2.5">
-                <div className="h-4.5 w-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
                 <span>1 of 5 sponsor slots (desktop sidebars &amp; mobile)</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <div className="h-4.5 w-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
                 <span>24/7 Homepage &amp; Product Page presence</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <div className="h-4.5 w-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
                 <span>Direct High-Authority DoFollow backlink</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <div className="h-4.5 w-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
                 <span>Golden Verified Sponsor partner badge</span>
@@ -122,7 +122,7 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
           <button
             type="button"
             onClick={() => handleSelectTier('1wk')}
-            className="mt-auto w-full rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300 text-neutral-900 py-3 px-4 text-xs font-bold flex items-center justify-between transition-all cursor-pointer shadow-2xs"
+            className="mt-auto w-full rounded-xl border border-neutral-200 bg-surface hover:bg-neutral-50 hover:border-neutral-300 text-neutral-900 py-3 px-4 text-xs font-bold flex items-center justify-between transition-all cursor-pointer shadow-2xs"
           >
             <span>Choose 1-Week Sponsor</span>
             <ArrowUpRight className="h-3.5 w-3.5 text-neutral-500" />
@@ -130,7 +130,7 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
         </div>
 
         {/* CARD 2: 1-Month Sponsor ($29) — Highlighted */}
-        <div className="rounded-2xl border border-blue-600 bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-white p-5 sm:p-6 shadow-xl shadow-blue-500/10 ring-2 ring-blue-600 flex flex-col justify-between">
+        <div className="rounded-2xl border border-blue-600 pricing-gradient-card bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-surface p-5 sm:p-6 shadow-xl shadow-blue-500/10 ring-2 ring-blue-600 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-lg font-bold text-neutral-950 tracking-tight">1-Month Sponsor</h3>
@@ -154,25 +154,25 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
 
             <ul className="space-y-3 text-xs sm:text-[13px] text-neutral-700 font-medium mb-6">
               <li className="flex items-center gap-2.5">
-                <div className="h-4.5 w-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
                 <span><strong>30 Days Exposure:</strong> 1 of 5 desktop &amp; mobile slots</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <div className="h-4.5 w-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
                 <span><strong>24/7 Placement:</strong> Desktop rails + mobile hero card</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <div className="h-4.5 w-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
                 <span><strong>Sidebar Partner Distinction</strong> across the directory</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <div className="h-4.5 w-4.5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
                 <span><strong>Save 28%</strong> compared to the weekly rate</span>

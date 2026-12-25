@@ -19,7 +19,7 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto font-sans">
-      <div className="relative w-full max-w-lg rounded-2xl border border-neutral-200 bg-white shadow-2xl p-5 sm:p-6 my-4 sm:my-8 text-neutral-900 animate-in fade-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface shadow-2xl p-5 sm:p-6 my-4 sm:my-8 text-neutral-900 animate-in fade-in zoom-in-95 duration-150">
         <button
           type="button"
           onClick={onClose}
@@ -30,7 +30,7 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
 
         {/* Modal Header */}
         <div className="flex items-center gap-3 mb-5 pr-8">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-mint-600 font-black shadow-2xs border border-neutral-200">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-blue-gradient font-black shadow-2xs border border-neutral-200">
             <Rocket className="h-5 w-5" />
           </div>
           <div>
@@ -38,7 +38,7 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
               <h3 className="text-lg sm:text-xl font-black text-neutral-950 tracking-tight">
                 How It Works
               </h3>
-              <span className="rounded-full bg-mint-500/10 border border-mint-500/25 px-2 py-0.5 text-[10px] font-bold text-mint-600">
+              <span className="rounded-full bg-mint-500/10 border border-mint-500/25 px-2 py-0.5 text-[10px] font-bold text-blue-gradient">
                 Free to list
               </span>
             </div>
@@ -51,9 +51,9 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
         {/* Steps List */}
         <div className="space-y-2.5 text-xs text-neutral-700">
           {/* Step 1 */}
-          <div className="rounded-xl border border-neutral-200 bg-white p-3.5 space-y-1 shadow-2xs">
+          <div className="rounded-xl border border-neutral-200 bg-surface p-3.5 space-y-1 shadow-2xs">
             <div className="flex items-center gap-2 font-black text-neutral-950 text-xs sm:text-sm">
-              <Plus className="h-4 w-4 text-mint-600 shrink-0" />
+              <Plus className="h-4 w-4 text-blue-gradient shrink-0" />
               <span>1. List Your SaaS for Free</span>
             </div>
             <p className="text-neutral-600 leading-relaxed font-normal pl-6">
@@ -62,9 +62,9 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
           </div>
 
           {/* Step 2 */}
-          <div className="rounded-xl border border-neutral-200 bg-white p-3.5 space-y-1 shadow-2xs">
+          <div className="rounded-xl border border-neutral-200 bg-surface p-3.5 space-y-1 shadow-2xs">
             <div className="flex items-center gap-2 font-black text-neutral-950 text-xs sm:text-sm">
-              <Globe className="h-4 w-4 text-mint-600 shrink-0" />
+              <Globe className="h-4 w-4 text-blue-gradient shrink-0" />
               <span>2. Get Discovered</span>
             </div>
             <p className="text-neutral-600 leading-relaxed font-normal pl-6">
@@ -73,9 +73,9 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
           </div>
 
           {/* Step 3 */}
-          <div className="rounded-xl border border-neutral-200 bg-white p-3.5 space-y-1 shadow-2xs">
+          <div className="rounded-xl border border-neutral-200 bg-surface p-3.5 space-y-1 shadow-2xs">
             <div className="flex items-center gap-2 font-black text-neutral-950 text-xs sm:text-sm">
-              <TrendingUp className="h-4 w-4 text-mint-600 shrink-0" />
+              <TrendingUp className="h-4 w-4 text-blue-gradient shrink-0" />
               <span>3. Rise in the Rankings</span>
             </div>
             <p className="text-neutral-600 leading-relaxed font-normal pl-6">
@@ -84,9 +84,9 @@ export const HowItWorksModal: React.FC<HowItWorksModalProps> = ({
           </div>
 
           {/* Step 4 */}
-          <div className="rounded-xl border border-neutral-200 bg-white p-3.5 space-y-1 shadow-2xs">
+          <div className="rounded-xl border border-neutral-200 bg-surface p-3.5 space-y-1 shadow-2xs">
             <div className="flex items-center gap-2 font-black text-neutral-950 text-xs sm:text-sm">
-              <Crown className="h-4 w-4 text-mint-600 shrink-0" />
+              <Crown className="h-4 w-4 text-blue-gradient shrink-0" />
               <span>4. Claim the Featured Spot (Optional)</span>
             </div>
             <p className="text-neutral-600 leading-relaxed font-normal pl-6">

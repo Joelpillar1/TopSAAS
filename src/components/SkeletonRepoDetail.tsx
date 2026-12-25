@@ -63,7 +63,7 @@ export const SkeletonRepoDetail: React.FC = () => (
     <div className="space-y-6">
       <div className="space-y-2">
         <Shimmer className="h-5 w-48 rounded" />
-        <div className="rounded-xl border border-neutral-200/90 bg-white p-5 sm:p-6 space-y-3">
+        <div className="rounded-xl border border-neutral-200/90 bg-surface p-5 sm:p-6 space-y-3">
           <Shimmer className="h-4 w-full rounded" />
           <Shimmer className="h-4 w-11/12 rounded" />
           <Shimmer className="h-4 w-4/5 rounded" />
@@ -74,7 +74,7 @@ export const SkeletonRepoDetail: React.FC = () => (
         {Array.from({ length: 2 }).map((_, i) => (
           <div
             key={`repo-detail-skeleton-panel-${i}`}
-            className="rounded-xl border border-neutral-200/90 bg-white p-5 sm:p-6 space-y-3"
+            className="rounded-xl border border-neutral-200/90 bg-surface p-5 sm:p-6 space-y-3"
           >
             <Shimmer className="h-4 w-32 rounded" />
             <Shimmer className="h-3 w-full rounded" />

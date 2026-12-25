@@ -3,7 +3,7 @@ import { CalendarDays, ChevronDown } from 'lucide-react';
 import { Product, WebsiteSubmission } from '../types';
 import { playSound } from '../utils/sound';
 import { getWeekByNumber, getWeekNumber, getWeeklyLaunchCap, isProductInLaunchRound } from '../utils/weeks';
-import { isSponsorOnlyProduct, publishedProductId } from '../utils/db';
+import { fetchLiveWeeklyLaunchCounts, isSponsorOnlyProduct, publishedProductId } from '../utils/db';
 
 interface LaunchWeekSelectorProps {
   selectedWeekNumber?: number;
@@ -57,8 +57,24 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
   allowAnyWeek = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [liveWeekCounts, setLiveWeekCounts] = useState<Record<number, number> | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  // Fetch authoritative live counts across all users' products + pending submissions
+  useEffect(() => {
+    let alive = true;
+    fetchLiveWeeklyLaunchCounts()
+      .then((counts) => {
+        if (alive && Object.keys(counts).length > 0) {
+          setLiveWeekCounts(counts);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Close custom dropdown on outside click or escape key
   useEffect(() => {
@@ -133,7 +149,9 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
         }
       }
 
-      const count = activeAppIds.size;
+      const propCount = activeAppIds.size;
+      const liveCount = liveWeekCounts ? (liveWeekCounts[weekNum] || 0) : 0;
+      const count = Math.max(propCount, liveCount);
       const isPast = endMs < now;
       const taken = Math.min(cap, count);
       const available = isPast ? 0 : Math.max(0, cap - count);
@@ -165,7 +183,7 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
     }
 
     return result;
-  }, [products, submissions, allowAnyWeek]);
+  }, [products, submissions, allowAnyWeek, liveWeekCounts]);
 
   // Find the selected slot or default to the first selectable slot
   const firstAvailableSlot = useMemo(() => slots.find((s) => !s.isDisabled) || slots[0], [slots]);
@@ -209,8 +227,8 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
           </div>
           <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
             {allowAnyWeek
-              ? 'Paid plan active: choose any launch week—including this week or full rounds.'
-              : 'Pick the week your product goes live. New rounds start every Monday.'}
+              ? 'Priority plan active: choose any launch week—including this week or full rounds.'
+              : 'Free launches are capped at 20 per week. Full weeks are locked—upgrade to Verified Launch to launch anytime.'}
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[10px] font-bold text-neutral-600">
@@ -229,7 +247,7 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
           }}
           aria-expanded={isOpen}
           aria-haspopup="listbox"
-          className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-2.5 text-left text-xs sm:text-[13px] font-medium transition-all focus:outline-hidden focus:ring-2 focus:ring-neutral-950 ${
+          className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border bg-surface px-3.5 py-2.5 text-left text-xs sm:text-[13px] font-medium transition-all focus:outline-hidden focus:ring-2 focus:ring-neutral-950 ${
             isOpen
               ? 'border-neutral-950 ring-2 ring-neutral-950/10 shadow-xs'
               : 'border-neutral-300 hover:border-neutral-400 shadow-2xs'
@@ -251,7 +269,7 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
           <div
             ref={listRef}
             role="listbox"
-            className="absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-xl border border-neutral-300 bg-white py-1 shadow-xl"
+            className="absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-xl border border-neutral-300 bg-surface py-1 shadow-xl"
           >
             {slots.map((slot) => {
               const isSelected = activeSlot?.id === slot.id;
@@ -274,7 +292,7 @@ export const LaunchWeekSelector: React.FC<LaunchWeekSelectorProps> = ({
                     slot.isDisabled
                       ? 'cursor-not-allowed bg-neutral-50/80 text-neutral-400'
                       : isSelected
-                        ? 'bg-blue-600 text-white font-medium cursor-pointer'
+                        ? 'bg-blue-gradient text-white font-medium cursor-pointer'
                         : 'cursor-pointer text-neutral-800 hover:bg-neutral-100'
                   }`}
                 >

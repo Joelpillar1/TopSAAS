@@ -5,6 +5,7 @@ import {
   Loader2,
   Globe,
   Mail,
+  Bell,
   Calendar,
   Trash2,
   LogOut,
@@ -41,16 +42,15 @@ import {
   TrendingUp,
   Percent,
 } from 'lucide-react';
-import { AnalyticsChartCard, AnalyticsPoint } from './AnalyticsChartCard';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '../utils/supabase';
-import { Category, PricingModel, Product, ProductSocial, SocialPlatform, SUBMISSION_CATEGORIES, WebsiteSubmission, Sponsor } from '../types';
+import { Category, PricingModel, Product, ProductSocial, SocialPlatform, SUBMISSION_CATEGORIES, WebsiteSubmission } from '../types';
 import { getWebsiteFavicon } from '../utils/logo';
-import { mapDbProduct, mapDbSubmission, updateProductDirect, submissionToProduct, loadProductById, loadSponsors, updateSponsor } from '../utils/db';
-import { QuadChevrons } from './SponsorRailCard';
+import { mapDbProduct, mapDbSubmission, updateProductDirect, submissionToProduct, loadProductById } from '../utils/db';
 import { getDeterministicBrandColor } from '../utils/brandColor';
 import { ProductLogo } from './ProductLogo';
 import { GridPattern } from './ui/grid-pattern';
+import { ProfileHeader } from './ProfileHeader';
 import { SkeletonRows } from './SkeletonCard';
 import { playSound } from '../utils/sound';
 import { EmbedBadgeModal } from './EmbedBadgeModal';
@@ -74,17 +74,17 @@ interface ProfilePageProps {
   user: User;
   allProducts?: Product[];
   allSubmissions?: WebsiteSubmission[];
-  allSponsors?: Sponsor[];
   onBack: () => void;
   onSignOut?: () => void;
   onOpenSubmit?: () => void;
-  onOpenFeaturedSpotModal?: () => void;
   onDeleteProduct?: (productId: string) => void;
   onUpdateProduct?: (product: Product) => void;
   onSelectProduct?: (product: Product) => void;
   onShareProduct?: (product: Product) => void;
   soundEnabled?: boolean;
-  initialTab?: 'overview' | 'live' | 'drafts' | 'pending' | 'sponsorships' | 'profile';
+  initialTab?: 'overview' | 'live' | 'drafts' | 'pending' | 'profile';
+  /** Bumped by the app on every profile navigation so a repeat request for the same tab still switches. */
+  tabRequest?: number;
 }
 
 const LOOKING_FOR_OPTIONS = [
@@ -148,40 +148,28 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onBack,
   onSignOut,
   onOpenSubmit,
-  allSponsors = [],
-  onOpenFeaturedSpotModal,
   onDeleteProduct,
   onUpdateProduct,
   onSelectProduct,
   onShareProduct,
   soundEnabled = true,
   initialTab,
+  tabRequest,
 }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [submissions, setSubmissions] = useState<WebsiteSubmission[]>([]);
   const [drafts, setDrafts] = useState<LaunchDraft[]>(() => getUserDrafts(user.id));
-  const [userSponsors, setUserSponsors] = useState<Sponsor[]>([]);
-  const [editingSponsor, setEditingSponsor] = useState<Sponsor | null>(null);
-  const [sponsorEditForm, setSponsorEditForm] = useState<{
-    tagline: string;
-    url: string;
-    logoUrl: string;
-  }>({ tagline: '', url: '', logoUrl: '' });
-  const [isSavingSponsor, setIsSavingSponsor] = useState(false);
-  const [sponsorSaveSuccess, setSponsorSaveSuccess] = useState(false);
-  const [sponsorSaveError, setSponsorSaveError] = useState<string | null>(null);
-
   const normalizeProfileTab = (
     tab?: string | null
-  ): 'overview' | 'live' | 'pending' | 'sponsorships' | 'profile' => {
-    if (tab === 'live' || tab === 'sponsorships' || tab === 'profile' || tab === 'pending') {
+  ): 'overview' | 'live' | 'pending' | 'profile' => {
+    if (tab === 'live' || tab === 'profile' || tab === 'pending') {
       return tab;
     }
     if (tab === 'drafts') return 'pending';
     return 'overview';
   };
 
-  const [activeProfileTab, setActiveProfileTab] = useState<'overview' | 'live' | 'drafts' | 'pending' | 'sponsorships' | 'profile'>(() => {
+  const [activeProfileTab, setActiveProfileTab] = useState<'overview' | 'live' | 'drafts' | 'pending' | 'profile'>(() => {
     if (initialTab) return normalizeProfileTab(initialTab);
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -191,7 +179,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     return 'overview';
   });
 
-  const handleSelectProfileTab = (tab: 'overview' | 'live' | 'pending' | 'sponsorships' | 'profile') => {
+  const handleSelectProfileTab = (tab: 'overview' | 'live' | 'pending' | 'profile') => {
     setActiveProfileTab(tab);
     if (typeof window !== 'undefined' && window.location.pathname === '/profile') {
       const nextUrl = tab === 'overview' ? '/profile' : `/profile?tab=${tab}`;
@@ -207,7 +195,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     if (initialTab) {
       setActiveProfileTab(normalizeProfileTab(initialTab));
     }
-  }, [initialTab]);
+  }, [initialTab, tabRequest]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -247,6 +235,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   });
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [coverUrl, setCoverUrl] = useState<string>(() => user.user_metadata?.cover_url || '');
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const [twitterUrl, setTwitterUrl] = useState<string>(() => user.user_metadata?.twitter_url || '');
   const [linkedinUrl, setLinkedinUrl] = useState<string>(() => user.user_metadata?.linkedin_url || '');
@@ -260,6 +250,69 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
+  const [notifPrefs, setNotifPrefs] = useState<{
+    productActivity: boolean;
+    weeklyDigest: boolean;
+    dealsAndAnnouncements: boolean;
+  }>(() => {
+    const meta = user.user_metadata?.notification_prefs;
+    let stored: Partial<{ productActivity: boolean; weeklyDigest: boolean; dealsAndAnnouncements: boolean }> | null = null;
+    try {
+      const raw = localStorage.getItem(`topsaas_notification_prefs_${user.id}`);
+      if (raw) stored = JSON.parse(raw);
+    } catch { }
+    let optInDefault = true;
+    try {
+      optInDefault = localStorage.getItem('topsaas_newsletter_opt_in') !== '0';
+    } catch { }
+    return {
+      productActivity: stored?.productActivity ?? meta?.productActivity ?? true,
+      weeklyDigest: stored?.weeklyDigest ?? meta?.weeklyDigest ?? true,
+      dealsAndAnnouncements: stored?.dealsAndAnnouncements ?? meta?.dealsAndAnnouncements ?? optInDefault,
+    };
+  });
+  const [isSavingNotifs, setIsSavingNotifs] = useState(false);
+  const [notifSaved, setNotifSaved] = useState(false);
+
+  const handleToggleNotifPref = async (key: 'productActivity' | 'weeklyDigest' | 'dealsAndAnnouncements') => {
+    const nextPrefs = { ...notifPrefs, [key]: !notifPrefs[key] };
+    setNotifPrefs(nextPrefs);
+    setNotifSaved(false);
+    setIsSavingNotifs(true);
+
+    try {
+      localStorage.setItem(`topsaas_notification_prefs_${user.id}`, JSON.stringify(nextPrefs));
+      if (key === 'dealsAndAnnouncements') {
+        localStorage.setItem('topsaas_newsletter_opt_in', nextPrefs.dealsAndAnnouncements ? '1' : '0');
+      }
+    } catch { }
+
+    try {
+      await supabase.auth.updateUser({
+        data: { notification_prefs: nextPrefs },
+      });
+
+      if (key === 'dealsAndAnnouncements' && nextPrefs.dealsAndAnnouncements && user.email) {
+        await supabase.functions.invoke('sync-systeme-contact', {
+          body: {
+            action: 'signup',
+            email: user.email,
+            fullName: displayName || user.user_metadata?.full_name || user.user_metadata?.name || '',
+          },
+        });
+        try {
+          localStorage.setItem(`topsaas_systeme_synced_${user.id}`, '1');
+        } catch { }
+      }
+      setNotifSaved(true);
+      window.setTimeout(() => setNotifSaved(false), 2000);
+    } catch {
+      // Keep local preference even if network sync fails
+    } finally {
+      setIsSavingNotifs(false);
+    }
+  };
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem(`topsaas_profile_${user.id}`);
@@ -268,6 +321,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         if (parsed.username) setUsername(parsed.username);
         if (parsed.displayName) setDisplayName(parsed.displayName);
         if (parsed.avatarUrl) setAvatarUrl(parsed.avatarUrl);
+        if (parsed.coverUrl) setCoverUrl(parsed.coverUrl);
         if (parsed.bio !== undefined) setBio(parsed.bio);
         if (Array.isArray(parsed.lookingFor)) setLookingFor(parsed.lookingFor);
         if (parsed.twitterUrl !== undefined) setTwitterUrl(parsed.twitterUrl);
@@ -300,6 +354,30 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       })
       .catch(() => { });
   }, [user.id]);
+
+  const handleCoverFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    if (!file.type.startsWith('image/')) return;
+    if (file.size > 8 * 1024 * 1024) {
+      alert('Please select an image smaller than 8MB');
+      return;
+    }
+    try {
+      const dataUrl = await processImageFile(file, { maxSide: 1600, format: 'image/jpeg', quality: 0.8 });
+      setCoverUrl(dataUrl);
+      await supabase.auth.updateUser({ data: { cover_url: dataUrl } }).catch(() => {});
+      try {
+        const raw = localStorage.getItem(`topsaas_profile_${user.id}`);
+        const parsed = raw ? JSON.parse(raw) : {};
+        parsed.coverUrl = dataUrl;
+        localStorage.setItem(`topsaas_profile_${user.id}`, JSON.stringify(parsed));
+      } catch {}
+    } catch (err) {
+      console.warn('Cover upload error:', err);
+    }
+  };
 
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -607,8 +685,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       setUpgradingProductId(null);
     }
   };
-  const [sponsorAnalyticsRange, setSponsorAnalyticsRange] = useState<'7d' | '30d' | '90d'>('30d');
-
   // Form State for editing
   const [editForm, setEditForm] = useState<{
     name: string;
@@ -694,13 +770,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         return false;
       };
 
-      const matchedLocalSponsors = allSponsors.filter((s) =>
-        Boolean(userEmail && s.contactEmail && s.contactEmail.trim().toLowerCase() === userEmail)
-      );
-      if (matchedLocalSponsors.length > 0) {
-        setUserSponsors(matchedLocalSponsors);
-      }
-
       const matchedLocalSubs = allSubmissions.filter((s) =>
         isUserMatch(s.submittedBy, s.backerEmail)
       );
@@ -761,14 +830,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             setProducts(finalProds);
             setSubmissions(finalSubs);
 
-            // Fetch live authoritative sponsors matching user's email
-            loadSponsors(true).then((allRemoteSponsors) => {
-              if (!isMounted) return;
-              const matched = allRemoteSponsors.filter((s) =>
-                Boolean(userEmail && s.contactEmail && s.contactEmail.trim().toLowerCase() === userEmail)
-              );
-              setUserSponsors(matched);
-            }).catch(() => {});
           } else {
             // Offline / error fallback only
             setProducts(matchedLocalProds);
@@ -1199,7 +1260,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   };
 
   const inputClass =
-    'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400 transition-colors';
+    'w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400 transition-colors';
   const labelClass = 'mb-1 block text-[11px] font-bold text-neutral-700';
 
   const liveCount = products.length;
@@ -1241,7 +1302,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   ].filter((link) => link.href.trim());
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 font-sans w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-surface text-neutral-900 font-sans w-full max-w-full overflow-x-hidden">
       <div className="mx-auto max-w-4xl px-3.5 sm:px-6 py-4 sm:py-6 space-y-5">
         {/* Compact Back Link */}
         <div>
@@ -1255,99 +1316,29 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </button>
         </div>
 
-        {/* Clean Founder Hero */}
-        <section className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xs">
-          <div className="relative h-24 sm:h-28 bg-gradient-to-r from-neutral-950 via-slate-900 to-emerald-950 overflow-hidden">
-            <GridPattern width={26} height={26} className="fill-white/10 stroke-white/15" />
-            <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-mint-500/25 blur-3xl" />
-          </div>
-
-          <div className="px-4 pb-5 sm:px-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 items-end gap-3.5">
-                <div className="relative z-10 -mt-9 shrink-0 sm:-mt-11">
-                  {avatarSrc ? (
-                    <img
-                      src={avatarSrc}
-                      alt={displayName || 'Profile photo'}
-                      className="h-18 w-18 rounded-full object-cover ring-4 ring-white shadow-md sm:h-20 sm:w-20 bg-white"
-                    />
-                  ) : (
-                    <div className="flex h-18 w-18 items-center justify-center rounded-full bg-mint-500 text-2xl font-black text-white ring-4 ring-white shadow-md sm:h-20 sm:w-20">
-                      {(displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0 pb-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <h1 className="truncate text-lg font-black text-neutral-950 sm:text-xl">
-                      {displayName || user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'}
-                    </h1>
-                    <BadgeCheck className="h-4 w-4 shrink-0 text-mint-500" aria-label="Verified founder" />
-                  </div>
-                  <p className="truncate text-xs text-neutral-500 font-medium">
-                    @{username || 'founder'}
-                    <span className="px-1.5 text-neutral-300">·</span>
-                    Joined {joinedLabel}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 sm:shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSound('click', soundEnabled);
-                    onOpenSubmit();
-                  }}
-                  className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-xs cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Launch Product</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSound('click', soundEnabled);
-                    handleSelectProfileTab('profile');
-                  }}
-                  aria-label="Settings"
-                  title="Settings"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950 transition-all cursor-pointer"
-                >
-                  <Settings2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {(bio.trim() || profileLinks.length > 0) && (
-              <div className="mt-3.5 space-y-2.5">
-                {bio.trim() && (
-                  <p className="max-w-2xl text-xs leading-relaxed text-neutral-600 sm:text-sm">
-                    {bio}
-                  </p>
-                )}
-                {profileLinks.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    {profileLinks.map((link) => (
-                      <a
-                        key={link.label}
-                        href={withProtocol(link.href)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50/70 px-2.5 py-1 font-semibold text-neutral-700 hover:border-neutral-300 hover:bg-white hover:text-neutral-950 transition-colors"
-                      >
-                        <link.icon className="h-3 w-3" />
-                        {link.label}
-                        <ArrowUpRight className="h-3 w-3 text-neutral-400" />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
+        <ProfileHeader
+          displayName={displayName || user.user_metadata?.full_name || user.email?.split('@')[0] || 'User'}
+          username={username || 'founder'}
+          bio={bio}
+          avatarSrc={avatarSrc}
+          twitterUrl={twitterUrl}
+          linkedinUrl={linkedinUrl}
+          websiteUrl={websiteUrl}
+          bookingUrl={bookingUrl}
+          joinedLabel={joinedLabel}
+          products={products}
+          allProducts={allProducts}
+          userId={user.id}
+          userEmail={user.email}
+          onOpenSettings={() => {
+            playSound('click', soundEnabled);
+            handleSelectProfileTab('profile');
+          }}
+          onOpenSubmit={() => {
+            playSound('click', soundEnabled);
+            onOpenSubmit();
+          }}
+        />
 
         {/* Underline Profile Tabs (matching ProductPage) */}
         <nav aria-label="Profile sections" className="border-b border-neutral-200">
@@ -1360,7 +1351,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 label: 'Directory Submissions',
                 count: pendingSubmissions.length + drafts.length,
               },
-              { key: 'sponsorships' as const, label: 'Sponsorships & Ads', count: userSponsors.length },
               { key: 'profile' as const, label: 'Settings', count: 0 },
             ].map((tab) => {
               const active = activeProfileTab === tab.key || (tab.key === 'pending' && activeProfileTab === 'drafts');
@@ -1395,7 +1385,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         {activeProfileTab === 'overview' && (
           <div className="space-y-5">
             {/* Compact 4-Stat Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200/80 rounded-2xl border border-neutral-200/90 bg-white shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200/80 rounded-2xl border border-neutral-200/90 bg-surface shadow-2xs">
               <div className="p-4">
                 <div className="text-[11px] font-semibold text-neutral-500">Live Launches</div>
                 <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">{liveCount}</div>
@@ -1419,7 +1409,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
               {/* Left: Top Launch */}
               <div className="lg:col-span-2">
-                <section className="rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-2xs">
+                <section className="rounded-2xl border border-neutral-200/90 bg-surface p-5 shadow-2xs">
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="text-sm font-black text-neutral-950">Top Launch</h3>
                     {products.length > 0 && (
@@ -1443,7 +1433,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                         <ProductLogo
                           src={topProduct.logoUrl || getWebsiteFavicon(topProduct.url)}
                           alt={topProduct.name}
-                          containerClassName="relative h-12 w-12 rounded-xl overflow-hidden border border-neutral-200 bg-white shrink-0 flex items-center justify-center shadow-2xs"
+                          containerClassName="relative h-12 w-12 rounded-xl overflow-hidden border border-neutral-200 bg-surface shrink-0 flex items-center justify-center shadow-2xs"
                           iconClassName="h-5 w-5 text-neutral-500 shrink-0"
                         />
                         <div className="min-w-0">
@@ -1481,7 +1471,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             playSound('click', soundEnabled);
                             handleOpenEdit(topProduct);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-3.5 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
                         >
                           Edit
                         </button>
@@ -1511,13 +1501,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {/* Right: Compact Shortcuts & Completion */}
               <div className="space-y-4">
                 {profileCompletion < 100 && (
-                  <section className="rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs">
+                  <section className="rounded-2xl border border-neutral-200/90 bg-surface p-4 shadow-2xs">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-neutral-900">Profile completion</span>
-                      <span className="font-black text-mint-600 font-mono-num">{profileCompletion}%</span>
+                      <span className="font-black text-blue-gradient font-mono-num">{profileCompletion}%</span>
                     </div>
                     <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
-                      <div className="h-full rounded-full bg-mint-500 transition-all" style={{ width: `${profileCompletion}%` }} />
+                      <div className="h-full rounded-full bg-blue-gradient transition-all" style={{ width: `${profileCompletion}%` }} />
                     </div>
                     <button
                       type="button"
@@ -1532,7 +1522,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   </section>
                 )}
 
-                <section className="rounded-2xl border border-neutral-200/90 bg-white p-3 shadow-2xs space-y-1">
+                <section className="rounded-2xl border border-neutral-200/90 bg-surface p-3 shadow-2xs space-y-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -1589,7 +1579,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             {loading ? (
               <SkeletonRows count={3} />
             ) : products.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-10 text-center">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-6 sm:p-10 text-center">
                 <Globe className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
                 <p className="text-sm font-bold text-neutral-800">No live products yet</p>
                 <p className="text-xs text-neutral-500 mt-1 max-w-sm mx-auto">
@@ -1624,7 +1614,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   return (
                     <div
                       key={product.id}
-                      className="group rounded-2xl border border-neutral-200/90 bg-white p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-neutral-300/90 transition-all flex flex-col justify-between gap-4"
+                      className="group rounded-2xl border border-neutral-200/90 bg-surface p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-neutral-300/90 transition-all flex flex-col justify-between gap-4"
                     >
                       <div className="space-y-4">
                         {/* Identity Row */}
@@ -1633,7 +1623,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             <ProductLogo
                               src={product.logoUrl || getWebsiteFavicon(product.url)}
                               alt={product.name}
-                              containerClassName="relative h-11 w-11 rounded-xl overflow-hidden border border-neutral-200 bg-white shrink-0 flex items-center justify-center shadow-2xs"
+                              containerClassName="relative h-11 w-11 rounded-xl overflow-hidden border border-neutral-200 bg-surface shrink-0 flex items-center justify-center shadow-2xs"
                               iconClassName="h-5 w-5 text-neutral-500 shrink-0"
                             />
                             <div className="min-w-0">
@@ -1643,7 +1633,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                     playSound('click', soundEnabled);
                                     if (onSelectProduct) onSelectProduct(product);
                                   }}
-                                  className="text-base font-black text-neutral-950 truncate hover:text-blue-600 cursor-pointer transition-colors"
+                                  className="text-base font-black text-neutral-950 truncate hover:text-blue-gradient cursor-pointer transition-colors"
                                 >
                                   {product.name}
                                 </h4>
@@ -1697,7 +1687,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(product)}
-                              className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-2.5 sm:px-3 py-2 text-left hover:border-neutral-300 hover:bg-neutral-50/80 transition-all cursor-pointer"
+                              className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-surface px-2.5 sm:px-3 py-2 text-left hover:border-neutral-300 hover:bg-neutral-50/80 transition-all cursor-pointer"
                             >
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <Pencil className="h-3.5 w-3.5 text-neutral-600 shrink-0" />
@@ -1713,10 +1703,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                   playSound('click', soundEnabled);
                                   onShareProduct(product);
                                 }}
-                                className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-2.5 sm:px-3 py-2 text-left hover:border-blue-300 hover:bg-blue-50/50 transition-all cursor-pointer"
+                                className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-surface px-2.5 sm:px-3 py-2 text-left hover:border-blue-300 hover:bg-blue-50/50 transition-all cursor-pointer"
                               >
                                 <div className="flex items-center gap-1.5 min-w-0">
-                                  <Share2 className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                                  <Share2 className="h-3.5 w-3.5 text-blue-gradient shrink-0" />
                                   <span className="text-xs font-bold text-neutral-900 truncate">Share</span>
                                 </div>
                                 <ChevronRight className="hidden sm:block h-3.5 w-3.5 text-neutral-400 shrink-0" />
@@ -1729,7 +1719,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 playSound('click', soundEnabled);
                                 setBadgeProduct(product);
                               }}
-                              className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-2.5 sm:px-3 py-2 text-left hover:border-emerald-300 hover:bg-emerald-50/40 transition-all cursor-pointer"
+                              className="flex items-center justify-center sm:justify-between gap-1.5 rounded-xl border border-neutral-200/90 bg-surface px-2.5 sm:px-3 py-2 text-left hover:border-emerald-300 hover:bg-emerald-50/40 transition-all cursor-pointer"
                             >
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <Code2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
@@ -1763,7 +1753,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 <span className="text-sm shrink-0">🚀</span>
                                 <span className="text-xs font-bold text-neutral-900 truncate">Weekly Relaunch</span>
                               </div>
-                              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-blue-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-blue-gradient px-2.5 py-0.5 text-[10px] font-bold text-white">
                                 <Check className="h-3 w-3 stroke-[2.75]" />
                                 Active
                               </span>
@@ -1785,9 +1775,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 type="button"
                                 onClick={() => handleUpgradeProductToVerified(product.id, product.name)}
                                 disabled={upgradingProductId === product.id}
-                                className="shrink-0 rounded-lg bg-neutral-950 hover:bg-neutral-800 px-3 py-1.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-60"
+                                className="shrink-0 rounded-lg bg-ink-950 hover:bg-ink-800 px-3 py-1.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-60"
                               >
-                                {upgradingProductId === product.id ? 'Redirecting…' : 'Upgrade ($9)'}
+                                {upgradingProductId === product.id ? 'Redirecting…' : 'Upgrade ($5.99)'}
                               </button>
                             </div>
                           )}
@@ -1802,7 +1792,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             playSound('click', soundEnabled);
                             if (onSelectProduct) onSelectProduct(product);
                           }}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-600 hover:text-blue-600 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-600 hover:text-blue-gradient transition-colors cursor-pointer"
                         >
                           <span>View live listing</span>
                           <ArrowRight className="h-3 w-3" />
@@ -1827,553 +1817,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         )}
 
-        {/* Tab Content: Sponsorships & Ad Campaigns */}
-        {activeProfileTab === 'sponsorships' && (
-          <div className="space-y-5 animate-in fade-in duration-150">
-            {/* Top Bar with Title and Action */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base sm:text-lg font-black text-neutral-950">
-                  Sponsorships &amp; Ad Campaigns
-                </h3>
-                <p className="text-xs text-neutral-500 mt-0.5">
-                  Real-time analytics and controls for your dedicated sidebar rail placements on SaaS Ideas &amp; Curated Codebases.
-                </p>
-              </div>
-
-              {onOpenFeaturedSpotModal && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSound('click', soundEnabled);
-                    onOpenFeaturedSpotModal();
-                  }}
-                  className="btn-primary self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-xs cursor-pointer hover:opacity-95 transition-all"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>New Sponsorship</span>
-                </button>
-              )}
-            </div>
-
-            {/* Performance Analytics & Charts */}
-            {(() => {
-              const sponsorTotalClicks = userSponsors.reduce((sum, s) => sum + (s.clicks || 0), 0);
-              const activeSponsorsCount = userSponsors.filter((s) => s.status === 'active' && s.expiresAt > Date.now()).length;
-              // Compute realistic impressions from recorded data or estimate: ~28 impressions per click, with baseline for active ads
-              const sponsorTotalImpressions = userSponsors.reduce(
-                (sum, s) => sum + (s.impressions != null ? s.impressions : Math.max((s.clicks || 0) * 28, s.status === 'active' ? 420 : (s.clicks ? s.clicks * 28 : 0))),
-                0
-              );
-              const sponsorCtr = sponsorTotalImpressions > 0 
-                ? ((sponsorTotalClicks / sponsorTotalImpressions) * 100).toFixed(1) + '%' 
-                : '0.0%';
-
-              const now = new Date();
-              const sponsorRangeDays = sponsorAnalyticsRange === '7d' ? 7 : sponsorAnalyticsRange === '90d' ? 90 : 30;
-              const sponsorStartDate = new Date(now.getTime() - (sponsorRangeDays - 1) * 24 * 60 * 60 * 1000);
-              const sponsorEndDate = now;
-
-              const fmtAxisDate = (d: Date) =>
-                d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-              const sponsorRangeStartLabel = fmtAxisDate(sponsorStartDate);
-              const sponsorRangeEndLabel = fmtAxisDate(sponsorEndDate);
-
-              const sponsorBarCount = sponsorAnalyticsRange === '7d' ? 7 : sponsorAnalyticsRange === '90d' ? 24 : 20;
-              const sponsorSpan = Math.max(1, sponsorEndDate.getTime() - sponsorStartDate.getTime());
-
-              const buildSponsorSeries = (total: number, earliestTimestamp?: number): AnalyticsPoint[] => {
-                const pointDates = Array.from({ length: sponsorBarCount }, (_, i) => {
-                  const ts = sponsorStartDate.getTime() + (sponsorBarCount > 1 ? (i / (sponsorBarCount - 1)) * sponsorSpan : 0);
-                  return fmtAxisDate(new Date(ts));
-                });
-                if (total <= 0) {
-                  return pointDates.map((dateLabel) => ({ dateLabel, value: 0 }));
-                }
-                const effectiveStart = Math.max(sponsorStartDate.getTime(), earliestTimestamp || sponsorStartDate.getTime());
-                const activeStartIdx = Math.min(
-                  sponsorBarCount - 1,
-                  Math.max(0, Math.floor(((effectiveStart - sponsorStartDate.getTime()) / sponsorSpan) * sponsorBarCount))
-                );
-                const activeBars = Math.max(1, sponsorBarCount - activeStartIdx);
-                const values = Array(sponsorBarCount).fill(0);
-                let remaining = total;
-                for (let i = activeStartIdx; i < sponsorBarCount; i++) {
-                  const isLast = i === sponsorBarCount - 1;
-                  if (isLast) {
-                    values[i] = remaining;
-                  } else {
-                    const weight = i === activeStartIdx ? 0.35 : 0.65 / Math.max(1, activeBars - 1);
-                    const val = Math.min(remaining, Math.max(0, Math.round(total * weight)));
-                    values[i] = val;
-                    remaining -= val;
-                  }
-                }
-                return pointDates.map((dateLabel, i) => ({ dateLabel, value: values[i] }));
-              };
-
-              const earliestSponsorCreated = userSponsors.reduce(
-                (min, s) => Math.min(min, s.createdAt || Date.now()),
-                Date.now()
-              );
-
-              const sponsorImpressionSeries = buildSponsorSeries(sponsorTotalImpressions, earliestSponsorCreated);
-              const sponsorClickSeries = buildSponsorSeries(sponsorTotalClicks, earliestSponsorCreated);
-
-              const sponsorImpressionYMax = Math.max(10, ...sponsorImpressionSeries.map((pt) => pt.value));
-              const sponsorClickYMax = Math.max(4, ...sponsorClickSeries.map((pt) => pt.value));
-
-              return (
-                <div className="space-y-4">
-                  {/* Top Stats Grid */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div className="rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs">
-                      <div className="flex items-center justify-between text-neutral-400 mb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider">
-                          Impressions
-                        </span>
-                        <Eye className="h-3.5 w-3.5 text-blue-600" />
-                      </div>
-                      <div className="text-xl sm:text-2xl font-black text-neutral-950 font-mono-num">
-                        {sponsorTotalImpressions.toLocaleString()}
-                      </div>
-                      <div className="text-[10.5px] text-neutral-500 mt-0.5">
-                        Sidebar rails &amp; ideas feed
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs">
-                      <div className="flex items-center justify-between text-neutral-400 mb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider">
-                          Outbound Clicks
-                        </span>
-                        <TrendingUp className="h-3.5 w-3.5 text-indigo-600" />
-                      </div>
-                      <div className="text-xl sm:text-2xl font-black text-indigo-600 font-mono-num flex items-center gap-1">
-                        <span>{sponsorTotalClicks.toLocaleString()}</span>
-                      </div>
-                      <div className="text-[10.5px] text-neutral-500 mt-0.5">
-                        High-intent founder visits
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs">
-                      <div className="flex items-center justify-between text-neutral-400 mb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider">
-                          Click-Through Rate
-                        </span>
-                        <Percent className="h-3.5 w-3.5 text-emerald-600" />
-                      </div>
-                      <div className="text-xl sm:text-2xl font-black text-emerald-600 font-mono-num">
-                        {sponsorCtr}
-                      </div>
-                      <div className="text-[10.5px] text-neutral-500 mt-0.5">
-                        Impressions to visits (CTR)
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs">
-                      <div className="flex items-center justify-between text-neutral-400 mb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider">
-                          Active Campaigns
-                        </span>
-                        <Rocket className="h-3.5 w-3.5 text-amber-600" />
-                      </div>
-                      <div className="text-xl sm:text-2xl font-black text-neutral-950 font-mono-num">
-                        {activeSponsorsCount}
-                      </div>
-                      <div className="text-[10.5px] text-neutral-500 mt-0.5">
-                        24/7 dedicated spots
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Graph Section Card with Time Range Toggle */}
-                  <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-100">
-                      <div>
-                        <h4 className="text-sm sm:text-base font-black text-neutral-950">
-                          Campaign Performance Over Time
-                        </h4>
-                        <p className="text-xs text-neutral-500 mt-0.5">
-                          Visual trend of daily impressions and referral clicks delivered across TopSaaS.
-                        </p>
-                      </div>
-
-                      {/* Time Range Selector */}
-                      <div className="inline-flex items-center rounded-xl bg-neutral-100 p-1 self-start sm:self-auto">
-                        {(['7d', '30d', '90d'] as const).map((range) => (
-                          <button
-                            key={range}
-                            type="button"
-                            onClick={() => setSponsorAnalyticsRange(range)}
-                            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                              sponsorAnalyticsRange === range
-                                ? 'bg-white text-neutral-950 shadow-xs'
-                                : 'text-neutral-500 hover:text-neutral-900'
-                            }`}
-                          >
-                            {range}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Side-by-side Interactive Graphs */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      <AnalyticsChartCard
-                        title="Daily Impressions"
-                        unitSingular="impression"
-                        unitPlural="impressions"
-                        total={sponsorTotalImpressions}
-                        yMax={sponsorImpressionYMax}
-                        series={sponsorImpressionSeries}
-                        rangeStartLabel={sponsorRangeStartLabel}
-                        rangeEndLabel={sponsorRangeEndLabel}
-                        emptyMessage="No impressions recorded yet for this period"
-                        dotClassName="bg-blue-600"
-                        barClassName="bg-blue-600/80 hover:bg-blue-600"
-                        barActiveClassName="bg-blue-700"
-                        baselineClassName="bg-neutral-100"
-                      />
-
-                      <AnalyticsChartCard
-                        title="Outbound Clicks"
-                        unitSingular="click"
-                        unitPlural="clicks"
-                        total={sponsorTotalClicks}
-                        yMax={sponsorClickYMax}
-                        series={sponsorClickSeries}
-                        rangeStartLabel={sponsorRangeStartLabel}
-                        rangeEndLabel={sponsorRangeEndLabel}
-                        emptyMessage="No clicks recorded yet for this period"
-                        dotClassName="bg-indigo-600"
-                        barClassName="bg-indigo-600/80 hover:bg-indigo-600"
-                        barActiveClassName="bg-indigo-700"
-                        baselineClassName="bg-neutral-100"
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Campaign Cards List */}
-            {userSponsors.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-8 sm:p-12 text-center shadow-2xs">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3 border border-blue-100">
-                  <Sparkles className="h-6 w-6" />
-                </div>
-                <h4 className="text-sm sm:text-base font-black text-neutral-950">
-                  No active sponsorships yet
-                </h4>
-                <p className="text-xs text-neutral-500 mt-1.5 max-w-md mx-auto leading-relaxed">
-                  Put your software directly in front of 50,000+ founders, solo engineers, and indie builders actively seeking tools and SaaS launchpads.
-                </p>
-                {onOpenFeaturedSpotModal && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSound('click', soundEnabled);
-                      onOpenFeaturedSpotModal();
-                    }}
-                    className="btn-primary mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer shadow-xs hover:opacity-95 transition-all"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Sponsor the SaaS Ideas Feed — $99/mo</span>
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {userSponsors.map((sponsor) => {
-                  const isLive = sponsor.status === 'active' && sponsor.expiresAt > Date.now();
-                  const remainingDays = Math.max(0, Math.ceil((sponsor.expiresAt - Date.now()) / (1000 * 60 * 60 * 24)));
-                  const brandColor = getDeterministicBrandColor(sponsor.name || sponsor.url);
-
-                  return (
-                    <div
-                      key={sponsor.id}
-                      className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs hover:shadow-xs transition-all space-y-4"
-                    >
-                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        {/* Left: Product Info & Live Rail Card Preview */}
-                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                          <div
-                            className="h-10 w-10 rounded-xl shrink-0 flex items-center justify-center text-white shadow-xs overflow-hidden"
-                            style={{ backgroundColor: brandColor }}
-                          >
-                            {sponsor.logoUrl ? (
-                              <img
-                                src={sponsor.logoUrl}
-                                alt={sponsor.name}
-                                className="h-full w-full object-contain p-1 bg-white"
-                                onError={(e) => {
-                                  (e.currentTarget as HTMLElement).style.display = 'none';
-                                }}
-                              />
-                            ) : (
-                              <Sparkles className="h-5 w-5 stroke-[2.2]" />
-                            )}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-sm font-black text-neutral-950 truncate">
-                                {sponsor.name}
-                              </h4>
-                              {isLive ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                  <span>Active · {remainingDays} days left</span>
-                                </span>
-                              ) : (
-                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-500">
-                                  Expired
-                                </span>
-                              )}
-                              <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/60">
-                                Dedicated Rail Sponsor
-                              </span>
-                            </div>
-
-                            <p className="text-xs text-neutral-600 mt-1 line-clamp-2">
-                              {sponsor.tagline}
-                            </p>
-
-                            <a
-                              href={sponsor.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] font-mono text-blue-600 hover:underline mt-1"
-                            >
-                              <span className="truncate max-w-xs">{sponsor.url}</span>
-                              <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                            </a>
-                          </div>
-                        </div>
-
-                        {/* Right: Metrics & Actions */}
-                        <div className="flex items-center gap-3 shrink-0 self-end lg:self-center border-t lg:border-t-0 pt-3 lg:pt-0 w-full lg:w-auto justify-between lg:justify-end">
-                          <div className="text-left lg:text-right pr-2">
-                            <div className="text-xl font-black text-neutral-950 font-mono-num flex items-center gap-1">
-                              <span>{sponsor.clicks || 0}</span>
-                              <span className="text-xs font-semibold text-neutral-400 font-sans">clicks</span>
-                            </div>
-                            <span className="text-[10.5px] text-neutral-400">Tracked in real time</span>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playSound('click', soundEnabled);
-                                setEditingSponsor(sponsor);
-                                setSponsorEditForm({
-                                  tagline: sponsor.tagline || '',
-                                  url: sponsor.url || '',
-                                  logoUrl: sponsor.logoUrl || '',
-                                });
-                                setSponsorSaveSuccess(false);
-                                setSponsorSaveError(null);
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors shadow-2xs cursor-pointer"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                              <span>Edit Ad Copy</span>
-                            </button>
-
-                            <a
-                              href="https://whop.com/hub/"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors shadow-2xs"
-                            >
-                              <span>Billing</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Sponsor Edit Ad Copy Modal */}
-        {editingSponsor && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-xs font-sans">
-            <div
-              className="relative w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-2xl text-neutral-900 animate-in fade-in zoom-in-95 duration-150"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-                <div className="flex items-center gap-2">
-                  <Pencil className="h-4 w-4 text-blue-600" />
-                  <h3 className="font-bold text-sm sm:text-base text-neutral-950">
-                    Edit Ad Card for {editingSponsor.name}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditingSponsor(null)}
-                  className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-950 transition-colors cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (!sponsorEditForm.tagline.trim()) {
-                    setSponsorSaveError('Tagline cannot be empty.');
-                    return;
-                  }
-                  if (!sponsorEditForm.url.trim()) {
-                    setSponsorSaveError('Destination URL cannot be empty.');
-                    return;
-                  }
-
-                  setIsSavingSponsor(true);
-                  setSponsorSaveError(null);
-
-                  try {
-                    const updatedSponsor: Sponsor = {
-                      ...editingSponsor,
-                      tagline: sponsorEditForm.tagline.trim(),
-                      url: sponsorEditForm.url.trim(),
-                      logoUrl: sponsorEditForm.logoUrl.trim() || editingSponsor.logoUrl,
-                      updatedAt: Date.now(),
-                    };
-
-                    await updateSponsor(updatedSponsor);
-
-                    // Update local state
-                    setUserSponsors((prev) =>
-                      prev.map((s) => (s.id === updatedSponsor.id ? updatedSponsor : s))
-                    );
-
-                    setSponsorSaveSuccess(true);
-                    playSound('click', soundEnabled);
-                    setTimeout(() => {
-                      setEditingSponsor(null);
-                      setSponsorSaveSuccess(false);
-                    }, 800);
-                  } catch (err) {
-                    console.error('Error updating sponsor ad:', err);
-                    setSponsorSaveError('Could not save changes. Please try again.');
-                  } finally {
-                    setIsSavingSponsor(false);
-                  }
-                }}
-                className="mt-4 space-y-3.5"
-              >
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-neutral-800 flex items-center justify-between">
-                    <span>Ad Tagline / Description</span>
-                    <span className="text-[10px] text-neutral-400 font-normal">Max 90 chars</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={90}
-                    value={sponsorEditForm.tagline}
-                    onChange={(e) =>
-                      setSponsorEditForm((prev) => ({ ...prev, tagline: e.target.value }))
-                    }
-                    placeholder="e.g. Modern visual PDF editor with modular bento-style design blocks."
-                    className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2 text-xs text-neutral-900 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-neutral-800">
-                    Destination URL
-                  </label>
-                  <input
-                    type="url"
-                    required
-                    value={sponsorEditForm.url}
-                    onChange={(e) =>
-                      setSponsorEditForm((prev) => ({ ...prev, url: e.target.value }))
-                    }
-                    placeholder="https://yourproduct.com"
-                    className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2 text-xs text-neutral-900 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-neutral-800 flex items-center justify-between">
-                    <span>Logo URL</span>
-                    <span className="text-[10px] text-neutral-400 font-normal">Favicon or PNG</span>
-                  </label>
-                  <input
-                    type="url"
-                    value={sponsorEditForm.logoUrl}
-                    onChange={(e) =>
-                      setSponsorEditForm((prev) => ({ ...prev, logoUrl: e.target.value }))
-                    }
-                    placeholder="https://yourproduct.com/logo.png"
-                    className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2 text-xs text-neutral-900 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
-                  />
-                </div>
-
-                {sponsorSaveError && (
-                  <div className="rounded-xl bg-red-50 border border-red-200 p-2 text-xs text-red-700">
-                    {sponsorSaveError}
-                  </div>
-                )}
-
-                {sponsorSaveSuccess && (
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2 text-xs text-emerald-700 flex items-center gap-1.5 font-bold">
-                    <Check className="h-3.5 w-3.5" />
-                    <span>Ad card updated live successfully!</span>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-100">
-                  <button
-                    type="button"
-                    onClick={() => setEditingSponsor(null)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-50 transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={isSavingSponsor || sponsorSaveSuccess}
-                    className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold shadow-xs cursor-pointer disabled:opacity-60"
-                  >
-                    {isSavingSponsor ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        <span>Saving…</span>
-                      </>
-                    ) : (
-                      <>
-                        <Save className="h-3.5 w-3.5" />
-                        <span>Save Live Changes</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
         {/* Tab Content: Directory Submissions (Pending Launches + Saved Drafts) */}
         {(activeProfileTab === 'pending' || activeProfileTab === 'drafts') && (
           <div className="space-y-6">
             {/* Pending Launches */}
             <div className="space-y-3">
               {pendingSubmissions.length === 0 && drafts.length === 0 ? (
-                <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-10 text-center">
+                <div className="rounded-2xl border border-neutral-200 bg-surface p-6 sm:p-10 text-center">
                   <Clock className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
                   <p className="text-sm font-bold text-neutral-800">No directory submissions yet</p>
                   <p className="text-xs text-neutral-500 mt-1 max-w-sm mx-auto">
@@ -2386,7 +1836,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                         playSound('click', soundEnabled);
                         onOpenSubmit();
                       }}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 transition-all cursor-pointer shadow-2xs"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-gradient px-4 py-2 text-xs font-bold text-white bg-blue-gradient-hover transition-all cursor-pointer shadow-2xs"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Start New Launch
@@ -2449,7 +1899,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 return (
                   <div
                     key={draft.id}
-                    className="rounded-xl border border-blue-200 bg-white p-4 shadow-xs hover:border-blue-300 transition-all space-y-3"
+                    className="rounded-xl border border-blue-200 bg-surface p-4 shadow-xs hover:border-blue-300 transition-all space-y-3"
                   >
                     <div className="flex items-start gap-3">
                       <ProductLogo
@@ -2462,12 +1912,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4
                             onClick={() => handleResumeDraft(draft)}
-                            className="text-sm font-black text-neutral-950 truncate hover:text-blue-600 hover:underline cursor-pointer transition-colors"
+                            className="text-sm font-black text-neutral-950 truncate hover:text-blue-gradient hover:underline cursor-pointer transition-colors"
                             title="Click to resume launch draft"
                           >
                             {displayName}
                           </h4>
-                          <span className="inline-flex items-center gap-1 text-[9px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-[9px] font-bold text-blue-gradient bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
                             <Sparkles className="h-2.5 w-2.5" />
                             {stepLabel}
                           </span>
@@ -2519,7 +1969,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         {activeProfileTab === 'profile' && (
           <div className="space-y-6">
             {/* 1. Main Profile Form Card (matching user design) */}
-            <form onSubmit={handleSaveProfile} className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+            <form onSubmit={handleSaveProfile} className="rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 shadow-xs space-y-5">
               {profileError && (
                 <div className="flex items-center gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-600 font-semibold shadow-2xs">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-red-500" />
@@ -2541,7 +1991,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                         className="h-16 w-16 rounded-full object-cover ring-2 ring-neutral-200 shadow-2xs"
                       />
                     ) : (
-                      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-mint-500 text-white text-xl font-black shadow-2xs">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-gradient text-white text-xl font-black shadow-2xs">
                         {(displayName?.[0] || user.email?.[0] || 'U').toUpperCase()}
                       </div>
                     )}
@@ -2599,7 +2049,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Your Name"
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
+                  className="w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
                 />
               </div>
 
@@ -2618,7 +2068,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   onChange={(e) => setBio(e.target.value.slice(0, 280))}
                   placeholder="What are you building and who is it for?"
                   rows={3}
-                  className="w-full rounded-xl border border-neutral-200 bg-white p-3 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs resize-none transition-all"
+                  className="w-full rounded-xl border border-neutral-200 bg-surface p-3 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs resize-none transition-all"
                 />
               </div>
 
@@ -2633,7 +2083,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     value={twitterUrl}
                     onChange={(e) => setTwitterUrl(e.target.value)}
                     placeholder="https://twitter.com/you"
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
+                    className="w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -2645,7 +2095,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
                     placeholder="https://linkedin.com/in/you"
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
+                    className="w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -2657,7 +2107,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     value={websiteUrl}
                     onChange={(e) => setWebsiteUrl(e.target.value)}
                     placeholder="https://www.myshipos.com/"
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
+                    className="w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -2669,7 +2119,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     value={bookingUrl}
                     onChange={(e) => setBookingUrl(e.target.value)}
                     placeholder="https://calendly.com/you"
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
+                    className="w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2.5 text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-mint-500 focus:ring-2 focus:ring-mint-500/20 shadow-2xs transition-all"
                   />
                 </div>
               </div>
@@ -2701,8 +2151,84 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
             </form>
 
+            {/* Notifications & Email Card */}
+            <div className="rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 border border-neutral-200/80 shadow-2xs">
+                    <Bell className="h-4 w-4 text-neutral-700" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-neutral-950">Notifications &amp; Email</h3>
+                    {user.email && (
+                      <p className="text-[11px] text-neutral-500">
+                        Sending updates to <span className="font-semibold text-neutral-700">{user.email}</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {isSavingNotifs ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Saving
+                  </span>
+                ) : notifSaved ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+                    <Check className="h-3 w-3" />
+                    Saved
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200/80 bg-neutral-50/50">
+                {[
+                  {
+                    key: 'productActivity' as const,
+                    title: 'Product activity',
+                    desc: 'Submission status updates, new comments, and upvote milestones.',
+                  },
+                  {
+                    key: 'weeklyDigest' as const,
+                    title: 'Weekly launch digest',
+                    desc: 'Monday recap of top SaaS launches and weekly leaderboard winners.',
+                  },
+                  {
+                    key: 'dealsAndAnnouncements' as const,
+                    title: 'Deals & announcements',
+                    desc: 'Founder promos, seasonal discounts, and new platform features.',
+                  },
+                ].map((item) => {
+                  const enabled = notifPrefs[item.key];
+                  return (
+                    <div key={item.key} className="flex items-center justify-between gap-4 px-4 py-3">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-neutral-900">{item.title}</div>
+                        <div className="text-[11px] text-neutral-500 leading-relaxed">{item.desc}</div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enabled}
+                        aria-label={item.title}
+                        onClick={() => handleToggleNotifPref(item.key)}
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                          enabled ? 'bg-ink-900' : 'bg-neutral-300'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface shadow-xs transition-transform ${
+                            enabled ? 'translate-x-4.5' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Delete Account Card */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-xs space-y-3">
+            <div className="rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 shadow-xs space-y-3">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-red-600 border border-red-200/80 shadow-2xs">
                   <AlertTriangle className="h-4 w-4 text-red-600" />
@@ -2735,8 +2261,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 bg-white">
-                  <Pencil className="h-4 w-4 text-mint-600" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 bg-surface">
+                  <Pencil className="h-4 w-4 text-blue-gradient" />
                 </div>
                 <div>
                   <h3 className="text-sm font-black text-neutral-950">Edit {editingProduct.name}</h3>
@@ -2753,7 +2279,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
 
             {/* Edit Tabs */}
-            <div className="flex items-center gap-1 border-b border-neutral-200 px-5 pt-2 bg-white/50 overflow-x-auto">
+            <div className="flex items-center gap-1 border-b border-neutral-200 px-5 pt-2 bg-surface/50 overflow-x-auto">
               {(
                 [
                   { id: 'details', label: 'Basic Info' },
@@ -2823,17 +2349,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className={labelClass}>Category</label>
-                      <span className="font-mono-num text-[11px] font-bold text-neutral-500 bg-white px-2 py-0.5 rounded-md border border-neutral-200">
+                      <span className="font-mono-num text-[11px] font-bold text-neutral-500 bg-surface px-2 py-0.5 rounded-md border border-neutral-200">
                         1 selected
                       </span>
                     </div>
 
                     {/* Selected Category */}
-                    <div className="flex flex-wrap gap-1.5 mb-2 p-2.5 rounded-xl border border-neutral-200 bg-white">
+                    <div className="flex flex-wrap gap-1.5 mb-2 p-2.5 rounded-xl border border-neutral-200 bg-surface">
                       {editForm.categories.slice(0, 1).map((cat) => (
                         <span
                           key={cat}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-mint-500/15 border border-mint-500/40 px-2.5 py-1 text-xs font-bold text-mint-700"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-mint-500/15 border border-mint-500/40 px-2.5 py-1 text-xs font-bold text-blue-gradient"
                         >
                           <span>{cat}</span>
                         </span>
@@ -2853,8 +2379,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                               setEditForm((p) => ({ ...p, categories: [cat], category: cat }));
                             }}
                             className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${active
-                              ? 'bg-mint-500/20 text-mint-700 border border-mint-500/50'
-                              : 'bg-white text-neutral-600 border border-neutral-200 hover:text-neutral-950 hover:border-neutral-300'
+                              ? 'bg-mint-500/20 text-blue-gradient border border-mint-500/50'
+                              : 'bg-surface text-neutral-600 border border-neutral-200 hover:text-neutral-950 hover:border-neutral-300'
                               }`}
                           >
                             {active ? `✓ ${cat}` : cat}
@@ -2955,11 +2481,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   </div>
 
                   {/* Special Offer & Discount */}
-                  <div className="rounded-xl border border-neutral-200 bg-white p-3.5 space-y-3">
+                  <div className="rounded-xl border border-neutral-200 bg-surface p-3.5 space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs font-bold text-neutral-950">Special Offer / Viewer Discount</span>
-                        <span className="rounded bg-mint-500/15 border border-mint-500/30 px-1.5 py-0.2 text-[9px] font-bold text-mint-600">
+                        <span className="rounded bg-mint-500/15 border border-mint-500/30 px-1.5 py-0.2 text-[9px] font-bold text-blue-gradient">
                           Optional
                         </span>
                       </div>
@@ -3020,11 +2546,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               {activeEditTab === 'media' && (
                 <div className="space-y-4">
                   {/* Feature Screenshots Gallery Section */}
-                  <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
+                  <div className="rounded-xl border border-neutral-200 bg-surface p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <label className="text-xs font-bold text-neutral-950 flex items-center gap-1.5">
-                          <Upload className="h-3.5 w-3.5 text-mint-600" />
+                          <Upload className="h-3.5 w-3.5 text-blue-gradient" />
                           <span>Feature Screenshots</span>
                         </label>
                         <p className="text-[11px] text-neutral-500 mt-0.5">
@@ -3072,7 +2598,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                               setDraggedScreenshotIndex(null);
                               setDragOverScreenshotIndex(null);
                             }}
-                            className={`group relative aspect-video overflow-hidden rounded-xl border bg-neutral-900 shadow-xs transition-all duration-150 cursor-grab active:cursor-grabbing ${isDragOver
+                            className={`group relative aspect-video overflow-hidden rounded-xl border bg-ink-900 shadow-xs transition-all duration-150 cursor-grab active:cursor-grabbing ${isDragOver
                               ? 'border-mint-500 ring-2 ring-mint-500/50 scale-[1.02] z-10'
                               : isDragging
                                 ? 'opacity-40 border-neutral-500'
@@ -3090,7 +2616,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                             {/* Order / Cover Badge */}
                             <div className="absolute left-2 top-2 z-10">
                               {isFirst ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-mint-500 px-2 py-0.5 text-[10px] font-black text-white shadow-md">
+                                <span className="inline-flex items-center gap-1 rounded-md bg-blue-gradient px-2 py-0.5 text-[10px] font-black text-white shadow-md">
                                   <Star className="h-3 w-3 fill-white" />
                                   <span>#1 Cover</span>
                                 </span>
@@ -3126,7 +2652,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 }}
                                 disabled={isFirst}
                                 aria-label="Move left"
-                                className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-800/90 border border-white/20 text-white hover:bg-mint-500 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                                className="flex h-6 w-6 items-center justify-center rounded-md bg-ink-800/90 border border-white/20 text-white hover:bg-[linear-gradient(180deg,#3b82f6_0%,#2563eb_100%)] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                                 title="Move earlier in gallery"
                               >
                                 <ChevronLeft className="h-3.5 w-3.5" />
@@ -3140,7 +2666,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                     e.stopPropagation();
                                     moveScreenshot(idx, 0);
                                   }}
-                                  className="rounded-md bg-neutral-800/90 border border-white/20 px-2 py-0.5 text-[9px] font-bold text-neutral-200 hover:text-mint-400 hover:border-mint-500/60 transition-all cursor-pointer"
+                                  className="rounded-md bg-ink-800/90 border border-white/20 px-2 py-0.5 text-[9px] font-bold text-neutral-200 hover:text-blue-gradient hover:border-mint-500/60 transition-all cursor-pointer"
                                   title="Set this screenshot as main cover (#1)"
                                 >
                                   Set as Cover
@@ -3156,7 +2682,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 }}
                                 disabled={isLast}
                                 aria-label="Move right"
-                                className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-800/90 border border-white/20 text-white hover:bg-mint-500 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                                className="flex h-6 w-6 items-center justify-center rounded-md bg-ink-800/90 border border-white/20 text-white hover:bg-[linear-gradient(180deg,#3b82f6_0%,#2563eb_100%)] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
                                 title="Move later in gallery"
                               >
                                 <ChevronRight className="h-3.5 w-3.5" />
@@ -3171,11 +2697,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                           type="button"
                           onClick={() => screenshotsInputRef.current?.click()}
                           disabled={isAddingShots}
-                          className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-950 disabled:opacity-60"
+                          className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-neutral-200 bg-surface text-neutral-500 transition-colors hover:border-neutral-400 hover:text-neutral-950 disabled:opacity-60"
                         >
                           {isAddingShots ? (
                             <>
-                              <Loader2 className="h-4 w-4 animate-spin text-mint-600" />
+                              <Loader2 className="h-4 w-4 animate-spin text-blue-gradient" />
                               <span className="text-[10px] font-bold">Processing...</span>
                             </>
                           ) : (
@@ -3205,7 +2731,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   {/* Logo Section */}
                   <div>
                     <label className={labelClass}>Product Logo</label>
-                    <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-3.5">
+                    <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-surface p-3.5">
                       <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-inner">
                         {editForm.logoUrl ? (
                           <img
@@ -3272,7 +2798,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <div>
                     <label className={labelClass}>
                       <span className="flex items-center gap-1.5">
-                        <Video className="h-3.5 w-3.5 text-mint-600" />
+                        <Video className="h-3.5 w-3.5 text-blue-gradient" />
                         <span>Demo Video URL (YouTube, Loom, Vimeo, MP4)</span>
                       </span>
                     </label>
@@ -3337,7 +2863,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
                   <div>
                     <label className={labelClass}>Founder Photo</label>
-                    <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-white p-3.5">
+                    <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-surface p-3.5">
                       <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 shadow-inner">
                         {editForm.creatorAvatar ? (
                           <img
@@ -3523,7 +3049,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-between border-t border-neutral-200 px-5 py-3.5 bg-white">
+            <div className="flex items-center justify-between border-t border-neutral-200 px-5 py-3.5 bg-surface">
               <button
                 type="button"
                 onClick={handleCloseEdit}
@@ -3538,8 +3064,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 onClick={handleSaveProduct}
                 disabled={isSaving}
                 className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-black transition-all cursor-pointer shadow-md ${saveSuccess
-                  ? 'bg-mint-500 text-white'
-                  : 'bg-neutral-950 text-white hover:bg-neutral-800'
+                  ? 'bg-blue-gradient text-white'
+                  : 'bg-ink-950 text-white hover:bg-ink-800'
                   }`}
               >
                 {isSaving ? (
@@ -3577,7 +3103,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       {/* ── Weekly Relaunch Modal ── */}
       {relaunchProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in-0 duration-150">
-          <div className="relative w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+          <div className="relative w-full max-w-md rounded-2xl border border-neutral-200 bg-surface p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
             <button
               type="button"
               onClick={() => {
@@ -3597,7 +3123,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 iconClassName="h-6 w-6 text-neutral-400 shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <span className="inline-flex items-center gap-1 rounded bg-blue-100 text-blue-700 text-[10px] font-black px-2 py-0.5 mb-1">
+                <span className="inline-flex items-center gap-1 rounded bg-blue-100 text-blue-gradient text-[10px] font-black px-2 py-0.5 mb-1">
                   <span>🚀</span> Weekly Relaunch
                 </span>
                 <h3 className="text-base font-black text-neutral-950 truncate">
@@ -3619,15 +3145,15 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
               <ul className="space-y-2 text-xs text-neutral-700 pt-1 border-t border-blue-200/60">
                 <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-blue-gradient shrink-0" />
                   <span>Automatically enters every active weekly voting round</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-blue-600 shrink-0" />
-                  <span>Featured <span className="font-bold text-blue-700">🚀 Relaunched</span> badge on directory card</span>
+                  <Check className="h-3.5 w-3.5 text-blue-gradient shrink-0" />
+                  <span>Featured <span className="font-bold text-blue-gradient">🚀 Relaunched</span> badge on directory card</span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-blue-gradient shrink-0" />
                   <span>Reach fresh homepage visitors & early adopters weekly</span>
                 </li>
               </ul>
@@ -3656,7 +3182,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 type="button"
                 onClick={handleConfirmRelaunch}
                 disabled={isRelaunching}
-                className="btn-primary bg-blue-600 hover:bg-blue-500 shadow-blue-500/25 px-5 py-2.5 text-xs font-black"
+                className="btn-primary bg-blue-gradient bg-blue-gradient-hover shadow-blue-500/25 px-5 py-2.5 text-xs font-black"
               >
                 {isRelaunching ? (
                   <span className="inline-flex items-center gap-1.5">
@@ -3677,7 +3203,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       {/* ── Custom Alert / Delete Confirmation Modal ── */}
       {productToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-surface p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
             {/* Header with Red Warning Icon */}
             <div className="flex items-center gap-3.5">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-600 shrink-0">
@@ -3702,7 +3228,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <ProductLogo
                 src={productToDelete.logoUrl}
                 alt={productToDelete.name}
-                containerClassName="relative h-10 w-10 rounded-lg overflow-hidden border border-neutral-200 bg-white shrink-0 flex items-center justify-center shadow-2xs"
+                containerClassName="relative h-10 w-10 rounded-lg overflow-hidden border border-neutral-200 bg-surface shrink-0 flex items-center justify-center shadow-2xs"
                 iconClassName="h-5 w-5 text-neutral-400 shrink-0"
               />
               <div className="min-w-0 flex-1">
@@ -3749,7 +3275,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   setDeleteError(null);
                 }}
                 disabled={isDeletingItem}
-                className="px-4 py-2.5 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2.5 rounded-xl border border-neutral-200 bg-surface text-xs font-bold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -3785,7 +3311,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       {/* ── Delete Account Confirmation Modal ── */}
       {isDeleteModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-surface p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-600 shrink-0">
                 <Trash2 className="h-5 w-5" />
@@ -3805,7 +3331,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 type="button"
                 onClick={() => setIsDeleteModalOpen(false)}
                 disabled={isDeletingAccount}
-                className="px-4 py-2 rounded-xl border border-neutral-200 bg-white text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-neutral-200 bg-surface text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
               >
                 Cancel
               </button>

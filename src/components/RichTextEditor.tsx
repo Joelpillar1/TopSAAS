@@ -141,7 +141,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         saveSelection();
       }}
       onClick={onClick}
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-white hover:text-neutral-950 hover:shadow-2xs cursor-pointer"
+      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-surface hover:text-neutral-950 hover:shadow-2xs cursor-pointer"
     >
       {children}
     </button>
@@ -151,7 +151,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
   return (
     <div
-      className={`rounded-xl border border-neutral-200 bg-white shadow-2xs transition-colors focus-within:border-mint-500 focus-within:ring-1 focus-within:ring-mint-500 ${className}`.trim()}
+      className={`rounded-xl border border-neutral-200 bg-surface shadow-2xs transition-colors focus-within:border-mint-500 focus-within:ring-1 focus-within:ring-mint-500 ${className}`.trim()}
     >
       <div className="flex flex-wrap items-center gap-0.5 border-b border-neutral-200 bg-neutral-50 px-1.5 py-1">
         <ToolButton label="Bold" onClick={() => exec('bold')}>

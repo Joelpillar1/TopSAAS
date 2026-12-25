@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, LayoutGrid, Mail, Tag, Play, Pause, Video, Copy, Image as ImageIcon, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket, Menu, PanelLeftClose, PanelLeftOpen, Upload, BarChart3, MessageSquare, MousePointerClick, ThumbsUp
+  ArrowLeft, ArrowUpDown, Check, X, Clock, ExternalLink, Search, Trash2, Eye, RotateCcw, Globe, Twitter, User, Calendar, CheckCircle2, XCircle, AlertCircle, Edit3, Plus, Trophy, Crown, ChevronUp, ChevronDown, Star, LayoutList, LayoutGrid, Mail, Tag, Play, Pause, Video, Copy, Image as ImageIcon, Sparkles, BadgeCheck, Megaphone, Award, LogOut, Rocket, Menu, PanelLeftClose, PanelLeftOpen, Upload, BarChart3, MessageSquare, MousePointerClick, ThumbsUp, ClipboardList
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { WebsiteSubmission, Category, Product, Sponsor, SponsorDraft, PaidOrder, ProductSocial, SocialPlatform, SUBMISSION_CATEGORIES, Comment } from '../types';
@@ -20,6 +20,8 @@ import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
 import { SponsorTrackerTab } from './SponsorTrackerTab';
 import { PaidStartupsTab } from './PaidStartupsTab';
+import { DirectorySubmissionOrdersTab } from './DirectorySubmissionOrdersTab';
+import { AdminReviewsTab } from './AdminReviewsTab';
 import { TopSAASLogo } from './TopSAASLogo';
 import {
   AdminCommandPalette,
@@ -259,7 +261,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   }, [paidOrders, featuredProductIds, sponsors, submissions, products]);
 
   // Active view tab: dashboard vs submissions queue vs future launches vs products management vs featured vs sponsors vs paid
-  type AdminView = 'dashboard' | 'analytics' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors' | 'paid';
+  type AdminView = 'dashboard' | 'analytics' | 'submissions' | 'future' | 'products' | 'featured' | 'sponsors' | 'paid' | 'orders' | 'reviews';
   const [activeView, setActiveView] = useState<AdminView>('analytics');
   const mainPaneRef = React.useRef<HTMLDivElement>(null);
   const switchView = (view: AdminView) => {
@@ -481,16 +483,42 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   const [futureSearchQuery, setFutureSearchQuery] = useState('');
   const [futureCategoryFilter, setFutureCategoryFilter] = useState<string>('All');
   const [futureStatusFilter, setFutureStatusFilter] = useState<'all' | 'scheduled' | 'under_review'>('all');
+  const [futureWeekFilter, setFutureWeekFilter] = useState<number | 'all'>('all');
   const [futureSortOrder, setFutureSortOrder] = useState<'date_asc' | 'date_desc' | 'name'>('date_asc');
   const [reschedulingItem, setReschedulingItem] = useState<(typeof allFutureLaunches)[0] | null>(null);
   const [rescheduleWeekChoice, setRescheduleWeekChoice] = useState<number | 'now' | null>(null);
   const [futureLaunchToast, setFutureLaunchToast] = useState<string | null>(null);
+
+  const futureWeekBuckets = React.useMemo(() => {
+    const map = new Map<number, { weekNumber: number; total: number; scheduled: number; pending: number }>();
+    for (const item of allFutureLaunches) {
+      if (futureStatusFilter === 'scheduled' && !item.isApproved) continue;
+      if (futureStatusFilter === 'under_review' && item.isApproved) continue;
+      const w = item.targetWeekNumber;
+      const entry = map.get(w) || { weekNumber: w, total: 0, scheduled: 0, pending: 0 };
+      entry.total += 1;
+      if (item.isApproved) entry.scheduled += 1;
+      else entry.pending += 1;
+      map.set(w, entry);
+    }
+    return [...map.values()]
+      .sort((a, b) => a.weekNumber - b.weekNumber)
+      .map((entry) => {
+        const info = getWeekByNumber(entry.weekNumber);
+        return {
+          ...entry,
+          label: info.label,
+          dateRange: formatWeekDateRange(info, '–'),
+        };
+      });
+  }, [allFutureLaunches, futureStatusFilter]);
 
   const filteredFutureLaunches = React.useMemo(() => {
     return allFutureLaunches
       .filter((item) => {
         if (futureStatusFilter === 'scheduled' && !item.isApproved) return false;
         if (futureStatusFilter === 'under_review' && item.isApproved) return false;
+        if (futureWeekFilter !== 'all' && item.targetWeekNumber !== futureWeekFilter) return false;
         if (futureCategoryFilter !== 'All' && item.category !== futureCategoryFilter) return false;
         if (futureSearchQuery.trim()) {
           const q = futureSearchQuery.toLowerCase();
@@ -507,7 +535,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
         if (futureSortOrder === 'date_desc') return b.targetLaunchMs - a.targetLaunchMs;
         return a.name.localeCompare(b.name);
       });
-  }, [allFutureLaunches, futureStatusFilter, futureCategoryFilter, futureSearchQuery, futureSortOrder]);
+  }, [allFutureLaunches, futureStatusFilter, futureWeekFilter, futureCategoryFilter, futureSearchQuery, futureSortOrder]);
 
   // Only auto-switch to submissions on initial mount if pending items exist
   const hasInitializedTab = React.useRef(false);
@@ -546,6 +574,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   const [newEditScreenshotUrl, setNewEditScreenshotUrl] = useState('');
   const [isLoadingEditDetails, setIsLoadingEditDetails] = useState(false);
   const [isUploadingEditAsset, setIsUploadingEditAsset] = useState(false);
+  const [isRefetchingLogo, setIsRefetchingLogo] = useState(false);
   const [editDescription, setEditDescription] = useState('');
   const [editProblemItSolves, setEditProblemItSolves] = useState('');
   const [editSolution, setEditSolution] = useState('');
@@ -1043,6 +1072,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     setEditTagline(sub.tagline);
     setEditUrl(sub.url);
     setEditLogoUrl(sub.logoUrl || '');
+    setIsRefetchingLogo(false);
     setEditCategory(sub.category);
     setEditTwitterHandle(sub.twitterHandle || '');
     setEditSocials(sub.socials ? sub.socials.map((s) => ({ ...s })) : []);
@@ -1154,25 +1184,38 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
     const weekMode = analyticsRange === 'week';
-    const bucketMs = weekMode ? 7 * dayMs : dayMs;
-    const bucketCount = weekMode ? 8 : 14;
-    const thisWeekStart = new Date(todayStart);
-    thisWeekStart.setDate(thisWeekStart.getDate() - ((thisWeekStart.getDay() + 6) % 7));
-    const anchorStart = weekMode ? thisWeekStart.getTime() : todayStart.getTime();
-    const trend = Array.from({ length: bucketCount }, (_, i) => {
-      const start = anchorStart - (bucketCount - 1 - i) * bucketMs;
-      const end = start + bucketMs;
-      const inBucket = (time: number) => time >= start && time < end;
-      return {
-        label: new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        caption: weekMode
-          ? `Week of ${new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-          : new Date(start).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
-        upvotes: adminUpvoteEvents.filter((event) => inBucket(event.createdAt)).length,
-        comments: adminComments.filter((c) => inBucket(c.createdAt)).length,
-        clicks: adminClickEvents.filter((event) => inBucket(event.createdAt)).length,
-      };
-    });
+    const currentLaunchWeek = getWeekInfo(Date.now());
+    const trend = weekMode
+      ? (() => {
+          const totalWeeks = currentLaunchWeek.weekNumber;
+          const startWeek = Math.max(1, totalWeeks - 11);
+          return getWeeksRange(startWeek, totalWeeks - startWeek + 1).map((week) => {
+            const inBucket = (time: number) => time >= week.start && time < week.end;
+            return {
+              label: week.key,
+              caption: `${week.label} · ${formatWeekDateRange(week)}`,
+              upvotes: adminUpvoteEvents.filter((event) => inBucket(event.createdAt)).length,
+              comments: adminComments.filter((c) => inBucket(c.createdAt)).length,
+              clicks: adminClickEvents.filter((event) => inBucket(event.createdAt)).length,
+            };
+          });
+        })()
+      : Array.from({ length: 14 }, (_, i) => {
+          const start = todayStart.getTime() - (13 - i) * dayMs;
+          const end = start + dayMs;
+          const inBucket = (time: number) => time >= start && time < end;
+          return {
+            label: new Date(start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            caption: new Date(start).toLocaleDateString('en-US', {
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+            }),
+            upvotes: adminUpvoteEvents.filter((event) => inBucket(event.createdAt)).length,
+            comments: adminComments.filter((c) => inBucket(c.createdAt)).length,
+            clicks: adminClickEvents.filter((event) => inBucket(event.createdAt)).length,
+          };
+        });
     const trendMax = Math.max(
       1,
       ...trend.map((point) => point.upvotes + point.comments + point.clicks)
@@ -1189,9 +1232,9 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       (p.category || 'Uncategorized').split(',')[0].trim() || 'Uncategorized';
     const periodStart = (() => {
       if (listingPeriod === 'all') return 0;
+      if (listingPeriod === 'week') return currentLaunchWeek.start;
       const start = new Date();
       start.setHours(0, 0, 0, 0);
-      if (listingPeriod === 'week') start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
       if (listingPeriod === 'month') start.setDate(1);
       return start.getTime();
     })();
@@ -1394,6 +1437,20 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       group: 'Navigation',
       onSelect: () => setActiveView('paid'),
     },
+    {
+      id: 'nav-orders',
+      label: 'Directory Orders',
+      subtitle: 'Directory submission orders and buyer details',
+      group: 'Navigation',
+      onSelect: () => setActiveView('orders'),
+    },
+    {
+      id: 'nav-reviews',
+      label: 'Reviews',
+      subtitle: 'Visitor reviews, ratings, and moderation',
+      group: 'Navigation',
+      onSelect: () => setActiveView('reviews'),
+    },
     ...submissions.slice(0, 12).map((sub) => ({
       id: `sub-${sub.id}`,
       label: sub.name,
@@ -1427,6 +1484,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
     featured: 'Featured Spotlight',
     sponsors: 'Sponsors & Trials',
     paid: 'Paid Startups',
+    orders: 'Directory Orders',
+    reviews: 'Reviews',
   };
 
   const renderSidebarContent = (collapsed: boolean) => (
@@ -1485,7 +1544,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             setMobileSidebarOpen(false);
           }}
           title="Search or jump to (⌘K)"
-          className={`flex items-center rounded-lg border border-neutral-200 bg-white text-xs text-neutral-400 shadow-2xs hover:border-neutral-300 hover:text-neutral-600 transition-colors cursor-pointer ${
+          className={`flex items-center rounded-lg border border-neutral-200 bg-surface text-xs text-neutral-400 shadow-2xs hover:border-neutral-300 hover:text-neutral-600 transition-colors cursor-pointer ${
             collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between gap-2 px-2.5 py-1.5'
           }`}
         >
@@ -1514,7 +1573,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
               } ${
                 activeView === 'dashboard'
-                  ? 'bg-white text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
+                  ? 'bg-surface text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
                   : 'text-neutral-600 font-medium hover:bg-neutral-200/50 hover:text-neutral-950 border border-transparent'
               }`}
             >
@@ -1535,7 +1594,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
               } ${
                 activeView === 'analytics'
-                  ? 'bg-white text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
+                  ? 'bg-surface text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
                   : 'text-neutral-600 font-medium hover:bg-neutral-200/50 hover:text-neutral-950 border border-transparent'
               }`}
             >
@@ -1614,7 +1673,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
                     } ${
                       active
-                        ? 'bg-white text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
+                        ? 'bg-surface text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
                         : 'text-neutral-600 font-medium hover:bg-neutral-200/50 hover:text-neutral-950 border border-transparent'
                     }`}
                   >
@@ -1642,6 +1701,46 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  switchView('orders');
+                  playSound('click', soundEnabled);
+                }}
+                title="Directory Orders"
+                className={`flex items-center rounded-lg text-xs transition-colors cursor-pointer ${
+                  collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
+                } ${
+                  activeView === 'orders'
+                    ? 'bg-surface text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
+                    : 'text-neutral-600 font-medium hover:bg-neutral-200/50 hover:text-neutral-950 border border-transparent'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <ClipboardList className={`h-4 w-4 shrink-0 ${activeView === 'orders' ? 'text-neutral-900' : 'text-neutral-400'}`} />
+                  {!collapsed && <span className="truncate">Directory Orders</span>}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  switchView('reviews');
+                  playSound('click', soundEnabled);
+                }}
+                title="Reviews"
+                className={`flex items-center rounded-lg text-xs transition-colors cursor-pointer ${
+                  collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
+                } ${
+                  activeView === 'reviews'
+                    ? 'bg-surface text-neutral-950 font-semibold shadow-2xs border border-neutral-200/80'
+                    : 'text-neutral-600 font-medium hover:bg-neutral-200/50 hover:text-neutral-950 border border-transparent'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Star className={`h-4 w-4 shrink-0 ${activeView === 'reviews' ? 'text-neutral-900' : 'text-neutral-400'}`} />
+                  {!collapsed && <span className="truncate">Reviews</span>}
+                </span>
+              </button>
             </div>
           </div>
         </nav>
@@ -1657,7 +1756,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             playSound('click', soundEnabled);
             onToggleSponsorRails?.(!sponsorRailsEnabled);
           }}
-          className={`flex items-center rounded-lg border border-neutral-200/90 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer ${
+          className={`flex items-center rounded-lg border border-neutral-200/90 bg-surface text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer ${
             collapsed ? 'mx-auto h-9 w-9 justify-center p-0' : 'w-full justify-between px-2.5 py-2'
           }`}
           title={`Side Sponsors: ${sponsorRailsEnabled ? 'ON' : 'OFF'}`}
@@ -1688,7 +1787,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             type="button"
             onClick={onBackToDirectory}
             title="Back to Site"
-            className={`flex items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-surface text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer ${
               collapsed ? 'h-9 w-9 p-0' : 'flex-1 px-2.5 py-1.5'
             }`}
           >
@@ -1714,7 +1813,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
   );
 
   return (
-    <div id="admin-accept-page" className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-white text-neutral-900">
+    <div id="admin-accept-page" className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-surface text-neutral-900">
       {/* Desktop Collapsible Left Sidebar */}
       <aside
         className={`hidden lg:flex lg:shrink-0 lg:flex-col lg:h-full lg:overflow-y-auto border-r border-neutral-200 bg-[#FAFAFA] transition-[width] duration-200 ${
@@ -1742,15 +1841,15 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       {/* Main Content Area (independent scroll container so sidebar & window never shift) */}
       <div
         ref={mainPaneRef}
-        className="flex-1 min-w-0 flex flex-col bg-white lg:h-full lg:overflow-y-auto [scrollbar-gutter:stable]"
+        className="flex-1 min-w-0 flex flex-col bg-surface lg:h-full lg:overflow-y-auto [scrollbar-gutter:stable]"
       >
         {/* Mobile Header */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-white/95 backdrop-blur-md px-4 py-2.5 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-neutral-200 bg-surface/95 backdrop-blur-md px-4 py-2.5 lg:hidden">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+              className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-700 hover:bg-neutral-50 cursor-pointer"
               aria-label="Open admin menu"
             >
               <Menu className="h-4 w-4" />
@@ -1764,7 +1863,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 type="button"
                 disabled={isRefreshing}
                 onClick={handleManualRefresh}
-                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-600 hover:bg-neutral-50 cursor-pointer disabled:opacity-50"
+                className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-600 hover:bg-neutral-50 cursor-pointer disabled:opacity-50"
                 aria-label="Refresh submissions"
               >
                 <RotateCcw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -1773,7 +1872,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             <button
               type="button"
               onClick={onOpenSubmitModal}
-              className="inline-flex items-center gap-1 rounded-lg bg-neutral-950 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-ink-950 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>New</span>
@@ -1795,7 +1894,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   disabled={isRefreshing}
                   onClick={handleManualRefresh}
                   title="Fetch latest submissions from Supabase"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-3 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <RotateCcw className={`h-3.5 w-3.5 text-neutral-500 ${isRefreshing ? 'animate-spin' : ''}`} />
                   <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
@@ -1804,7 +1903,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               <button
                 type="button"
                 onClick={onOpenSubmitModal}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-neutral-950 px-3.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-2xs"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-ink-950 px-3.5 text-xs font-semibold text-white hover:bg-ink-800 transition-colors cursor-pointer shadow-2xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>New submission</span>
@@ -1814,9 +1913,9 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
           {/* Future Launch Feedback Toast */}
           {futureLaunchToast && (
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-900">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs text-blue-gradient">
               <div className="flex items-center gap-2">
-                <Rocket className="h-4 w-4 text-sky-600 shrink-0" />
+                <Rocket className="h-4 w-4 text-blue-gradient shrink-0" />
                 <span className="font-medium">{futureLaunchToast}</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -1835,7 +1934,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setFutureLaunchToast(null)}
-                  className="text-sky-600 hover:text-sky-900 cursor-pointer"
+                  className="text-blue-gradient hover:text-blue-gradient cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1856,7 +1955,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     setStatusFilter('under_review');
                     setShowOnlyAutoRelaunch(false);
                   }}
-                  className="rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                  className="rounded-xl border border-neutral-200 bg-surface p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
                     <span>Pending</span>
@@ -1871,11 +1970,11 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveView('future')}
-                  className="rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                  className="rounded-xl border border-neutral-200 bg-surface p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
                     <span>Scheduled</span>
-                    <Rocket className="h-3.5 w-3.5 text-sky-500" />
+                    <Rocket className="h-3.5 w-3.5 text-blue-gradient" />
                   </div>
                   <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
                     {allFutureLaunches.length}
@@ -1886,7 +1985,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveView('products')}
-                  className="rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                  className="rounded-xl border border-neutral-200 bg-surface p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
                     <span>Published</span>
@@ -1901,11 +2000,11 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveView('sponsors')}
-                  className="rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                  className="rounded-xl border border-neutral-200 bg-surface p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
                     <span>Active Sponsors</span>
-                    <Megaphone className="h-3.5 w-3.5 text-blue-600" />
+                    <Megaphone className="h-3.5 w-3.5 text-blue-gradient" />
                   </div>
                   <div className="mt-2 text-2xl font-bold tracking-tight text-neutral-950 font-mono-num">
                     {activeSponsorsCount}
@@ -1919,7 +2018,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     switchView('paid');
                     playSound('click', soundEnabled);
                   }}
-                  className="col-span-2 lg:col-span-1 rounded-xl border border-neutral-200 bg-white p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
+                  className="col-span-2 lg:col-span-1 rounded-xl border border-neutral-200 bg-surface p-4 text-left hover:border-neutral-300 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
                     <span>Paid Startups</span>
@@ -1933,7 +2032,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               </div>
 
               {/* Recent Pending Queue Preview */}
-              <div className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
+              <div className="rounded-xl border border-neutral-200 bg-surface overflow-hidden">
                 <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <h2 className="text-sm font-semibold text-neutral-950">Pending Review Queue</h2>
@@ -1975,7 +2074,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                               <ProductLogo
                                 src={logoSrc}
                                 alt={sub.name}
-                                containerClassName="h-8 w-8 rounded-lg border border-neutral-200 bg-white shrink-0 overflow-hidden flex items-center justify-center"
+                                containerClassName="h-8 w-8 rounded-lg border border-neutral-200 bg-surface shrink-0 overflow-hidden flex items-center justify-center"
                                 iconClassName="h-4 w-4 text-neutral-400"
                               />
                               <div className="min-w-0">
@@ -1996,7 +2095,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setViewingDetailsSubmission(sub)}
-                                className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                                className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
                               >
                                 Details
                               </button>
@@ -2048,7 +2147,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     value: analytics.totalComments.toLocaleString(),
                     hint: `${analytics.commentsLast14} in the last 14 days`,
                     icon: MessageSquare,
-                    tone: 'text-sky-600',
+                    tone: 'text-blue-gradient',
                   },
                   {
                     label: 'Outbound Clicks',
@@ -2076,7 +2175,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   return (
                     <div
                       key={card.label}
-                      className={`rounded-xl border border-neutral-200 bg-white p-4 ${
+                      className={`rounded-xl border border-neutral-200 bg-surface p-4 ${
                         card.label === 'Live Listings' ? 'col-span-2 lg:col-span-1' : ''
                       }`}
                     >
@@ -2095,7 +2194,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
               <div className="grid gap-3 lg:grid-cols-3">
                 {/* Engagement activity across upvotes, comments and clicks */}
-                <div className="rounded-xl border border-neutral-200 bg-white p-4 lg:col-span-2">
+                <div className="rounded-xl border border-neutral-200 bg-surface p-4 lg:col-span-2">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-semibold text-neutral-950">Engagement activity</h2>
@@ -2111,7 +2210,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           onClick={() => setAnalyticsRange(range)}
                           className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                             analyticsRange === range
-                              ? 'bg-neutral-900 text-white'
+                              ? 'bg-ink-900 text-white'
                               : 'text-neutral-500 hover:text-neutral-900'
                           }`}
                         >
@@ -2138,7 +2237,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           title="Show or hide this series"
                           className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                             on
-                              ? 'border-neutral-300 bg-white text-neutral-800'
+                              ? 'border-neutral-300 bg-surface text-neutral-800'
                               : 'border-neutral-200 bg-neutral-50 text-neutral-400'
                           }`}
                         >
@@ -2167,7 +2266,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 </div>
 
                 {/* Engagement funnel */}
-                <div className="rounded-xl border border-neutral-200 bg-white p-4">
+                <div className="rounded-xl border border-neutral-200 bg-surface p-4">
                   <h2 className="text-sm font-semibold text-neutral-950">Engagement funnel</h2>
                   <div className="mt-3 space-y-3">
                     {(() => {
@@ -2200,7 +2299,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
                             <div
-                              className="h-full rounded-full bg-neutral-900"
+                              className="h-full rounded-full bg-ink-900"
                               style={{ width: `${Math.max(2, (step.value / max) * 100)}%` }}
                             />
                           </div>
@@ -2214,7 +2313,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
               <div className="grid gap-3 lg:grid-cols-3">
                 {/* Top listings */}
-                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white lg:col-span-2">
+                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-surface lg:col-span-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-3">
                     <div>
                       <h2 className="text-sm font-semibold text-neutral-950">Top listings by upvotes</h2>
@@ -2224,7 +2323,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="rounded-lg border border-neutral-200 bg-white px-2 py-1">
+                      <div className="rounded-lg border border-neutral-200 bg-surface px-2 py-1">
                         <select
                           value={listingCategory}
                           onChange={(e) => setListingCategory(e.target.value)}
@@ -2252,7 +2351,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             onClick={() => setListingPeriod(period.key)}
                             className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                               listingPeriod === period.key
-                                ? 'bg-neutral-900 text-white'
+                                ? 'bg-ink-900 text-white'
                                 : 'text-neutral-500 hover:text-neutral-900'
                             }`}
                           >
@@ -2294,7 +2393,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 <ProductLogo
                                   src={item.logoUrl || ''}
                                   alt={item.name}
-                                  containerClassName="h-6 w-6 rounded border border-neutral-200 bg-white shrink-0 overflow-hidden flex items-center justify-center"
+                                  containerClassName="h-6 w-6 rounded border border-neutral-200 bg-surface shrink-0 overflow-hidden flex items-center justify-center"
                                   iconClassName="h-3 w-3 text-neutral-400"
                                 />
                                 <span className="min-w-0">
@@ -2329,7 +2428,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 </div>
 
                 {/* Recent comments */}
-                <div className="rounded-xl border border-neutral-200 bg-white">
+                <div className="rounded-xl border border-neutral-200 bg-surface">
                   <div className="border-b border-neutral-200 px-4 py-3">
                     <h2 className="text-sm font-semibold text-neutral-950">Latest comments</h2>
                   </div>
@@ -2353,7 +2452,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
               <div className="grid gap-3 lg:grid-cols-3">
                 {/* Category leaderboard */}
-                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white lg:col-span-2">
+                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-surface lg:col-span-2">
                   <div className="border-b border-neutral-200 px-4 py-3">
                     <h2 className="text-sm font-semibold text-neutral-950">Categories by upvotes</h2>
                   </div>
@@ -2397,7 +2496,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 </div>
 
                 {/* Submissions + sponsors health */}
-                <div className="rounded-xl border border-neutral-200 bg-white p-4">
+                <div className="rounded-xl border border-neutral-200 bg-surface p-4">
                   <h2 className="text-sm font-semibold text-neutral-950">Submission health</h2>
                   <div className="mt-3 space-y-2 text-xs">
                     {[
@@ -2405,7 +2504,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       { label: 'Pending review', value: pendingCount, tone: 'text-amber-600' },
                       { label: 'Approved', value: approvedCount, tone: 'text-emerald-600' },
                       { label: 'Rejected', value: rejectedCount, tone: 'text-red-600' },
-                      { label: 'Received in last 7 days', value: analytics.submissionsLast7, tone: 'text-sky-600' },
+                      { label: 'Received in last 7 days', value: analytics.submissionsLast7, tone: 'text-blue-gradient' },
                     ].map((row) => (
                       <div key={row.label} className="flex items-center justify-between">
                         <span className="text-neutral-600">{row.label}</span>
@@ -2525,7 +2624,64 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 ))}
               </div>
 
-              {/* Filter & Toolbar Row */}
+              {/* Week Breakdown Strip (products per future launch week) */}
+            {futureWeekBuckets.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFutureWeekFilter('all');
+                    playSound('click', soundEnabled);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                    futureWeekFilter === 'all'
+                      ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
+                      : 'border-neutral-200 bg-surface font-medium text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
+                  }`}
+                >
+                  <span>All weeks</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold font-mono-num ${
+                      futureWeekFilter === 'all' ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-700'
+                    }`}
+                  >
+                    {futureWeekBuckets.reduce((sum, w) => sum + w.total, 0)}
+                  </span>
+                </button>
+                {futureWeekBuckets.map((wb) => {
+                  const active = futureWeekFilter === wb.weekNumber;
+                  return (
+                    <button
+                      key={`fw-${wb.weekNumber}`}
+                      type="button"
+                      onClick={() => {
+                        setFutureWeekFilter(active ? 'all' : wb.weekNumber);
+                        playSound('click', soundEnabled);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                        active
+                          ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
+                          : 'border-neutral-200 bg-surface font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950'
+                      }`}
+                    >
+                      <span>{wb.label}</span>
+                      <span className={active ? 'text-white/70 text-[11px]' : 'text-neutral-400 text-[11px]'}>
+                        {wb.dateRange}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold font-mono-num ${
+                          active ? 'bg-white/20 text-white' : 'bg-sky-50 text-blue-gradient'
+                        }`}
+                      >
+                        {wb.total}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Filter & Toolbar Row */}
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
                   <div className="relative w-full sm:w-64">
@@ -2535,7 +2691,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Name or URL..."
-                      className="h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
+                      className="h-8 w-full rounded-lg border border-neutral-200 bg-surface pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
                     />
                     {searchQuery && (
                       <button
@@ -2570,7 +2726,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs text-neutral-700">
+                  <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2.5 text-xs text-neutral-700">
                     <ArrowUpDown className="h-3.5 w-3.5 text-neutral-400" />
                     <select
                       value={submissionSort}
@@ -2605,7 +2761,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
               {/* Submissions Table */}
               {filteredSubmissions.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center space-y-3">
+                <div className="rounded-xl border border-dashed border-neutral-200 bg-surface p-10 text-center space-y-3">
                   <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500">
                     <Clock className="h-5 w-5" />
                   </div>
@@ -2625,7 +2781,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           setSelectedCategory('All');
                           setSearchQuery('');
                         }}
-                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-neutral-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 cursor-pointer"
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-ink-950 px-3 py-1.5 text-xs font-semibold text-white hover:bg-ink-800 cursor-pointer"
                       >
                         Reset Filters ({submissions.length} total)
                       </button>
@@ -2635,7 +2791,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               ) : (
                 <>
                   {/* Mobile Card List (< md) */}
-                  <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
+                  <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-surface">
                     {filteredSubmissions.map((sub) => {
                       const logoSrc = sub.logoUrl || getWebsiteFavicon(sub.url);
                       const isUnderReview = (sub.status || 'under_review') === 'under_review';
@@ -2654,7 +2810,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                   setViewingDetailsSubmission(sub);
                                   playSound('click', soundEnabled);
                                 }}
-                                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface"
                               >
                                 <ProductLogo
                                   src={logoSrc}
@@ -2699,7 +2855,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             <span>·</span>
                             <span>{formatTimestamp(sub.submittedAt)}</span>
                             {(sub.autoRelaunch || sub.autoRelaunchPaid) && (
-                              <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                              <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-semibold text-blue-gradient">
                                 Auto-Relaunch
                               </span>
                             )}
@@ -2714,7 +2870,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             <button
                               type="button"
                               onClick={() => setViewingDetailsSubmission(sub)}
-                              className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
+                              className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700"
                             >
                               Details
                             </button>
@@ -2731,14 +2887,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEdit(sub)}
-                                  className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
+                                  className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700"
                                 >
                                   Edit
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleReject(sub.id)}
-                                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600"
+                                  className="rounded-lg border border-red-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-red-600"
                                 >
                                   Reject
                                 </button>
@@ -2749,14 +2905,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEdit(sub)}
-                                  className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
+                                  className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700"
                                 >
                                   Edit
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setRevokeTarget(sub)}
-                                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600"
+                                  className="rounded-lg border border-red-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-red-600"
                                 >
                                   Revoke
                                 </button>
@@ -2774,7 +2930,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteSubmission(sub)}
-                                  className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600"
+                                  className="rounded-lg border border-red-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-red-600"
                                 >
                                   Delete
                                 </button>
@@ -2787,7 +2943,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   </div>
 
                   {/* Desktop Table (>= md) */}
-                  <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                  <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-surface">
                     <table className="w-full min-w-[780px] border-collapse text-left">
                     <thead>
                       <tr className="border-b border-neutral-200 bg-neutral-50/60 text-[11px] font-medium text-neutral-500">
@@ -2827,7 +2983,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     setViewingDetailsSubmission(sub);
                                     playSound('click', soundEnabled);
                                   }}
-                                  className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 cursor-pointer"
+                                  className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface shadow-2xs hover:border-neutral-300 cursor-pointer"
                                   title="Inspect submission details"
                                 >
                                   <ProductLogo
@@ -2844,7 +3000,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                       setViewingDetailsSubmission(sub);
                                       playSound('click', soundEnabled);
                                     }}
-                                    className="block truncate font-semibold text-neutral-950 hover:text-mint-600 text-left cursor-pointer"
+                                    className="block truncate font-semibold text-neutral-950 hover:text-blue-gradient text-left cursor-pointer"
                                   >
                                     {sub.name}
                                   </button>
@@ -2887,7 +3043,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                       <span>Verified ($9)</span>
                                     </span>
                                   ) : sub.autoRelaunch || sub.autoRelaunchPaid ? (
-                                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200/80 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200/80 px-2 py-0.5 text-[11px] font-semibold text-blue-gradient">
                                       <Rocket className="h-3 w-3" />
                                       <span>Auto-Relaunch</span>
                                     </span>
@@ -2896,7 +3052,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                   )}
                                   {sub.offerDiscount && (
                                     <span
-                                      className="inline-flex items-center gap-1 rounded-md bg-mint-50 border border-mint-200 px-1.5 py-0.5 text-[10px] font-semibold text-mint-700"
+                                      className="inline-flex items-center gap-1 rounded-md bg-mint-50 border border-mint-200 px-1.5 py-0.5 text-[10px] font-semibold text-blue-gradient"
                                       title={sub.offerCode ? `Code: ${sub.offerCode}` : undefined}
                                     >
                                       {sub.offerDiscount}
@@ -2949,7 +3105,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     setViewingDetailsSubmission(sub);
                                     playSound('click', soundEnabled);
                                   }}
-                                  className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                                  className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
                                   title="Inspect full details"
                                 >
                                   Details
@@ -2969,7 +3125,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleOpenEdit(sub)}
-                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                      className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
                                       title="Edit submission"
                                     >
                                       <Edit3 className="h-3.5 w-3.5" />
@@ -2977,7 +3133,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleReject(sub.id)}
-                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                                      className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
                                       title="Reject submission"
                                     >
                                       <X className="h-3.5 w-3.5" />
@@ -2991,7 +3147,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                       href={`/products/${getProductSlug(liveProduct) || getProductSlug(sub) || liveProduct?.id || sub.id}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                      className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
                                       title="View live product page"
                                     >
                                       <ExternalLink className="h-3.5 w-3.5" />
@@ -2999,7 +3155,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleOpenEdit(sub)}
-                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                      className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
                                       title="Edit submission"
                                     >
                                       <Edit3 className="h-3.5 w-3.5" />
@@ -3007,7 +3163,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => setRevokeTarget(sub)}
-                                      className="rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                                      className="rounded-lg border border-red-200 bg-surface px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 cursor-pointer"
                                     >
                                       Revoke
                                     </button>
@@ -3027,7 +3183,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleDeleteSubmission(sub)}
-                                      className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                                      className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
                                       title="Delete permanently"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
@@ -3093,6 +3249,63 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               })}
             </div>
 
+            {/* Week Breakdown Strip (products per future launch week) */}
+            {futureWeekBuckets.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFutureWeekFilter('all');
+                    playSound('click', soundEnabled);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                    futureWeekFilter === 'all'
+                      ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
+                      : 'border-neutral-200 bg-surface font-medium text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
+                  }`}
+                >
+                  <span>All weeks</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold font-mono-num ${
+                      futureWeekFilter === 'all' ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-700'
+                    }`}
+                  >
+                    {futureWeekBuckets.reduce((sum, w) => sum + w.total, 0)}
+                  </span>
+                </button>
+                {futureWeekBuckets.map((wb) => {
+                  const active = futureWeekFilter === wb.weekNumber;
+                  return (
+                    <button
+                      key={`fw-${wb.weekNumber}`}
+                      type="button"
+                      onClick={() => {
+                        setFutureWeekFilter(active ? 'all' : wb.weekNumber);
+                        playSound('click', soundEnabled);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                        active
+                          ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
+                          : 'border-neutral-200 bg-surface font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950'
+                      }`}
+                    >
+                      <span>{wb.label}</span>
+                      <span className={active ? 'text-white/70 text-[11px]' : 'text-neutral-400 text-[11px]'}>
+                        {wb.dateRange}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold font-mono-num ${
+                          active ? 'bg-white/20 text-white' : 'bg-sky-50 text-blue-gradient'
+                        }`}
+                      >
+                        {wb.total}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Filter & Toolbar Row */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
@@ -3103,7 +3316,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     value={futureSearchQuery}
                     onChange={(e) => setFutureSearchQuery(e.target.value)}
                     placeholder="Name or URL..."
-                    className="h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
+                    className="h-8 w-full rounded-lg border border-neutral-200 bg-surface pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
                   />
                   {futureSearchQuery && (
                     <button
@@ -3122,12 +3335,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   onChange={setFutureCategoryFilter}
                 />
 
-                {(futureCategoryFilter !== 'All' || futureSearchQuery.trim()) && (
+                {(futureCategoryFilter !== 'All' || futureSearchQuery.trim() || futureWeekFilter !== 'all') && (
                   <button
                     type="button"
                     onClick={() => {
                       setFutureCategoryFilter('All');
                       setFutureSearchQuery('');
+                      setFutureWeekFilter('all');
                     }}
                     className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
                   >
@@ -3138,7 +3352,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs text-neutral-700">
+                <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2.5 text-xs text-neutral-700">
                   <ArrowUpDown className="h-3.5 w-3.5 text-neutral-400" />
                   <select
                     value={futureSortOrder}
@@ -3171,8 +3385,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
             {/* Future Launches Table */}
             {filteredFutureLaunches.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center space-y-3">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+              <div className="rounded-xl border border-dashed border-neutral-200 bg-surface p-10 text-center space-y-3">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-blue-gradient">
                   <Rocket className="h-5 w-5" />
                 </div>
                 <div className="space-y-1">
@@ -3187,8 +3401,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             ) : (
               <>
                 {/* Mobile Card List (< md) */}
-                <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
-                  {filteredFutureLaunches.map((item) => {
+                <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-surface">
+                  {filteredFutureLaunches.map((item, idx) => {
                     const logoSrc = item.logoUrl || getWebsiteFavicon(item.url);
                     const weekInfo = getWeekByNumber(item.targetWeekNumber);
                     const dateRangeStr = formatWeekDateRange(weekInfo, '–');
@@ -3198,10 +3412,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       <div key={`mf-${item.id}`} className="p-3.5 space-y-2.5">
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="font-mono-num text-[11px] font-bold text-neutral-400 shrink-0 w-5">
+                              #{idx + 1}
+                            </span>
                             <button
                               type="button"
                               onClick={() => handleViewFutureDetails(item)}
-                              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface"
                             >
                               <ProductLogo
                                 src={logoSrc}
@@ -3254,21 +3471,21 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenReschedule(item)}
-                            className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
+                            className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700"
                           >
                             Reschedule
                           </button>
                           <button
                             type="button"
                             onClick={() => handleViewFutureDetails(item)}
-                            className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700"
+                            className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700"
                           >
                             Details
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDelistFutureItem(item)}
-                            className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600"
+                            className="rounded-lg border border-red-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-red-600"
                           >
                             Remove
                           </button>
@@ -3279,11 +3496,12 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 </div>
 
                 {/* Desktop Table (>= md) */}
-                <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-surface">
                   <table className="w-full min-w-[760px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50/60 text-[11px] font-medium text-neutral-500">
-                      <th className="py-2.5 pl-4 pr-3 font-medium">Tool</th>
+                      <th className="py-2.5 pl-4 pr-2 font-medium w-10">#</th>
+                      <th className="py-2.5 pl-2 pr-3 font-medium">Tool</th>
                       {visibleFutureCols.status !== false && <th className="px-3 py-2.5 font-medium">Status</th>}
                       {visibleFutureCols.launchWeek !== false && <th className="px-3 py-2.5 font-medium">Launch Week</th>}
                       {visibleFutureCols.countdown !== false && <th className="px-3 py-2.5 font-medium">Countdown</th>}
@@ -3293,7 +3511,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100 text-xs">
-                    {filteredFutureLaunches.map((item) => {
+                    {filteredFutureLaunches.map((item, idx) => {
                       const logoSrc = item.logoUrl || getWebsiteFavicon(item.url);
                       const weekInfo = getWeekByNumber(item.targetWeekNumber);
                       const dateRangeStr = formatWeekDateRange(weekInfo, '–');
@@ -3301,7 +3519,10 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
                       return (
                         <tr key={item.id} className="group hover:bg-neutral-50/70 transition-colors">
-                          <td className="py-3 pl-4 pr-3 max-w-[320px] xl:max-w-[420px]">
+                          <td className="py-3 pl-4 pr-2 font-mono-num text-[11px] font-semibold text-neutral-400">
+                            {idx + 1}
+                          </td>
+                          <td className="py-3 pl-2 pr-3 max-w-[320px] xl:max-w-[420px]">
                             <div className="flex items-center gap-3 min-w-0">
                               <button
                                 type="button"
@@ -3309,7 +3530,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                   handleViewFutureDetails(item);
                                   playSound('click', soundEnabled);
                                 }}
-                                className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-2xs hover:border-neutral-300 cursor-pointer"
+                                className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface shadow-2xs hover:border-neutral-300 cursor-pointer"
                               >
                                 <ProductLogo
                                   src={logoSrc}
@@ -3325,7 +3546,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     handleViewFutureDetails(item);
                                     playSound('click', soundEnabled);
                                   }}
-                                  className="block truncate font-semibold text-neutral-950 hover:text-sky-600 text-left cursor-pointer"
+                                  className="block truncate font-semibold text-neutral-950 hover:text-blue-gradient text-left cursor-pointer"
                                 >
                                   {item.name}
                                 </button>
@@ -3390,7 +3611,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 type="button"
                                 onClick={() => handleOpenReschedule(item)}
                                 title="Reschedule launch week"
-                                className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                                className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
                               >
                                 Reschedule
                               </button>
@@ -3401,7 +3622,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                   playSound('click', soundEnabled);
                                 }}
                                 title="View details"
-                                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
                               >
                                 <Eye className="h-3.5 w-3.5" />
                               </button>
@@ -3409,7 +3630,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 type="button"
                                 onClick={() => handleDelistFutureItem(item)}
                                 title="Remove from queue"
-                                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                                className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -3477,6 +3698,63 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               })}
             </div>
 
+            {/* Week Breakdown Strip (products per future launch week) */}
+            {futureWeekBuckets.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFutureWeekFilter('all');
+                    playSound('click', soundEnabled);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                    futureWeekFilter === 'all'
+                      ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
+                      : 'border-neutral-200 bg-surface font-medium text-neutral-600 hover:border-neutral-300 hover:text-neutral-900'
+                  }`}
+                >
+                  <span>All weeks</span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold font-mono-num ${
+                      futureWeekFilter === 'all' ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-700'
+                    }`}
+                  >
+                    {futureWeekBuckets.reduce((sum, w) => sum + w.total, 0)}
+                  </span>
+                </button>
+                {futureWeekBuckets.map((wb) => {
+                  const active = futureWeekFilter === wb.weekNumber;
+                  return (
+                    <button
+                      key={`fw-${wb.weekNumber}`}
+                      type="button"
+                      onClick={() => {
+                        setFutureWeekFilter(active ? 'all' : wb.weekNumber);
+                        playSound('click', soundEnabled);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                        active
+                          ? 'border-neutral-900 bg-ink-900 font-semibold text-white'
+                          : 'border-neutral-200 bg-surface font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950'
+                      }`}
+                    >
+                      <span>{wb.label}</span>
+                      <span className={active ? 'text-white/70 text-[11px]' : 'text-neutral-400 text-[11px]'}>
+                        {wb.dateRange}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold font-mono-num ${
+                          active ? 'bg-white/20 text-white' : 'bg-sky-50 text-blue-gradient'
+                        }`}
+                      >
+                        {wb.total}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Filter & Toolbar Row */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
@@ -3487,7 +3765,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     value={productSearchQuery}
                     onChange={(e) => setProductSearchQuery(e.target.value)}
                     placeholder="Name or URL..."
-                    className="h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
+                    className="h-8 w-full rounded-lg border border-neutral-200 bg-surface pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
                   />
                   {productSearchQuery && (
                     <button
@@ -3530,10 +3808,10 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         onAutoRankByUpvotes();
                       }
                     }}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
                     title="Re-index all products by upvote standings"
                   >
-                    <ArrowUpDown className="h-3.5 w-3.5 text-mint-600" />
+                    <ArrowUpDown className="h-3.5 w-3.5 text-blue-gradient" />
                     <span>Auto-Rank</span>
                   </button>
                 )}
@@ -3556,7 +3834,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
             {/* Products Table */}
             {filteredProducts.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center space-y-3">
+              <div className="rounded-xl border border-dashed border-neutral-200 bg-surface p-10 text-center space-y-3">
                 <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-neutral-100 text-neutral-500">
                   <AlertCircle className="h-5 w-5" />
                 </div>
@@ -3570,7 +3848,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             ) : (
               <>
                 {/* Mobile Card List (< md) */}
-                <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white">
+                <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-surface">
                   {filteredProducts.map((product) => {
                     const logoSrc = product.logoUrl || getWebsiteFavicon(product.url);
                     const currentIndex = sortedProducts.findIndex((p) => p.id === product.id);
@@ -3592,7 +3870,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             <ProductLogo
                               src={logoSrc}
                               alt={product.name}
-                              containerClassName="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                              containerClassName="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface"
                               iconClassName="h-4 w-4 text-neutral-400"
                             />
                             <div className="min-w-0">
@@ -3610,7 +3888,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
                           <div className="flex items-center gap-1 shrink-0">
                             <span className="inline-flex items-center gap-0.5 font-mono-num text-xs font-semibold text-neutral-700 mr-1">
-                              <ChevronUp className="h-3.5 w-3.5 text-mint-600" />
+                              <ChevronUp className="h-3.5 w-3.5 text-blue-gradient" />
                               {product.upvotes ?? 0}
                             </span>
                             {onAssignRank && (
@@ -3651,7 +3929,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             className={`rounded-lg border px-2 py-1 text-[11px] font-medium ${
                               isFeat
                                 ? 'border-amber-300 bg-amber-50 text-amber-800'
-                                : 'border-neutral-200 bg-white text-neutral-700'
+                                : 'border-neutral-200 bg-surface text-neutral-700'
                             }`}
                           >
                             {isFeat ? 'Featured' : 'Feature'}
@@ -3663,8 +3941,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             }
                             className={`rounded-lg border px-2 py-1 text-[11px] font-medium ${
                               activeSponsor
-                                ? 'border-blue-200 bg-blue-50 text-blue-700'
-                                : 'border-neutral-200 bg-white text-neutral-700'
+                                ? 'border-blue-200 bg-blue-50 text-blue-gradient'
+                                : 'border-neutral-200 bg-surface text-neutral-700'
                             }`}
                           >
                             {activeSponsor ? 'Sponsored' : 'Sponsor'}
@@ -3676,7 +3954,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                               className={`rounded-lg border px-2 py-1 text-[11px] font-medium ${
                                 product.verified
                                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                  : 'border-neutral-200 bg-white text-neutral-700'
+                                  : 'border-neutral-200 bg-surface text-neutral-700'
                               }`}
                             >
                               {product.verified ? 'Verified' : 'Verify'}
@@ -3685,7 +3963,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDelist(product)}
-                            className="rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600"
+                            className="rounded-lg border border-red-200 bg-surface px-2 py-1 text-[11px] font-medium text-red-600"
                           >
                             Delist
                           </button>
@@ -3696,7 +3974,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 </div>
 
                 {/* Desktop Table (>= md) */}
-                <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-surface">
                   <table className="w-full min-w-[780px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-neutral-200 bg-neutral-50/60 text-[11px] font-medium text-neutral-500">
@@ -3774,7 +4052,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                               <ProductLogo
                                 src={logoSrc}
                                 alt={product.name}
-                                containerClassName="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-2xs"
+                                containerClassName="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface shadow-2xs"
                                 iconClassName="h-4 w-4 text-neutral-400 shrink-0"
                               />
                               <div className="min-w-0">
@@ -3841,7 +4119,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           {visibleProductCols.upvotes !== false && (
                             <td className="px-3 py-3 whitespace-nowrap">
                               <span className="inline-flex items-center gap-1 font-mono-num text-xs font-semibold text-neutral-700">
-                                <ChevronUp className="h-3.5 w-3.5 text-mint-600" />
+                                <ChevronUp className="h-3.5 w-3.5 text-blue-gradient" />
                                 {product.upvotes ?? 0}
                               </span>
                             </td>
@@ -3858,7 +4136,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                                   isFeat
                                     ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-                                    : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                                    : 'border-neutral-200 bg-surface text-neutral-700 hover:bg-neutral-50'
                                 }`}
                               >
                                 <Crown className={`h-3 w-3 ${isFeat ? 'text-amber-500 fill-amber-500' : 'text-neutral-400'}`} />
@@ -3877,11 +4155,11 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 }}
                                 className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                                   activeSponsor
-                                    ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
-                                    : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                                    ? 'border-blue-200 bg-blue-50 text-blue-gradient hover:bg-blue-100'
+                                    : 'border-neutral-200 bg-surface text-neutral-700 hover:bg-neutral-50'
                                 }`}
                               >
-                                <Megaphone className={`h-3 w-3 ${activeSponsor ? 'text-blue-600' : 'text-neutral-400'}`} />
+                                <Megaphone className={`h-3 w-3 ${activeSponsor ? 'text-blue-gradient' : 'text-neutral-400'}`} />
                                 <span>{activeSponsor ? 'Sponsored' : 'Sponsor'}</span>
                               </button>
 
@@ -3892,7 +4170,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                   className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                                     product.verified
                                       ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                                      : 'border-neutral-200 bg-surface text-neutral-700 hover:bg-neutral-50'
                                   }`}
                                 >
                                   <BadgeCheck className={`h-3 w-3 ${product.verified ? 'text-emerald-600' : 'text-neutral-400'}`} />
@@ -3904,7 +4182,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 href={product.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
+                                className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer"
                                 title="Visit website"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
@@ -3913,7 +4191,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleDelist(product)}
-                                className="rounded-lg border border-neutral-200 bg-white p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                                className="rounded-lg border border-neutral-200 bg-surface p-1.5 text-neutral-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
                                 title={`Delist "${product.name}"`}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -3938,7 +4216,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
           <div className="space-y-6">
             {/* Featured Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-xl border border-neutral-200 bg-surface p-4 shadow-2xs">
                 <div className="flex items-center justify-between text-xs font-bold text-amber-500 mb-1">
                   <span>Active Featured Tools</span>
                   <Crown className="h-4 w-4" />
@@ -3957,7 +4235,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 </p>
               </div>
 
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-xl border border-neutral-200 bg-surface p-4 shadow-2xs">
                 <div className="flex items-center justify-between text-xs font-bold text-neutral-500 mb-1">
                   <span>Spotlight Status</span>
                   <Star className="h-4 w-4" />
@@ -3984,7 +4262,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 )}
               </div>
 
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-xl border border-neutral-200 bg-surface p-4 shadow-2xs">
                 <div className="flex items-center justify-between text-xs font-bold text-neutral-500 mb-1">
                   <span>Directory Placement</span>
                   <ArrowUpDown className="h-4 w-4" />
@@ -3999,7 +4277,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             </div>
 
             {/* Add Featured Product Card */}
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
+            <div className="rounded-xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-2xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 border border-amber-300">
@@ -4016,7 +4294,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <button
                     type="button"
                     onClick={handleAddDefaultBanner}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-gradient hover:bg-blue-100 transition-all cursor-pointer"
                     title="Add a default open spotlight banner (can add multiple, even alongside featured products)"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -4026,8 +4304,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     type="button"
                     onClick={() => handleSetFeaturedMode('empty')}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${isEmptyFeatured
-                      ? 'border-neutral-950 bg-neutral-950 text-white'
-                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                      ? 'border-neutral-950 bg-ink-950 text-white'
+                      : 'border-neutral-200 bg-surface text-neutral-700 hover:bg-neutral-50'
                       }`}
                     title="Hide featured spotlight cards completely from directory"
                   >
@@ -4041,7 +4319,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           handleSetFeaturedMode('default');
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 transition-all cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-surface px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 transition-all cursor-pointer"
                       title="Clear all featured products and banners"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -4064,7 +4342,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     }}
                     onFocus={() => setIsFeaturedSearchOpen(true)}
                     placeholder="Search by name, category, or tagline to feature..."
-                    className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-9 py-2.5 text-xs text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-neutral-950 focus:ring-1 focus:ring-neutral-950/20"
+                    className="w-full rounded-xl border border-neutral-200 bg-surface pl-10 pr-9 py-2.5 text-xs text-neutral-900 placeholder:text-neutral-400 outline-none focus:border-neutral-950 focus:ring-1 focus:ring-neutral-950/20"
                   />
                   {featuredSearchQuery && (
                     <button
@@ -4079,7 +4357,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
                 {/* Dropdown Results */}
                 {isFeaturedSearchOpen && (
-                  <div className="mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-neutral-200 bg-white shadow-xl divide-y divide-neutral-100 z-20">
+                  <div className="mt-2 max-h-72 w-full overflow-y-auto rounded-xl border border-neutral-200 bg-surface shadow-xl divide-y divide-neutral-100 z-20">
                     <div className="p-2 bg-neutral-50 text-[11px] font-bold text-neutral-500 flex items-center justify-between">
                       <span>Click any product to add to Featured Spotlight</span>
                       <button
@@ -4122,12 +4400,12 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                               <ProductLogo
                                 src={p.logoUrl}
                                 alt={p.name}
-                                containerClassName="h-9 w-9 rounded-lg border border-neutral-200 bg-white shrink-0 overflow-hidden relative flex items-center justify-center"
+                                containerClassName="h-9 w-9 rounded-lg border border-neutral-200 bg-surface shrink-0 overflow-hidden relative flex items-center justify-center"
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
                                   <span className="text-xs font-bold text-neutral-950 truncate">{p.name}</span>
-                                  {p.verified && <CheckCircle2 className="h-3.5 w-3.5 text-mint-600 shrink-0" />}
+                                  {p.verified && <CheckCircle2 className="h-3.5 w-3.5 text-blue-gradient shrink-0" />}
                                   <span className="text-[10px] text-neutral-400 bg-neutral-100 px-1.5 py-0.5 rounded">
                                     {p.category}
                                   </span>
@@ -4163,7 +4441,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     handleAddFeatured(p.id);
                                     setFeaturedSearchQuery('');
                                   }}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-neutral-950 px-2.5 py-1 text-xs font-bold text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-ink-950 px-2.5 py-1 text-xs font-bold text-white hover:bg-ink-800 transition-colors cursor-pointer"
                                 >
                                   <Plus className="h-3 w-3" />
                                   <span>Feature</span>
@@ -4179,7 +4457,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             </div>
 
             {/* Active Featured Items List (Products + Default Banners) */}
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-2xs space-y-4">
+            <div className="rounded-xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-2xs space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Crown className="h-4 w-4 text-amber-500" />
@@ -4220,7 +4498,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                             <div className="flex items-center gap-3 shrink-0">
                               <div className="flex items-center gap-1.5">
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-black text-white shadow-xs">
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-blue-gradient px-2.5 py-1 text-xs font-black text-white shadow-xs">
                                   <Crown className="h-3 w-3" />
                                   <span>#{index + 1}</span>
                                 </span>
@@ -4247,14 +4525,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 </div>
                               </div>
 
-                              <div className="h-12 w-12 rounded-xl border border-dashed border-blue-300 bg-white shrink-0 flex items-center justify-center text-blue-600 shadow-2xs">
+                              <div className="h-12 w-12 rounded-xl border border-dashed border-blue-300 bg-surface shrink-0 flex items-center justify-center text-blue-gradient shadow-2xs">
                                 <Plus className="h-5 w-5" />
                               </div>
 
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
                                   <h4 className="text-sm font-black text-neutral-950 truncate">Default Open Spotlight Banner</h4>
-                                  <span className="rounded-md bg-blue-100 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                                  <span className="rounded-md bg-blue-100 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-blue-gradient">
                                     Open Spot CTA
                                   </span>
                                 </div>
@@ -4268,7 +4546,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleRemoveFeatured(item.id)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 hover:border-red-300 transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-surface px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 hover:border-red-300 transition-all cursor-pointer"
                                 title="Remove this default banner"
                               >
                                 <Trash2 className="h-3 w-3" />
@@ -4280,10 +4558,10 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-blue-200/70">
                             <div className="flex items-center gap-2">
                               <span className="inline-flex items-center gap-1 text-[11px] font-black text-neutral-800">
-                                <ArrowUpDown className="h-3 w-3 text-blue-600" />
+                                <ArrowUpDown className="h-3 w-3 text-blue-gradient" />
                                 <span>Listing Position:</span>
                               </span>
-                              <span className="rounded-md bg-blue-100 border border-blue-200 px-2 py-0.5 text-[10px] font-black text-blue-900 shadow-2xs">
+                              <span className="rounded-md bg-blue-100 border border-blue-200 px-2 py-0.5 text-[10px] font-black text-blue-gradient shadow-2xs">
                                 {curPos === 0 ? 'Top (Above #1)' : `After Rank #${curPos}`}
                               </span>
                             </div>
@@ -4305,8 +4583,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     type="button"
                                     onClick={() => onSetProductFeaturedPosition?.(item.id, pos)}
                                     className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer border ${isActive
-                                      ? 'bg-neutral-950 border-neutral-950 text-white shadow-xs'
-                                      : 'bg-white border-neutral-200 text-neutral-700 hover:border-blue-400 hover:bg-blue-50/50'
+                                      ? 'bg-ink-950 border-neutral-950 text-white shadow-xs'
+                                      : 'bg-surface border-neutral-200 text-neutral-700 hover:border-blue-400 hover:bg-blue-50/50'
                                       }`}
                                   >
                                     {label}
@@ -4324,7 +4602,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     return (
                       <div
                         key={p.id}
-                        className="flex flex-col gap-3 rounded-xl border border-amber-300/80 bg-gradient-to-r from-amber-50/40 via-amber-50/15 to-white p-4 shadow-2xs transition-all hover:border-amber-400"
+                        className="flex flex-col gap-3 rounded-xl border border-amber-300/80 bg-gradient-to-r from-amber-50/40 via-amber-50/15 to-surface p-4 shadow-2xs transition-all hover:border-amber-400"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                           {/* Left: Priority Badge & Move Controls */}
@@ -4362,13 +4640,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             <ProductLogo
                               src={p.logoUrl}
                               alt={p.name}
-                              containerClassName="h-12 w-12 rounded-xl border border-neutral-200 bg-white shrink-0 overflow-hidden relative flex items-center justify-center shadow-2xs"
+                              containerClassName="h-12 w-12 rounded-xl border border-neutral-200 bg-surface shrink-0 overflow-hidden relative flex items-center justify-center shadow-2xs"
                             />
 
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2">
                                 <h4 className="text-sm font-black text-neutral-950 truncate">{p.name}</h4>
-                                {p.verified && <CheckCircle2 className="h-3.5 w-3.5 text-mint-600 shrink-0" />}
+                                {p.verified && <CheckCircle2 className="h-3.5 w-3.5 text-blue-gradient shrink-0" />}
                                 <span className="rounded-md bg-neutral-100 border border-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-600">
                                   {p.category}
                                 </span>
@@ -4402,7 +4680,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                               href={p.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="rounded-lg border border-neutral-200 bg-white p-2 text-neutral-500 hover:border-neutral-400 hover:text-neutral-950 transition-all cursor-pointer"
+                              className="rounded-lg border border-neutral-200 bg-surface p-2 text-neutral-500 hover:border-neutral-400 hover:text-neutral-950 transition-all cursor-pointer"
                               title="Visit website"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
@@ -4410,7 +4688,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             <button
                               type="button"
                               onClick={() => handleRemoveFeatured(p.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 hover:border-red-300 transition-all cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-surface px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 hover:border-red-300 transition-all cursor-pointer"
                               title="Remove from featured spotlight"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -4453,8 +4731,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                       type="button"
                                       onClick={() => onSetProductFeaturedPosition?.(p.id, pos)}
                                       className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-all cursor-pointer border ${isActive
-                                        ? 'bg-neutral-950 border-neutral-950 text-white shadow-xs'
-                                        : 'bg-white border-neutral-200 text-neutral-700 hover:border-amber-400 hover:bg-amber-50/50'
+                                        ? 'bg-ink-950 border-neutral-950 text-white shadow-xs'
+                                        : 'bg-surface border-neutral-200 text-neutral-700 hover:border-amber-400 hover:bg-amber-50/50'
                                         }`}
                                     >
                                       {label}
@@ -4464,7 +4742,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
 
                                 {/* Stepper & Custom Rank Input */}
                                 <div className="flex items-center gap-1 pl-1">
-                                  <div className="flex items-center rounded-lg border border-neutral-200 bg-white shadow-2xs overflow-hidden">
+                                  <div className="flex items-center rounded-lg border border-neutral-200 bg-surface shadow-2xs overflow-hidden">
                                     <button
                                       type="button"
                                       onClick={() => onSetProductFeaturedPosition?.(p.id, Math.max(0, curPos - 1))}
@@ -4509,7 +4787,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             </div>
 
             {/* Featured Card Placement Position */}
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="rounded-xl border border-neutral-200 bg-surface p-4 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
                 <div className="flex items-center gap-2">
                   <ArrowUpDown className="h-4 w-4 text-amber-500" />
@@ -4543,8 +4821,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         onSetFeaturedPosition?.(pos);
                       }}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${featuredPosition === pos
-                        ? 'bg-neutral-950 border-neutral-950 text-white shadow-xs'
-                        : 'bg-white border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'
+                        ? 'bg-ink-950 border-neutral-950 text-white shadow-xs'
+                        : 'bg-surface border-neutral-200 text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50'
                         }`}
                     >
                       {label}
@@ -4569,7 +4847,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           onSetFeaturedPosition?.(val);
                         }
                       }}
-                      className="w-20 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-bold text-neutral-900 outline-none focus:border-neutral-950 focus:ring-1 focus:ring-neutral-950/20"
+                      className="w-20 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-xs font-bold text-neutral-900 outline-none focus:border-neutral-950 focus:ring-1 focus:ring-neutral-950/20"
                     />
                     <span className="text-[11px] text-neutral-400">
                       (0 = Top/Above #1, 1 = After #1, 2 = After #2, etc.)
@@ -4580,7 +4858,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             </div>
 
             {/* How Multiple Featured Works Guide */}
-            <div className="rounded-xl border border-neutral-200 bg-white p-4">
+            <div className="rounded-xl border border-neutral-200 bg-surface p-4">
               <h4 className="text-xs font-bold text-neutral-950 mb-2">How Featured Spotlights Work</h4>
               <ul className="space-y-1.5 text-xs text-neutral-500">
                 <li className="flex items-start gap-2">
@@ -4621,6 +4899,20 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             sponsorOrderIds={sponsorOrderIds}
             onSetSponsorOrder={onSetSponsorOrder}
           />
+        )}
+
+        {/* ============================================================ */}
+        {/* DIRECTORY SUBMISSION ORDERS VIEW */}
+        {/* ============================================================ */}
+        {activeView === 'orders' && (
+          <DirectorySubmissionOrdersTab soundEnabled={soundEnabled} />
+        )}
+
+        {/* ============================================================ */}
+        {/* REVIEWS VIEW */}
+        {/* ============================================================ */}
+        {activeView === 'reviews' && (
+          <AdminReviewsTab soundEnabled={soundEnabled} />
         )}
 
         {/* ============================================================ */}
@@ -4684,22 +4976,37 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
           }
         };
 
+        const handleRefetchLogo = () => {
+          const targetUrl = editUrl.trim() || sub.url;
+          if (!targetUrl || isRefetchingLogo) return;
+          playSound('click', soundEnabled);
+          setIsRefetchingLogo(true);
+          const faviconUrl = getWebsiteFavicon(targetUrl, 128);
+          const refreshedUrl = `${faviconUrl}${faviconUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
+          setEditLogoUrl(refreshedUrl);
+          const probe = new Image();
+          probe.onload = () => setIsRefetchingLogo(false);
+          probe.onerror = () => setIsRefetchingLogo(false);
+          probe.src = refreshedUrl;
+        };
+
         return (
           <div
             className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-black/55 backdrop-blur-xs overflow-y-auto font-sans"
             onClick={() => setEditingSubmission(null)}
           >
             <div
-              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden text-neutral-900 animate-in fade-in zoom-in-95 duration-150"
+              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-neutral-200 bg-surface shadow-2xl overflow-hidden text-neutral-900 animate-in fade-in zoom-in-95 duration-150"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
               <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-neutral-200 bg-neutral-50/70 shrink-0">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <ProductLogo
+                    key={previewLogo}
                     src={previewLogo}
                     alt={editName || sub.name}
-                    containerClassName="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xs"
+                    containerClassName="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-2xs"
                     iconClassName="h-6 w-6 text-neutral-400 shrink-0"
                   />
                   <div className="min-w-0">
@@ -4720,7 +5027,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingSubmission(null)}
-                  className="rounded-xl border border-neutral-200 bg-white p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
+                  className="rounded-xl border border-neutral-200 bg-surface p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -4732,7 +5039,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   {/* 1. Core Identity */}
                   <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-3.5">
                     <div className="flex items-center gap-2 border-b border-neutral-200/70 pb-2.5">
-                      <Globe className="h-4 w-4 text-mint-600" />
+                      <Globe className="h-4 w-4 text-blue-gradient" />
                       <h4 className="text-xs font-black text-neutral-950">Core Listing Info</h4>
                     </div>
 
@@ -4744,7 +5051,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           required
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
                         />
                       </div>
                       <div>
@@ -4754,7 +5061,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           required
                           value={editUrl}
                           onChange={(e) => setEditUrl(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
                         />
                       </div>
                       <div>
@@ -4762,7 +5069,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         <select
                           value={editCategory}
                           onChange={(e) => setEditCategory(e.target.value as Category)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
                         >
                           {categoryOptions.map((cat) => (
                             <option key={cat} value={cat}>{cat}</option>
@@ -4777,9 +5084,19 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             placeholder="https://... or upload icon"
                             value={editLogoUrl}
                             onChange={(e) => setEditLogoUrl(e.target.value)}
-                            className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                            className="min-w-0 w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
                           />
-                          <label className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-neutral-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">
+                          <button
+                            type="button"
+                            onClick={handleRefetchLogo}
+                            disabled={isRefetchingLogo || !(editUrl.trim() || sub.url)}
+                            title="Re-fetch logo from website"
+                            aria-label="Re-fetch logo from website"
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-surface text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                          >
+                            <RotateCcw className={`h-3.5 w-3.5 ${isRefetchingLogo ? 'animate-spin' : ''}`} />
+                          </button>
+                          <label className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-neutral-200 bg-surface px-2.5 py-2 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer">
                             <Upload className="h-3.5 w-3.5" />
                             <span>{isUploadingEditAsset ? '...' : 'Upload'}</span>
                             <input
@@ -4805,7 +5122,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         rows={2}
                         value={editTagline}
                         onChange={(e) => setEditTagline(e.target.value)}
-                        className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
+                        className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900/20"
                       />
                     </div>
                   </div>
@@ -4813,7 +5130,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   {/* 2. Pitch Copy & Specifications */}
                   <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-4">
                     <div className="flex items-center gap-2 border-b border-neutral-200/70 pb-2.5">
-                      <Sparkles className="h-4 w-4 text-mint-600" />
+                      <Sparkles className="h-4 w-4 text-blue-gradient" />
                       <h4 className="text-xs font-black text-neutral-950">Pitch Copy & Specifications</h4>
                     </div>
 
@@ -4874,7 +5191,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           placeholder="e.g. Indie hackers, SaaS founders, design teams"
                           value={editTargetAudience}
                           onChange={(e) => setEditTargetAudience(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -4885,7 +5202,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           placeholder="Free, Freemium, Paid, or Open Source"
                           value={editPricingModel}
                           onChange={(e) => setEditPricingModel(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                         />
                         <datalist id="admin-pricing-models">
                           <option value="Free" />
@@ -4901,7 +5218,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-3.5">
                     <div className="flex items-center justify-between border-b border-neutral-200/70 pb-2.5">
                       <div className="flex items-center gap-2">
-                        <ImageIcon className="h-4 w-4 text-mint-600" />
+                        <ImageIcon className="h-4 w-4 text-blue-gradient" />
                         <h4 className="text-xs font-black text-neutral-950">Media: Demo Video & Screenshots</h4>
                       </div>
                       <span className="text-[11px] text-neutral-400 font-medium">
@@ -4916,14 +5233,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         placeholder="https://www.youtube.com/watch?v=... or https://www.loom.com/share/..."
                         value={editDemoVideoUrl}
                         onChange={(e) => setEditDemoVideoUrl(e.target.value)}
-                        className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                       />
                     </div>
 
                     {editScreenshots.length > 0 && (
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {editScreenshots.map((src, i) => (
-                          <div key={`${src}-${i}`} className="group relative aspect-video overflow-hidden rounded-xl border border-neutral-200 bg-white">
+                          <div key={`${src}-${i}`} className="group relative aspect-video overflow-hidden rounded-xl border border-neutral-200 bg-surface">
                             <img src={src} alt={`Screenshot ${i + 1}`} className="h-full w-full object-cover" />
                             <button
                               type="button"
@@ -4944,7 +5261,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         placeholder="Paste screenshot URL to add..."
                         value={newEditScreenshotUrl}
                         onChange={(e) => setNewEditScreenshotUrl(e.target.value)}
-                        className="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        className="flex-1 rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                       />
                       <button
                         type="button"
@@ -4954,12 +5271,12 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           setEditScreenshots((prev) => [...prev, trimmed]);
                           setNewEditScreenshotUrl('');
                         }}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer shrink-0"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer shrink-0"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         <span>Add URL</span>
                       </button>
-                      <label className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer shrink-0">
+                      <label className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer shrink-0">
                         <Upload className="h-3.5 w-3.5" />
                         <span>{isUploadingEditAsset ? 'Uploading...' : 'Upload Image'}</span>
                         <input
@@ -4981,13 +5298,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-3">
                     <div className="flex items-center justify-between border-b border-neutral-200/70 pb-2.5">
                       <div className="flex items-center gap-2">
-                        <Twitter className="h-4 w-4 text-sky-500" />
+                        <Twitter className="h-4 w-4 text-blue-gradient" />
                         <h4 className="text-xs font-black text-neutral-950">Links & Distribution Channels</h4>
                       </div>
                       <button
                         type="button"
                         onClick={() => setEditSocials((prev) => [...prev, { platform: 'x', url: '' }])}
-                        className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer"
                       >
                         <Plus className="h-3 w-3" />
                         <span>Add Link</span>
@@ -5001,7 +5318,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         placeholder="@producthandle"
                         value={editTwitterHandle}
                         onChange={(e) => setEditTwitterHandle(e.target.value)}
-                        className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                        className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                       />
                     </div>
 
@@ -5015,7 +5332,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 const platform = e.target.value as SocialPlatform;
                                 setEditSocials((prev) => prev.map((item, i) => (i === idx ? { ...item, platform } : item)));
                               }}
-                              className="w-40 shrink-0 rounded-xl border border-neutral-200 bg-white px-2.5 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                              className="w-40 shrink-0 rounded-xl border border-neutral-200 bg-surface px-2.5 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                             >
                               <option value="x">X (Twitter)</option>
                               <option value="linkedin">LinkedIn</option>
@@ -5036,13 +5353,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                 const url = e.target.value;
                                 setEditSocials((prev) => prev.map((item, i) => (i === idx ? { ...item, url } : item)));
                               }}
-                              className="flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                              className="flex-1 rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                             />
                             <button
                               type="button"
                               onClick={() => setEditSocials((prev) => prev.filter((_, i) => i !== idx))}
                               title="Remove link"
-                              className="rounded-xl border border-neutral-200 bg-white p-2 text-neutral-400 hover:text-red-600 hover:border-red-200 cursor-pointer shrink-0"
+                              className="rounded-xl border border-neutral-200 bg-surface p-2 text-neutral-400 hover:text-red-600 hover:border-red-200 cursor-pointer shrink-0"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -5055,8 +5372,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   {/* 5. Exclusive Offer / Discount Details */}
                   <div className="rounded-xl border border-mint-200 bg-mint-50/40 p-4 sm:p-5 space-y-3">
                     <div className="flex items-center gap-2 border-b border-mint-200/70 pb-2.5">
-                      <Tag className="h-4 w-4 text-mint-600" />
-                      <h4 className="text-xs font-black text-mint-800">Offer / Discount Details (Optional)</h4>
+                      <Tag className="h-4 w-4 text-blue-gradient" />
+                      <h4 className="text-xs font-black text-blue-gradient">Offer / Discount Details (Optional)</h4>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
@@ -5066,7 +5383,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           placeholder="e.g. 20% OFF"
                           value={editOfferDiscount}
                           onChange={(e) => setEditOfferDiscount(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -5076,7 +5393,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           placeholder="e.g. TOPSAAS20"
                           value={editOfferCode}
                           onChange={(e) => setEditOfferCode(e.target.value.toUpperCase())}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-mono text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs font-mono text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -5086,7 +5403,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           placeholder="https://example.com/pricing?code=TOPSAAS"
                           value={editOfferUrl}
                           onChange={(e) => setEditOfferUrl(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -5096,7 +5413,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           placeholder="e.g. First 3 months for early adopters"
                           value={editOfferDetails}
                           onChange={(e) => setEditOfferDetails(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -5105,7 +5422,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   {/* 6. Founder & Submitter Details */}
                   <div className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5 space-y-3.5">
                     <div className="flex items-center gap-2 border-b border-neutral-200/70 pb-2.5">
-                      <User className="h-4 w-4 text-mint-600" />
+                      <User className="h-4 w-4 text-blue-gradient" />
                       <h4 className="text-xs font-black text-neutral-950">Founder & Submitter Details</h4>
                     </div>
 
@@ -5116,7 +5433,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           type="text"
                           value={editCreatorName}
                           onChange={(e) => setEditCreatorName(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -5126,7 +5443,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           placeholder="e.g. Solo Founder"
                           value={editCreatorRole}
                           onChange={(e) => setEditCreatorRole(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -5136,7 +5453,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           placeholder="@founder"
                           value={editCreatorXHandle}
                           onChange={(e) => setEditCreatorXHandle(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -5148,7 +5465,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           type="text"
                           value={editCreatorAvatar}
                           onChange={(e) => setEditCreatorAvatar(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -5157,7 +5474,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           type="text"
                           value={editBackerName}
                           onChange={(e) => setEditBackerName(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                       <div>
@@ -5166,7 +5483,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           type="email"
                           value={editBackerEmail}
                           onChange={(e) => setEditBackerEmail(e.target.value)}
-                          className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
+                          className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-950 focus:border-neutral-900 focus:outline-none"
                         />
                       </div>
                     </div>
@@ -5182,14 +5499,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     <button
                       type="button"
                       onClick={() => setEditingSubmission(null)}
-                      className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+                      className="rounded-xl border border-neutral-200 bg-surface px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={isUploadingEditAsset}
-                      className="rounded-xl bg-neutral-950 px-5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+                      className="rounded-xl bg-ink-950 px-5 py-2 text-xs font-semibold text-white hover:bg-ink-800 disabled:opacity-50 cursor-pointer"
                     >
                       Save Changes
                     </button>
@@ -5204,7 +5521,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
       {/* Revoke Confirmation Modal */}
       {revokeTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs font-sans">
-          <div className="relative w-full max-w-sm rounded-2xl border border-neutral-200 bg-white shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-150 text-neutral-900">
+          <div className="relative w-full max-w-sm rounded-2xl border border-neutral-200 bg-surface shadow-2xl p-6 text-center animate-in fade-in zoom-in-95 duration-150 text-neutral-900">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 border border-red-200 mb-4">
               <XCircle className="h-6 w-6 text-red-600" />
             </div>
@@ -5216,7 +5533,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               <button
                 type="button"
                 onClick={() => setRevokeTarget(null)}
-                className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-all cursor-pointer"
+                className="rounded-xl border border-neutral-200 bg-surface px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-all cursor-pointer"
               >
                 Cancel
               </button>
@@ -5253,7 +5570,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             onClick={() => setViewingDetailsSubmission(null)}
           >
             <div
-              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-neutral-200 bg-white shadow-2xl overflow-hidden text-neutral-900 animate-in fade-in zoom-in-95 duration-150"
+              className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-neutral-200 bg-surface shadow-2xl overflow-hidden text-neutral-900 animate-in fade-in zoom-in-95 duration-150"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
@@ -5262,7 +5579,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <ProductLogo
                     src={logoSrc}
                     alt={sub.name}
-                    containerClassName="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs"
+                    containerClassName="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-xs"
                     iconClassName="h-7 w-7 text-neutral-400 shrink-0"
                   />
                   <div className="min-w-0 space-y-1">
@@ -5290,9 +5607,9 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         href={sub.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-mint-600 font-semibold hover:underline"
+                        className="inline-flex items-center gap-1 text-blue-gradient font-semibold hover:underline"
                       >
-                        <Globe className="h-3.5 w-3.5 text-mint-600" />
+                        <Globe className="h-3.5 w-3.5 text-blue-gradient" />
                         <span>{sub.url}</span>
                         <ExternalLink className="h-3 w-3" />
                       </a>
@@ -5304,7 +5621,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewingDetailsSubmission(null)}
-                  className="rounded-xl border border-neutral-200 bg-white p-2 text-neutral-500 hover:text-neutral-950 hover:bg-neutral-100 transition-all cursor-pointer shrink-0"
+                  className="rounded-xl border border-neutral-200 bg-surface p-2 text-neutral-500 hover:text-neutral-950 hover:bg-neutral-100 transition-all cursor-pointer shrink-0"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -5335,7 +5652,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         onClick={() => {
                           handleOpenEdit(sub);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-3.5 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         <span>Edit</span>
@@ -5361,8 +5678,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           type="button"
                           onClick={() => onToggleVerified(liveProduct.id, !liveProduct.verified)}
                           className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${liveProduct.verified
-                            ? 'border-mint-500/50 bg-mint-500/10 text-mint-600 hover:bg-mint-500/20 shadow-2xs'
-                            : 'border-neutral-200 bg-white text-neutral-700 hover:border-mint-500/50 hover:text-neutral-950'
+                            ? 'border-mint-500/50 bg-mint-500/10 text-blue-gradient hover:bg-mint-500/20 shadow-2xs'
+                            : 'border-neutral-200 bg-surface text-neutral-700 hover:border-mint-500/50 hover:text-neutral-950'
                             }`}
                           title={liveProduct.verified ? 'Verified Startup — click to remove verification' : 'Click to mark as Verified Startup'}
                         >
@@ -5383,7 +5700,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         href={`/products/${getProductSlug(liveProduct) || getProductSlug(sub) || liveProduct?.id || sub.id}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-mint-500 px-4 py-2 text-xs font-black text-white hover:bg-mint-400 transition-all cursor-pointer shadow-md"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-gradient px-4 py-2 text-xs font-black text-white bg-blue-gradient-hover transition-all cursor-pointer shadow-md"
                       >
                         <ExternalLink className="h-4 w-4" />
                         <span>View Live Product Page</span>
@@ -5393,7 +5710,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         onClick={() => {
                           handleOpenEdit(sub);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-3.5 py-2 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         <span>Edit</span>
@@ -5427,7 +5744,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           handleDeleteSubmission(sub);
                           setViewingDetailsSubmission(null);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-bold text-red-400 hover:border-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-3.5 py-2 text-xs font-bold text-red-400 hover:border-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>Delete Record</span>
@@ -5444,8 +5761,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-2 text-neutral-900">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Rocket className="h-4 w-4 text-blue-600" />
-                        <span className="text-sm font-black text-blue-950">Auto Weekly Relaunch Subscribed</span>
+                        <Rocket className="h-4 w-4 text-blue-gradient" />
+                        <span className="text-sm font-black text-blue-gradient">Auto Weekly Relaunch Subscribed</span>
                       </div>
                       <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
                         Paid ($5 / mo)
@@ -5462,7 +5779,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       </div>
                       <div>
                         <span className="text-neutral-500 font-medium">Relaunch Schedule: </span>
-                        <span className="font-bold text-blue-700">Every Sunday 00:00</span>
+                        <span className="font-bold text-blue-gradient">Every Sunday 00:00</span>
                       </div>
                     </div>
                   </div>
@@ -5471,7 +5788,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <div className="rounded-xl border border-neutral-200 bg-neutral-100 p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between border-b border-neutral-200/60 pb-2.5">
                     <div className="flex items-center gap-2">
-                      <Globe className="h-4 w-4 text-mint-600" />
+                      <Globe className="h-4 w-4 text-blue-gradient" />
                       <h3 className="text-xs font-black  text-neutral-950">All Submitted Links & Socials</h3>
                     </div>
                     <span className="text-[11px] text-neutral-400 font-medium">
@@ -5485,10 +5802,10 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       href={sub.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-mint-600 hover:border-mint-500 hover:text-mint-700 transition-all group"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-surface px-3 py-2 text-xs font-semibold text-blue-gradient hover:border-mint-500 hover:text-blue-gradient transition-all group"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <Globe className="h-3.5 w-3.5 text-neutral-400 group-hover:text-mint-600 shrink-0" />
+                        <Globe className="h-3.5 w-3.5 text-neutral-400 group-hover:text-blue-gradient shrink-0" />
                         <span className="truncate">Website: {sub.url.replace(/^https?:\/\//, '')}</span>
                       </div>
                       <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
@@ -5500,10 +5817,10 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         href={`https://x.com/${sub.twitterHandle.replace('@', '')}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-surface px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <Twitter className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                          <Twitter className="h-3.5 w-3.5 text-blue-gradient shrink-0" />
                           <span className="truncate">X: @{sub.twitterHandle.replace('@', '')}</span>
                         </div>
                         <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
@@ -5534,10 +5851,10 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           href={s.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-mint-500/60 hover:text-mint-700 hover:bg-mint-50/30 transition-all group"
+                          className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-surface px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-mint-500/60 hover:text-blue-gradient hover:bg-mint-50/30 transition-all group"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="h-2 w-2 rounded-full bg-mint-400 shrink-0" />
+                            <span className="h-2 w-2 rounded-full bg-blue-gradient shrink-0" />
                             <span className="truncate">{getLabel(s.platform)}</span>
                           </div>
                           <ExternalLink className="h-3 w-3 shrink-0 opacity-70 group-hover:opacity-100" />
@@ -5552,11 +5869,11 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <div className="rounded-xl border border-mint-200 bg-mint-50/50 p-4 sm:p-5 space-y-3">
                     <div className="flex items-center justify-between border-b border-mint-200/70 pb-2.5">
                       <div className="flex items-center gap-2">
-                        <Tag className="h-4 w-4 text-mint-600" />
-                        <h3 className="text-xs font-bold text-mint-700">Exclusive TopSAAS Offer</h3>
+                        <Tag className="h-4 w-4 text-blue-gradient" />
+                        <h3 className="text-xs font-bold text-blue-gradient">Exclusive TopSAAS Offer</h3>
                       </div>
                       {sub.offerDiscount && (
-                        <span className="rounded-full bg-mint-600 text-white px-2.5 py-0.5 text-xs font-bold">
+                        <span className="rounded-full bg-blue-gradient-active text-white px-2.5 py-0.5 text-xs font-bold">
                           {sub.offerDiscount}
                         </span>
                       )}
@@ -5569,7 +5886,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           <button
                             type="button"
                             onClick={() => handleCopyOfferCode(sub.offerCode!)}
-                            className="w-full flex items-center justify-between gap-2 rounded-lg border border-dashed border-mint-400 bg-white px-3 py-2 text-xs font-mono font-bold text-mint-700 hover:bg-mint-50 transition-all cursor-pointer"
+                            className="w-full flex items-center justify-between gap-2 rounded-lg border border-dashed border-mint-400 bg-surface px-3 py-2 text-xs font-mono font-bold text-blue-gradient hover:bg-mint-50 transition-all cursor-pointer"
                           >
                             <span>{sub.offerCode}</span>
                             {copiedOfferCode ? (
@@ -5590,7 +5907,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             href={sub.offerUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-mint-600 hover:underline"
+                            className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-surface px-3 py-2 text-xs font-medium text-blue-gradient hover:underline"
                           >
                             <span className="truncate">{sub.offerUrl}</span>
                             <ExternalLink className="h-3 w-3 shrink-0" />
@@ -5613,14 +5930,14 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <div className="rounded-xl border border-neutral-200 bg-neutral-100 p-4 sm:p-5 space-y-3">
                     <div className="flex items-center justify-between border-b border-neutral-200/60 pb-2.5">
                       <div className="flex items-center gap-2">
-                        <Video className="h-4 w-4 text-mint-600" />
+                        <Video className="h-4 w-4 text-blue-gradient" />
                         <h3 className="text-xs font-black  text-neutral-950">Product Demo Video</h3>
                       </div>
                       <a
                         href={sub.demoVideoUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-mint-600 hover:text-mint-700"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-gradient hover:text-blue-gradient"
                       >
                         <span>Open Video URL</span>
                         <ExternalLink className="h-3 w-3" />
@@ -5645,13 +5962,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         />
                       ) : (
                         <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-                          <Play className="h-10 w-10 text-mint-600" />
+                          <Play className="h-10 w-10 text-blue-gradient" />
                           <p className="text-xs text-neutral-300">Click below to watch the demo video.</p>
                           <a
                             href={videoData.embedUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-mint-500 px-4 py-2 text-xs font-black text-white"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-gradient px-4 py-2 text-xs font-black text-white"
                           >
                             <span>Open Demo</span>
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -5667,7 +5984,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   <div className="rounded-xl border border-neutral-200 bg-neutral-100 p-4 sm:p-5 space-y-3">
                     <div className="flex items-center justify-between border-b border-neutral-200/60 pb-2.5">
                       <div className="flex items-center gap-2">
-                        <ImageIcon className="h-4 w-4 text-mint-600" />
+                        <ImageIcon className="h-4 w-4 text-blue-gradient" />
                         <h3 className="text-xs font-black  text-neutral-950">Product Screenshots</h3>
                       </div>
                       <span className="text-[11px] text-neutral-400 font-medium">
@@ -5681,7 +5998,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                           key={i}
                           type="button"
                           onClick={() => setLightboxImage(src)}
-                          className="group relative aspect-video overflow-hidden rounded-xl border border-neutral-200 bg-white cursor-pointer hover:border-mint-500 transition-all"
+                          className="group relative aspect-video overflow-hidden rounded-xl border border-neutral-200 bg-surface cursor-pointer hover:border-mint-500 transition-all"
                         >
                           <img
                             src={src}
@@ -5697,7 +6014,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 {/* 5. Pitch & Specifications */}
                 <div className="rounded-xl border border-neutral-200 bg-neutral-100 p-4 sm:p-5 space-y-4">
                   <div className="flex items-center gap-2 border-b border-neutral-200/60 pb-2.5">
-                    <Sparkles className="h-4 w-4 text-mint-600" />
+                    <Sparkles className="h-4 w-4 text-blue-gradient" />
                     <h3 className="text-xs font-black  text-neutral-950">Pitch Copy & Detailed Information</h3>
                   </div>
 
@@ -5705,7 +6022,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     {sub.description && (
                       <div>
                         <span className="block font-bold text-[10px] tracking-wider text-neutral-400 mb-1">Executive Description</span>
-                        <div className="bg-white p-3 rounded-lg border border-neutral-200">
+                        <div className="bg-surface p-3 rounded-lg border border-neutral-200">
                           <RichText html={sub.description} className="text-neutral-700 text-xs leading-relaxed" />
                         </div>
                       </div>
@@ -5714,7 +6031,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     {sub.problemItSolves && (
                       <div>
                         <span className="block font-bold text-[10px] tracking-wider text-neutral-400 mb-1">Problem It Solves</span>
-                        <div className="bg-white p-3 rounded-lg border border-neutral-200">
+                        <div className="bg-surface p-3 rounded-lg border border-neutral-200">
                           <RichText html={sub.problemItSolves} className="text-neutral-700 text-xs leading-relaxed" />
                         </div>
                       </div>
@@ -5723,7 +6040,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     {sub.solution && (
                       <div>
                         <span className="block font-bold text-[10px] tracking-wider text-neutral-400 mb-1">Solution Offered</span>
-                        <div className="bg-white p-3 rounded-lg border border-neutral-200">
+                        <div className="bg-surface p-3 rounded-lg border border-neutral-200">
                           <RichText html={sub.solution} className="text-neutral-700 text-xs leading-relaxed" />
                         </div>
                       </div>
@@ -5732,7 +6049,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     {sub.uniqueSellingPoint && (
                       <div>
                         <span className="block font-bold text-[10px] tracking-wider text-neutral-400 mb-1">Unique Selling Point (USP)</span>
-                        <div className="bg-white p-3 rounded-lg border border-neutral-200">
+                        <div className="bg-surface p-3 rounded-lg border border-neutral-200">
                           <RichText html={sub.uniqueSellingPoint} className="text-neutral-700 text-xs leading-relaxed" />
                         </div>
                       </div>
@@ -5742,13 +6059,13 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       {sub.targetAudience && (
                         <div>
                           <span className="block font-bold text-[10px] tracking-wider text-neutral-500 mb-1">Target Audience</span>
-                          <p className="text-neutral-800 bg-white p-2.5 rounded-lg border border-neutral-200">{sub.targetAudience}</p>
+                          <p className="text-neutral-800 bg-surface p-2.5 rounded-lg border border-neutral-200">{sub.targetAudience}</p>
                         </div>
                       )}
                       {sub.pricingModel && (
                         <div>
                           <span className="block font-bold text-[10px] tracking-wider text-neutral-500 mb-1">Pricing Model</span>
-                          <p className="text-neutral-800 bg-white p-2.5 rounded-lg border border-neutral-200">{sub.pricingModel}</p>
+                          <p className="text-neutral-800 bg-surface p-2.5 rounded-lg border border-neutral-200">{sub.pricingModel}</p>
                         </div>
                       )}
                     </div>
@@ -5758,16 +6075,16 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 {/* 6. Founder Profile & Submitter Metadata */}
                 <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 sm:p-5 space-y-3">
                   <div className="flex items-center gap-2 border-b border-neutral-200/60 pb-2.5">
-                    <User className="h-4 w-4 text-mint-600" />
+                    <User className="h-4 w-4 text-blue-gradient" />
                     <h3 className="text-xs font-bold text-neutral-950">Founder & Submitter Details</h3>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="flex items-center gap-3 bg-white p-3 rounded-lg border border-neutral-200">
+                    <div className="flex items-center gap-3 bg-surface p-3 rounded-lg border border-neutral-200">
                       {sub.creatorAvatar ? (
                         <img src={sub.creatorAvatar} alt={sub.creatorName || 'Founder'} className="h-10 w-10 rounded-full object-cover border border-neutral-200" />
                       ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-mint-500 text-white font-bold text-sm">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-gradient text-white font-bold text-sm">
                           {(sub.creatorName || sub.backerName || 'F')[0].toUpperCase()}
                         </div>
                       )}
@@ -5775,12 +6092,12 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         <div className="font-semibold text-neutral-950 truncate">{sub.creatorName || sub.backerName || 'Maker'}</div>
                         <div className="text-[11px] text-neutral-500">{sub.creatorRole || 'Founder / Maker'}</div>
                         {sub.creatorXHandle && (
-                          <div className="text-[10px] text-sky-600">@{sub.creatorXHandle.replace('@', '')}</div>
+                          <div className="text-[10px] text-blue-gradient">@{sub.creatorXHandle.replace('@', '')}</div>
                         )}
                       </div>
                     </div>
 
-                    <div className="space-y-1 bg-white p-3 rounded-lg border border-neutral-200 text-neutral-700">
+                    <div className="space-y-1 bg-surface p-3 rounded-lg border border-neutral-200 text-neutral-700">
                       <div><span className="text-neutral-500">Submitter Backer:</span> {sub.backerName || 'Community Creator'}</div>
                       {sub.backerEmail && <div><span className="text-neutral-500">Contact Email:</span> {sub.backerEmail}</div>}
                       <div><span className="text-neutral-500">Submission ID:</span> <span className="font-mono text-[10px] text-neutral-600">{sub.id}</span></div>
@@ -5797,7 +6114,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewingDetailsSubmission(null)}
-                  className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-all cursor-pointer"
+                  className="rounded-xl border border-neutral-200 bg-surface px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-all cursor-pointer"
                 >
                   Close Preview
                 </button>
@@ -5814,12 +6131,12 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
           onClick={() => setSponsorAssignProduct(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-2xl text-neutral-900"
+            className="w-full max-w-md rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 shadow-2xl text-neutral-900"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 border border-blue-200 text-blue-600">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 border border-blue-200 text-blue-gradient">
                   <Megaphone className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
@@ -5859,8 +6176,8 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       type="button"
                       onClick={() => setSponsorAssignTier(opt.id)}
                       className={`rounded-xl border px-3 py-2 text-xs font-bold transition-all cursor-pointer ${sponsorAssignTier === opt.id
-                        ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-2xs'
-                        : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                        ? 'border-blue-600 bg-blue-50 text-blue-gradient shadow-2xs'
+                        : 'border-neutral-200 bg-surface text-neutral-700 hover:bg-neutral-50'
                         }`}
                     >
                       {opt.label}
@@ -5878,7 +6195,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   value={sponsorAssignEmail}
                   onChange={(e) => setSponsorAssignEmail(e.target.value)}
                   placeholder="founder@company.com"
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-xs text-neutral-900 focus:border-blue-500 focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-neutral-500">
                   If provided, they&apos;ll automatically receive a Sponsor Live email.
@@ -5890,7 +6207,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               <button
                 type="button"
                 onClick={() => setSponsorAssignProduct(null)}
-                className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                className="rounded-xl border border-neutral-200 bg-surface px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -5898,7 +6215,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                 type="button"
                 onClick={handleConfirmAssignSponsor}
                 disabled={isAssigningSponsor}
-                className="rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-black text-white shadow-xs cursor-pointer disabled:opacity-50"
+                className="rounded-xl bg-blue-gradient bg-blue-gradient-hover px-4 py-2 text-xs font-black text-white shadow-xs cursor-pointer disabled:opacity-50"
               >
                 {isAssigningSponsor ? 'Assigning...' : 'Activate Sponsor'}
               </button>
@@ -5914,12 +6231,12 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
           onClick={() => setReschedulingItem(null)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-2xl space-y-4"
+            className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sky-600">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-blue-gradient">
                   <Calendar className="h-4 w-4" />
                 </div>
                 <div>
@@ -5957,7 +6274,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     onClick={() => setRescheduleWeekChoice('now')}
                     className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${rescheduleWeekChoice === 'now'
                       ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950 font-bold ring-1 ring-emerald-500'
-                      : 'border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800'
+                      : 'border-neutral-200 bg-surface hover:bg-neutral-50 text-neutral-800'
                       }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -5980,17 +6297,17 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                         type="button"
                         onClick={() => setRescheduleWeekChoice(w.weekNumber)}
                         className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${isSelected
-                          ? 'border-sky-500 bg-sky-50/50 text-sky-950 font-bold ring-1 ring-sky-500'
-                          : 'border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800'
+                          ? 'border-sky-500 bg-sky-50/50 text-blue-gradient font-bold ring-1 ring-sky-500'
+                          : 'border-neutral-200 bg-surface hover:bg-neutral-50 text-neutral-800'
                           }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <Calendar className="h-4 w-4 text-sky-600 shrink-0" />
+                          <Calendar className="h-4 w-4 text-blue-gradient shrink-0" />
                           <div>
                             <div className="text-xs font-bold flex items-center gap-2">
                               <span>Week {w.weekNumber}</span>
                               {isCurrent && (
-                                <span className="rounded bg-mint-500 text-white text-[9px] px-1.5 py-0.2 font-black">
+                                <span className="rounded bg-blue-gradient text-white text-[9px] px-1.5 py-0.2 font-black">
                                   Current Week
                                 </span>
                               )}
@@ -6000,7 +6317,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                             </div>
                           </div>
                         </div>
-                        {isSelected && <Check className="h-4 w-4 text-sky-600" />}
+                        {isSelected && <Check className="h-4 w-4 text-blue-gradient" />}
                       </button>
                     );
                   })}
@@ -6012,7 +6329,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
               <button
                 type="button"
                 onClick={() => setReschedulingItem(null)}
-                className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                className="rounded-xl border border-neutral-200 bg-surface px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
               >
                 Cancel
               </button>
@@ -6043,7 +6360,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
             <button
               type="button"
               onClick={() => setLightboxImage(null)}
-              className="absolute -top-3 -right-3 flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 border border-neutral-600 text-white hover:bg-neutral-700 cursor-pointer shadow-lg"
+              className="absolute -top-3 -right-3 flex h-9 w-9 items-center justify-center rounded-full bg-ink-800 border border-neutral-600 text-white hover:bg-neutral-700 cursor-pointer shadow-lg"
             >
               <X className="h-5 w-5" />
             </button>

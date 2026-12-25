@@ -288,7 +288,7 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
       return {
         kind: 'one_off',
         name: 'Verified Launch',
-        price: '$9',
+        price: '$5.99',
         cadence: 'One-time · Lifetime listing',
         badgeLabel: 'Verified Launch · Fast-Track',
         title: 'Verified Launch Confirmed!',
@@ -349,8 +349,8 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
           'Indie hackers and SaaS founders browsing validated ideas see your product 24/7.',
           'Outbound click tracking and attribution are live inside your Profile dashboard.',
         ],
-        iconBgClass: 'bg-indigo-100 border-indigo-300 text-indigo-600',
-        badgeClass: 'bg-indigo-50 border-indigo-200 text-indigo-700',
+        iconBgClass: 'bg-indigo-100 border-indigo-300 text-blue-gradient',
+        badgeClass: 'bg-indigo-50 border-indigo-200 text-blue-gradient',
         cardAccentClass: 'border-indigo-200/80',
         Icon: Sparkles,
         secondaryHref: '/ideas',
@@ -422,8 +422,8 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
           'Verified Sponsor styling and direct outbound click tracking are active now.',
           'View placement status and outbound clicks anytime from your Profile.',
         ],
-        iconBgClass: 'bg-blue-100 border-blue-300 text-blue-600',
-        badgeClass: 'bg-blue-50 border-blue-200 text-blue-700',
+        iconBgClass: 'bg-blue-100 border-blue-300 text-blue-gradient',
+        badgeClass: 'bg-blue-50 border-blue-200 text-blue-gradient',
         cardAccentClass: 'border-blue-200/80',
         Icon: Megaphone,
         secondaryHref: '/profile',
@@ -458,9 +458,9 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
   const PlanIcon = planConfig.Icon;
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex items-center justify-center font-sans px-4 py-10">
+    <div className="min-h-screen bg-surface text-neutral-900 flex items-center justify-center font-sans px-4 py-10">
       <div className="w-full max-w-md">
-        <div className={`rounded-2xl border bg-white p-6 sm:p-8 shadow-lg text-center ${planConfig.cardAccentClass}`}>
+        <div className={`rounded-2xl border bg-surface p-6 sm:p-8 shadow-lg text-center ${planConfig.cardAccentClass}`}>
           {/* Plan-Specific Icon */}
           <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full border mb-3 ${planConfig.iconBgClass}`}>
             <PlanIcon className="h-8 w-8" />
@@ -545,7 +545,7 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
             {planConfig.secondaryHref && planConfig.secondaryLabel && (
               <a
                 href={planConfig.secondaryHref}
-                className="w-full flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 py-2.5 px-4 text-xs font-bold text-neutral-800 transition-all text-center"
+                className="w-full flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-surface hover:bg-neutral-50 py-2.5 px-4 text-xs font-bold text-neutral-800 transition-all text-center"
               >
                 <span>{planConfig.secondaryLabel}</span>
                 <ExternalLink className="h-3.5 w-3.5 text-neutral-500" />

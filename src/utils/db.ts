@@ -2819,3 +2819,272 @@ export async function deletePaidOrder(orderId: string): Promise<boolean> {
     return false;
   }
 }
+
+export type DirectorySubmissionOrderStatus = 'pending_payment' | 'paid';
+
+export interface DirectorySubmissionOrder {
+  id: string;
+  productUrl: string;
+  productName?: string;
+  contactName?: string;
+  email: string;
+  tagline?: string;
+  description?: string;
+  websitePermission: boolean;
+  directorySlugs: string[];
+  directoryCount: number;
+  unitPriceCents: number;
+  totalCents: number;
+  status: DirectorySubmissionOrderStatus;
+  source: 'web' | 'mcp';
+  createdAt: number;
+}
+
+const mapDirectorySubmissionOrder = (row: Record<string, unknown>): DirectorySubmissionOrder => ({
+  id: String(row.id),
+  productUrl: String(row.product_url || ''),
+  productName: (row.product_name as string) || undefined,
+  contactName: (row.contact_name as string) || undefined,
+  email: String(row.email || ''),
+  tagline: (row.tagline as string) || undefined,
+  description: (row.description as string) || undefined,
+  websitePermission: Boolean(row.website_permission),
+  directorySlugs: Array.isArray(row.directory_slugs) ? (row.directory_slugs as string[]) : [],
+  directoryCount: Number(row.directory_count) || 0,
+  unitPriceCents: Number(row.unit_price_cents) || 0,
+  totalCents: Number(row.total_cents) || 0,
+  status: row.status === 'paid' ? 'paid' : 'pending_payment',
+  source: row.source === 'mcp' ? 'mcp' : 'web',
+  createdAt: row.created_at ? new Date(String(row.created_at)).getTime() : Date.now(),
+});
+
+export async function loadDirectorySubmissionOrders(forceFresh = false): Promise<DirectorySubmissionOrder[]> {
+  if (!forceFresh) {
+    const cached = getCached<DirectorySubmissionOrder[]>('directory_submission_orders', CACHE_TTL.SPONSORS);
+    if (cached) return cached;
+  }
+  try {
+    const { data, error } = await supabase
+      .from('directory_submission_orders')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error || !data) {
+      return getCached<DirectorySubmissionOrder[]>('directory_submission_orders', Infinity) || [];
+    }
+    const mapped = (data as unknown as Record<string, unknown>[]).map(mapDirectorySubmissionOrder);
+    setCached('directory_submission_orders', mapped);
+    return mapped;
+  } catch {
+    return getCached<DirectorySubmissionOrder[]>('directory_submission_orders', Infinity) || [];
+  }
+}
+
+export async function loadDirectorySubmissionOrder(id: string): Promise<DirectorySubmissionOrder | null> {
+  try {
+    const { data, error } = await supabase
+      .from('directory_submission_orders')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error || !data) return null;
+    return mapDirectorySubmissionOrder(data as unknown as Record<string, unknown>);
+  } catch {
+    return null;
+  }
+}
+
+export async function updateDirectorySubmissionOrderStatus(
+  orderId: string,
+  status: DirectorySubmissionOrderStatus
+): Promise<boolean> {
+  invalidateCache('directory_submission_orders');
+  try {
+    const { error } = await supabase
+      .from('directory_submission_orders')
+      .update({ status })
+      .eq('id', orderId);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function createDirectorySubmissionOrder(order: {
+  productUrl: string;
+  productName?: string;
+  contactName?: string;
+  email: string;
+  tagline?: string;
+  description?: string;
+  websitePermission?: boolean;
+  directorySlugs: string[];
+  unitPriceCents: number;
+  totalCents: number;
+}): Promise<{ ok: boolean; orderId?: string; error?: string }> {
+  try {
+    const { data, error } = await supabase
+      .from('directory_submission_orders')
+      .insert({
+        product_url: order.productUrl,
+        product_name: order.productName || null,
+        contact_name: order.contactName || null,
+        email: order.email,
+        tagline: order.tagline || null,
+        description: order.description || null,
+        website_permission: Boolean(order.websitePermission),
+        directory_slugs: order.directorySlugs,
+        directory_count: order.directorySlugs.length,
+        unit_price_cents: order.unitPriceCents,
+        total_cents: order.totalCents,
+        status: 'pending_payment',
+      })
+      .select('id')
+      .single();
+    if (error) return { ok: false, error: error.message };
+    invalidateCache('directory_submission_orders');
+    return { ok: true, orderId: data?.id ? String(data.id) : undefined };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
+/** Update an unpaid draft order (for example a draft made by the MCP server) before checkout. */
+export async function updateDirectorySubmissionOrderDetails(
+  orderId: string,
+  order: {
+    productUrl: string;
+    productName?: string;
+    contactName?: string;
+    email: string;
+    tagline?: string;
+    description?: string;
+    websitePermission?: boolean;
+    directorySlugs: string[];
+    unitPriceCents: number;
+    totalCents: number;
+  }
+): Promise<boolean> {
+  invalidateCache('directory_submission_orders');
+  try {
+    const { error } = await supabase
+      .from('directory_submission_orders')
+      .update({
+        product_url: order.productUrl,
+        product_name: order.productName || null,
+        contact_name: order.contactName || null,
+        email: order.email,
+        tagline: order.tagline || null,
+        description: order.description || null,
+        website_permission: Boolean(order.websitePermission),
+        directory_slugs: order.directorySlugs,
+        directory_count: order.directorySlugs.length,
+        unit_price_cents: order.unitPriceCents,
+        total_cents: order.totalCents,
+      })
+      .eq('id', orderId)
+      .eq('status', 'pending_payment');
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fetch fresh per-week launch counts directly from Supabase (`products` +
+ * `submissions`), deduplicated by published product ID and excluding rejected
+ * or sponsor-only rows. Used by `/submit` and `LaunchWeekSelector` so free
+ * submissions can never exceed the weekly launch cap even if client caches
+ * don't hold other users' pending submissions.
+ */
+export async function fetchLiveWeeklyLaunchCounts(): Promise<Record<number, number>> {
+  const counts: Record<number, number> = {};
+  const byWeekIds = new Map<number, Set<string>>();
+
+  const addForWeek = (weekNum: number, id: string) => {
+    if (!Number.isFinite(weekNum) || weekNum < 1) return;
+    let set = byWeekIds.get(weekNum);
+    if (!set) {
+      set = new Set<string>();
+      byWeekIds.set(weekNum, set);
+    }
+    set.add(id);
+  };
+
+  try {
+    const [prodRes, subRes] = await Promise.all([
+      supabase
+        .from('products')
+        .select('id, scheduled_launch_week, created_at, is_sponsor_only')
+        .limit(2000),
+      supabase
+        .from('submissions')
+        .select('id, status, scheduled_launch_week, scheduled_launch_date, submitted_at')
+        .limit(2000),
+    ]);
+
+    const rejectedIds = new Set<string>();
+    const subs = (subRes.data || []) as Array<{
+      id: string;
+      status?: string | null;
+      scheduled_launch_week?: number | null;
+      scheduled_launch_date?: number | string | null;
+      submitted_at?: number | string | null;
+    }>;
+
+    for (const s of subs) {
+      if (s.status === 'rejected') {
+        rejectedIds.add(s.id);
+        rejectedIds.add(`prod-${s.id}`);
+      }
+    }
+
+    const prods = (prodRes.data || []) as Array<{
+      id: string;
+      scheduled_launch_week?: number | null;
+      created_at?: number | string | null;
+      is_sponsor_only?: boolean | null;
+    }>;
+
+    const prodIdsInWeek = new Map<number, Set<string>>();
+    for (const p of prods) {
+      if (p.is_sponsor_only || String(p.id).startsWith('prod_sp_') || rejectedIds.has(p.id)) {
+        continue;
+      }
+      const weekNum =
+        p.scheduled_launch_week != null
+          ? Number(p.scheduled_launch_week)
+          : getWeekNumber(parseEventTime(p.created_at) || Date.now());
+      addForWeek(weekNum, p.id);
+      let s = prodIdsInWeek.get(weekNum);
+      if (!s) {
+        s = new Set<string>();
+        prodIdsInWeek.set(weekNum, s);
+      }
+      s.add(p.id);
+    }
+
+    for (const s of subs) {
+      if (s.status !== 'approved' && s.status !== 'under_review') continue;
+      const weekNum =
+        s.scheduled_launch_week != null
+          ? Number(s.scheduled_launch_week)
+          : getWeekNumber(
+              parseEventTime(s.scheduled_launch_date) ||
+                parseEventTime(s.submitted_at) ||
+                Date.now()
+            );
+      const prodId = `prod-${s.id}`;
+      const weekProds = prodIdsInWeek.get(weekNum);
+      if (weekProds && (weekProds.has(prodId) || weekProds.has(s.id))) continue;
+      addForWeek(weekNum, s.id);
+    }
+
+    for (const [weekNum, set] of byWeekIds.entries()) {
+      counts[weekNum] = set.size;
+    }
+  } catch {
+    // Fall back to empty map so callers can use local props
+  }
+
+  return counts;
+}

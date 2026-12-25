@@ -304,7 +304,7 @@ export const GuidesListPage: React.FC<GuidesListPageProps> = ({ soundEnabled }) 
         />
         <div className="relative z-10 mx-auto max-w-3xl text-center">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200/70 bg-blue-50/40 p-1 pr-3.5 text-xs shadow-2xs">
-            <span className="rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+            <span className="rounded-full bg-blue-gradient px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
               Guides
             </span>
             <span className="font-semibold text-neutral-800 text-[12px]">
@@ -323,7 +323,7 @@ export const GuidesListPage: React.FC<GuidesListPageProps> = ({ soundEnabled }) 
           </p>
 
           <div className="mx-auto mt-5 max-w-2xl rounded-2xl border border-mint-500/30 bg-mint-500/[0.06] px-5 py-4 text-left">
-            <p className="text-[11px] font-black uppercase tracking-[0.14em] text-mint-700">
+            <p className="text-[11px] font-black uppercase tracking-[0.14em] text-blue-gradient">
               Quick answer
             </p>
             <p className="mt-1.5 text-sm font-medium leading-relaxed text-neutral-700">
@@ -359,9 +359,9 @@ export const GuidesListPage: React.FC<GuidesListPageProps> = ({ soundEnabled }) 
               playSound('click', soundEnabled);
               navigateTo(`/guides/${guide.slug}`);
             }}
-            className="group flex flex-col rounded-xl border border-neutral-200 bg-white p-5 text-left transition-all hover:border-neutral-300 hover:shadow-[0_4px_20px_-6px_rgba(15,23,42,0.12)]"
+            className="group flex flex-col rounded-xl border border-neutral-200 bg-surface p-5 text-left transition-all hover:border-neutral-300 hover:shadow-[0_4px_20px_-6px_rgba(15,23,42,0.12)]"
           >
-            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wide text-mint-600">
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wide text-blue-gradient">
               <span>{guide.difficulty}</span>
               <span className="text-neutral-300">·</span>
               <span className="font-bold normal-case tracking-normal text-neutral-500">
@@ -369,7 +369,7 @@ export const GuidesListPage: React.FC<GuidesListPageProps> = ({ soundEnabled }) 
               </span>
             </div>
 
-            <h2 className="mt-3 text-base font-black leading-snug text-neutral-950 transition-colors group-hover:text-mint-700">
+            <h2 className="mt-3 text-base font-black leading-snug text-neutral-950 transition-colors group-hover:text-blue-gradient">
               {guide.title}
             </h2>
             <p className="mt-2 flex-1 text-[13px] leading-relaxed text-neutral-600">{guide.tagline}</p>
@@ -388,7 +388,7 @@ export const GuidesListPage: React.FC<GuidesListPageProps> = ({ soundEnabled }) 
             {/* Base repo facts */}
             <div className="mt-4 flex items-center gap-2 border-t border-neutral-200 pt-3.5">
               {repo && (
-                <span className="h-7 w-7 shrink-0 overflow-hidden rounded border border-neutral-200 bg-white">
+                <span className="h-7 w-7 shrink-0 overflow-hidden rounded border border-neutral-200 bg-surface">
                   <img
                     src={repo.owner.avatar_url}
                     alt=""
@@ -488,7 +488,7 @@ export const GuidesListPage: React.FC<GuidesListPageProps> = ({ soundEnabled }) 
                           e.preventDefault();
                           navigateTo(`/guides/${guide.slug}`);
                         }}
-                        className="underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-mint-700 hover:decoration-mint-500"
+                        className="underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-blue-gradient hover:decoration-mint-500"
                       >
                         {guide.title}
                       </a>
@@ -531,7 +531,7 @@ export const GuidesListPage: React.FC<GuidesListPageProps> = ({ soundEnabled }) 
           </DirectAnswer>
           <div className="grid gap-3 sm:grid-cols-2">
             {WHATS_INSIDE.map((item) => (
-              <div key={item.title} className="rounded-xl border border-neutral-200 bg-white p-4">
+              <div key={item.title} className="rounded-xl border border-neutral-200 bg-surface p-4">
                 <h3 className="text-sm font-bold text-neutral-950">{item.title}</h3>
                 <p className="mt-1 text-sm font-medium leading-relaxed text-neutral-600">{item.body}</p>
               </div>
@@ -647,7 +647,7 @@ export const GuidesListPage: React.FC<GuidesListPageProps> = ({ soundEnabled }) 
                 playSound('click', soundEnabled);
                 navigateTo(page.route);
               }}
-              className="group flex h-full flex-col rounded-2xl border border-neutral-200 bg-white p-5 text-left transition-all hover:border-neutral-300 hover:bg-neutral-50/70"
+              className="group flex h-full flex-col rounded-2xl border border-neutral-200 bg-surface p-5 text-left transition-all hover:border-neutral-300 hover:bg-neutral-50/70"
             >
               <span className="text-sm font-black text-neutral-950">{page.title}</span>
               <span className="mt-2 text-xs font-medium leading-relaxed text-neutral-600">

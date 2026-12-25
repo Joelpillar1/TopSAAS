@@ -9,7 +9,7 @@ const Shimmer: React.FC<{ className?: string }> = ({ className = '' }) => (
 
 export const SkeletonTable: React.FC = () => {
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs transition-all">
+    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-xs transition-all">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>

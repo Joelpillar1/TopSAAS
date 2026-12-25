@@ -36,6 +36,8 @@ export interface AiCrawlTelemetryData {
   monthlyVisits?: {
     value: string;
     count: number;
+    /** human_visits_30d = bot-free HTML visits; daily_uniques_30d = fallback */
+    basis?: 'human_visits_30d' | 'daily_uniques_30d';
   };
   metrics: {
     totalRequests: MetricSummary;

@@ -31,7 +31,7 @@ export const HeroClaimBanner: React.FC<HeroClaimBannerProps> = ({
       target="_blank"
       rel="noopener"
       onClick={handleClick}
-        className="group relative flex items-center justify-between overflow-hidden rounded-xl border border-neutral-200 bg-white px-3.5 py-3 sm:px-4 sm:py-3 hover:-translate-y-0.5 hover:bg-neutral-100/80 hover:border-blue-300/80 hover:shadow-md transition-all duration-200 cursor-pointer text-left block w-full"
+        className="group relative flex items-center justify-between overflow-hidden rounded-xl border border-neutral-200 bg-surface px-3.5 py-3 sm:px-4 sm:py-3 hover:-translate-y-0.5 hover:bg-neutral-100/80 hover:border-blue-300/80 hover:shadow-md transition-all duration-200 cursor-pointer text-left block w-full"
       >
       {/* Left: Featured Product Info */}
       <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -78,7 +78,7 @@ export const HeroClaimBanner: React.FC<HeroClaimBannerProps> = ({
             {topProduct.category}
           </span>
         )}
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 group-hover:bg-neutral-950 group-hover:text-white transition-all">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 group-hover:bg-ink-950 group-hover:text-white transition-all">
           <ExternalLink className="h-3.5 w-3.5" />
         </div>
       </div>

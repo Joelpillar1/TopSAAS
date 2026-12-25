@@ -13,7 +13,7 @@ const TONE_CLASSES: Record<StatusTone, { pill: string; dot: string }> = {
     dot: 'bg-emerald-500',
   },
   sky: {
-    pill: 'bg-sky-50 text-sky-700 border-sky-200/80',
+    pill: 'bg-sky-50 text-blue-gradient border-sky-200/80',
     dot: 'bg-sky-500',
   },
   red: {
@@ -21,8 +21,8 @@ const TONE_CLASSES: Record<StatusTone, { pill: string; dot: string }> = {
     dot: 'bg-red-500',
   },
   blue: {
-    pill: 'bg-blue-50 text-blue-700 border-blue-200/80',
-    dot: 'bg-blue-500',
+    pill: 'bg-blue-50 text-blue-gradient border-blue-200/80',
+    dot: 'bg-blue-gradient',
   },
   neutral: {
     pill: 'bg-neutral-100 text-neutral-700 border-neutral-200',
@@ -90,8 +90,8 @@ export const CategoryFilterPopover: React.FC<{
         onClick={() => setOpen((v) => !v)}
         className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
           isFiltered
-            ? 'border-neutral-900 bg-neutral-900 text-white'
-            : 'border-dashed border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50'
+            ? 'border-neutral-900 bg-ink-900 text-white'
+            : 'border-dashed border-neutral-300 bg-surface text-neutral-700 hover:bg-neutral-50'
         }`}
       >
         <Plus className={`h-3.5 w-3.5 ${isFiltered ? 'text-neutral-300' : 'text-neutral-400'}`} />
@@ -104,7 +104,7 @@ export const CategoryFilterPopover: React.FC<{
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg">
+        <div className="absolute left-0 top-full z-30 mt-1.5 w-48 rounded-xl border border-neutral-200 bg-surface p-1 shadow-lg">
           {options.map((opt) => {
             const active = value === opt;
             return (
@@ -159,7 +159,7 @@ export const ColumnsToggleMenu: React.FC<{
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer whitespace-nowrap"
       >
         <Columns3 className="h-3.5 w-3.5 text-neutral-500" />
         <span>Columns</span>
@@ -167,7 +167,7 @@ export const ColumnsToggleMenu: React.FC<{
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-1.5 w-44 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg">
+        <div className="absolute right-0 top-full z-30 mt-1.5 w-44 rounded-xl border border-neutral-200 bg-surface p-1 shadow-lg">
           <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
             Toggle columns
           </div>
@@ -184,8 +184,8 @@ export const ColumnsToggleMenu: React.FC<{
                 <span
                   className={`flex h-4 w-4 items-center justify-center rounded border ${
                     isChecked
-                      ? 'border-neutral-900 bg-neutral-900 text-white'
-                      : 'border-neutral-300 bg-white'
+                      ? 'border-neutral-900 bg-ink-900 text-white'
+                      : 'border-neutral-300 bg-surface'
                   }`}
                 >
                   {isChecked && <Check className="h-2.5 w-2.5" />}
@@ -252,7 +252,7 @@ export const AdminCommandPalette: React.FC<{
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-neutral-200 px-3.5 py-3">

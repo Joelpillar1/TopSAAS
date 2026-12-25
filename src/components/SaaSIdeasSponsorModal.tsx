@@ -25,25 +25,20 @@ import { getWebsiteFavicon } from '../utils/logo';
 import { getDeterministicBrandColor, extractDominantLogoColor } from '../utils/brandColor';
 import { QuadChevrons } from './SponsorRailCard';
 
-function hexToRgba(hex: string, alpha: number): string {
-  if (!hex) return `rgba(37, 99, 235, ${alpha})`;
-  const clean = hex.replace('#', '').trim();
+function hexToRgbChannels(hex: string): string {
+  const clean = (hex || '').replace('#', '').trim();
   if (clean.length === 6) {
     const r = parseInt(clean.substring(0, 2), 16);
     const g = parseInt(clean.substring(2, 4), 16);
     const b = parseInt(clean.substring(4, 6), 16);
-    if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
+    if (!isNaN(r) && !isNaN(g) && !isNaN(b)) return `${r}, ${g}, ${b}`;
   } else if (clean.length === 3) {
     const r = parseInt(clean[0] + clean[0], 16);
     const g = parseInt(clean[1] + clean[1], 16);
     const b = parseInt(clean[2] + clean[2], 16);
-    if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
+    if (!isNaN(r) && !isNaN(g) && !isNaN(b)) return `${r}, ${g}, ${b}`;
   }
-  return `color-mix(in srgb, ${hex} ${Math.round(alpha * 100)}%, white)`;
+  return '37, 99, 235';
 }
 
 interface SaaSIdeasSponsorModalProps {
@@ -311,7 +306,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto font-sans">
       <div
-        className="relative w-full max-w-xl max-h-[92vh] flex flex-col rounded-3xl border border-neutral-200/90 bg-white shadow-2xl my-auto text-neutral-900 animate-in fade-in zoom-in-95 duration-150 overflow-hidden"
+        className="relative w-full max-w-xl max-h-[92vh] flex flex-col rounded-3xl border border-neutral-200/90 bg-surface shadow-2xl my-auto text-neutral-900 animate-in fade-in zoom-in-95 duration-150 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {step === 'input' ? (
@@ -329,15 +324,15 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
 
               {/* Minimal Top Header inside Grey Canvas */}
               <div className="relative z-10 w-full flex items-center justify-between mb-3">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-sm border border-neutral-200/80 text-[11px] font-bold text-neutral-700 shadow-2xs">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface/90 backdrop-blur-sm border border-neutral-200/80 text-[11px] font-bold text-neutral-700 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-gradient animate-pulse" />
                   <span>Sponsor Preview · Step 1 of 2</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="rounded-xl bg-white/90 p-1.5 text-neutral-500 backdrop-blur-sm transition-colors hover:bg-white hover:text-neutral-950 cursor-pointer shadow-2xs"
+                  className="rounded-xl bg-surface/90 p-1.5 text-neutral-500 backdrop-blur-sm transition-colors hover:bg-surface hover:text-neutral-950 cursor-pointer shadow-2xs"
                   aria-label="Close"
                 >
                   <X className="h-4 w-4" />
@@ -346,10 +341,12 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
 
               {/* Centered Floating Live Card Preview */}
               <div
-                className="relative z-10 w-full max-w-sm rounded-xl xl:rounded-2xl border border-neutral-300/80 p-3 text-left overflow-hidden shadow-xs transition-all duration-200"
+                className="sponsor-rail-card relative z-10 w-full max-w-sm rounded-xl xl:rounded-2xl border border-neutral-300/80 p-3 text-left overflow-hidden shadow-xs transition-all duration-200"
                 style={{
-                  background: `linear-gradient(to right, ${hexToRgba(previewColor, 0.16)} 0%, ${hexToRgba(previewColor, 0.04)} 55%, #ffffff 100%)`,
-                  borderColor: hexToRgba(previewColor, 0.32),
+                  ['--sponsor-rgb' as string]: hexToRgbChannels(previewColor),
+                  ['--sponsor-a' as string]: '0.16',
+                  ['--sponsor-a2' as string]: '0.04',
+                  ['--sponsor-b' as string]: '0.32',
                 }}
               >
                 {/* Background Watermark Graphic */}
@@ -371,7 +368,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                           key={displayLogo}
                           src={displayLogo}
                           alt=""
-                          className="h-full w-full object-contain p-0.5 bg-white"
+                          className="h-full w-full object-contain p-0.5 bg-surface"
                           onError={(e) => {
                             (e.currentTarget as HTMLElement).style.display = 'none';
                           }}
@@ -401,7 +398,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
             </div>
 
             {/* ── Section 2 (Bottom): Inputs on White Background ── */}
-            <div className="bg-white p-5 sm:p-6 overflow-y-auto max-h-[calc(92vh-220px)] no-scrollbar flex-1">
+            <div className="bg-surface p-5 sm:p-6 overflow-y-auto max-h-[calc(92vh-220px)] no-scrollbar flex-1">
               <form onSubmit={handleProceedToPlan} className="space-y-3.5">
                 {/* Field: Product Name & Website URL */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -415,7 +412,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                       value={productName}
                       onChange={(e) => setProductName(e.target.value)}
                       placeholder="e.g. BentoPDF"
-                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
+                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-surface focus:border-neutral-900 focus:outline-none transition-all"
                     />
                   </div>
 
@@ -432,7 +429,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                         onChange={(e) => handleWebsiteChange(e.target.value)}
                         onBlur={handleWebsiteBlur}
                         placeholder="https://yourproduct.com"
-                        className="w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-8.5 pr-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
+                        className="w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-8.5 pr-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-surface focus:border-neutral-900 focus:outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -455,7 +452,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                       value={tagline}
                       onChange={(e) => setTagline(e.target.value)}
                       placeholder="e.g. Modern visual PDF editor with modular bento-style design blocks."
-                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-8.5 pr-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
+                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-8.5 pr-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-surface focus:border-neutral-900 focus:outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -479,7 +476,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                           setIsLogoCustom(!isAuto);
                         }}
                         placeholder="https://yourproduct.com/logo.png"
-                        className="w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-8.5 pr-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
+                        className="w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-8.5 pr-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-surface focus:border-neutral-900 focus:outline-none transition-all"
                       />
                     </div>
                   </div>
@@ -495,7 +492,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                       value={ctaText}
                       onChange={(e) => setCtaText(e.target.value)}
                       placeholder="Get Started"
-                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
+                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-surface focus:border-neutral-900 focus:outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -514,14 +511,14 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="founder@yourcompany.com"
-                    className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-900 focus:outline-none transition-all"
+                    className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-surface focus:border-neutral-900 focus:outline-none transition-all"
                   />
                 </div>
 
                 {/* Account Status Banner */}
                 {user ? (
-                  <div className="rounded-xl bg-blue-50/70 border border-blue-200/60 p-2.5 flex items-center gap-2 text-xs text-blue-900">
-                    <CheckCircle2 className="h-4 w-4 text-blue-600 shrink-0" />
+                  <div className="rounded-xl bg-blue-50/70 border border-blue-200/60 p-2.5 flex items-center gap-2 text-xs text-blue-gradient">
+                    <CheckCircle2 className="h-4 w-4 text-blue-gradient shrink-0" />
                     <span>
                       Linked to account <strong>{user.email}</strong> · Analytics will appear in your profile.
                     </span>
@@ -551,7 +548,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                         } catch {}
                         onRequireSignIn?.();
                       }}
-                      className="text-xs font-bold text-blue-600 hover:text-blue-700 underline shrink-0 cursor-pointer"
+                      className="text-xs font-bold text-blue-gradient hover:text-blue-gradient underline shrink-0 cursor-pointer"
                     >
                       Sign In
                     </button>
@@ -595,7 +592,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                 <span>Back to Details</span>
               </button>
 
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-[11px] font-bold text-blue-700">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-[11px] font-bold text-blue-gradient">
                 <span>Step 2 of 2 · Plan &amp; Perks</span>
               </div>
 
@@ -631,7 +628,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                       <img
                         src={displayLogo}
                         alt=""
-                        className="h-full w-full object-contain p-1 bg-white"
+                        className="h-full w-full object-contain p-1 bg-surface"
                         onError={(e) => {
                           (e.currentTarget as HTMLElement).style.display = 'none';
                         }}
@@ -656,7 +653,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                       href={websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[10px] font-mono text-blue-600 hover:underline mt-0.5"
+                      className="inline-flex items-center gap-1 text-[10px] font-mono text-blue-gradient hover:underline mt-0.5"
                     >
                       <span className="truncate">{websiteUrl}</span>
                       <ExternalLink className="h-2.5 w-2.5 shrink-0" />
@@ -670,21 +667,21 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                     playSound('click', soundEnabled);
                     setStep('input');
                   }}
-                  className="text-xs font-bold text-blue-600 hover:text-blue-700 shrink-0 cursor-pointer underline"
+                  className="text-xs font-bold text-blue-gradient hover:text-blue-gradient shrink-0 cursor-pointer underline"
                 >
                   Edit
                 </button>
               </div>
 
               {/* Pricing & Perks Hero Card */}
-              <div className="rounded-2xl border-2 border-blue-600/30 bg-gradient-to-br from-blue-50/80 via-white to-indigo-50/40 p-5 space-y-4 shadow-sm">
+              <div className="rounded-2xl border-2 border-blue-600/30 bg-gradient-to-br from-blue-50/80 via-surface to-indigo-50/40 p-5 space-y-4 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-blue-100">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-black text-neutral-950 uppercase tracking-wide">
                         SaaS Ideas Monthly Pass
                       </span>
-                      <span className="text-[10px] font-bold text-blue-700 bg-blue-100/90 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-bold text-blue-gradient bg-blue-100/90 px-2 py-0.5 rounded-full">
                         High Intent
                       </span>
                     </div>
@@ -709,7 +706,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-neutral-700">
                     <div className="flex items-start gap-2.5">
-                      <div className="p-1 rounded-lg bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+                      <div className="p-1 rounded-lg bg-blue-100 text-blue-gradient shrink-0 mt-0.5">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       </div>
                       <div>
@@ -719,7 +716,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                     </div>
 
                     <div className="flex items-start gap-2.5">
-                      <div className="p-1 rounded-lg bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+                      <div className="p-1 rounded-lg bg-blue-100 text-blue-gradient shrink-0 mt-0.5">
                         <Sparkles className="h-3.5 w-3.5" />
                       </div>
                       <div>
@@ -729,7 +726,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                     </div>
 
                     <div className="flex items-start gap-2.5">
-                      <div className="p-1 rounded-lg bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+                      <div className="p-1 rounded-lg bg-blue-100 text-blue-gradient shrink-0 mt-0.5">
                         <Zap className="h-3.5 w-3.5" />
                       </div>
                       <div>
@@ -739,7 +736,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                     </div>
 
                     <div className="flex items-start gap-2.5">
-                      <div className="p-1 rounded-lg bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+                      <div className="p-1 rounded-lg bg-blue-100 text-blue-gradient shrink-0 mt-0.5">
                         <TrendingUp className="h-3.5 w-3.5" />
                       </div>
                       <div>
@@ -749,7 +746,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                     </div>
 
                     <div className="flex items-start gap-2.5">
-                      <div className="p-1 rounded-lg bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+                      <div className="p-1 rounded-lg bg-blue-100 text-blue-gradient shrink-0 mt-0.5">
                         <MousePointerClick className="h-3.5 w-3.5" />
                       </div>
                       <div>
@@ -759,7 +756,7 @@ export const SaaSIdeasSponsorModal: React.FC<SaaSIdeasSponsorModalProps> = ({
                     </div>
 
                     <div className="flex items-start gap-2.5">
-                      <div className="p-1 rounded-lg bg-blue-100 text-blue-700 shrink-0 mt-0.5">
+                      <div className="p-1 rounded-lg bg-blue-100 text-blue-gradient shrink-0 mt-0.5">
                         <ShieldCheck className="h-3.5 w-3.5" />
                       </div>
                       <div>

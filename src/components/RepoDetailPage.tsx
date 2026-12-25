@@ -210,7 +210,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
   if (!repo) {
     return (
-      <div className="min-h-[60vh] bg-white text-neutral-900 flex items-center justify-center font-sans">
+      <div className="min-h-[60vh] bg-surface text-neutral-900 flex items-center justify-center font-sans">
         <div className="text-center space-y-3">
           <h2 className="text-base font-semibold text-neutral-900">Repository not found</h2>
           <p className="text-xs text-neutral-500">
@@ -218,7 +218,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
           </p>
           <button
             onClick={onBack}
-            className="mt-2 rounded-lg bg-white border border-neutral-300 text-neutral-900 px-3.5 py-1.5 text-xs font-semibold cursor-pointer hover:bg-neutral-50"
+            className="mt-2 rounded-lg bg-surface border border-neutral-300 text-neutral-900 px-3.5 py-1.5 text-xs font-semibold cursor-pointer hover:bg-neutral-50"
           >
             Back to SaaS Ideas
           </button>
@@ -753,7 +753,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
   };
 
   return (
-    <div className="w-full bg-white text-neutral-900 flex flex-col font-sans">
+    <div className="w-full bg-surface text-neutral-900 flex flex-col font-sans">
       {/* Main Single-Column Document Container */}
       <main className="mx-auto w-full max-w-4xl px-4 pt-3 sm:pt-5 pb-8 sm:px-6 space-y-6 flex-1">
         {/* Unified Breadcrumb + Action Row */}
@@ -794,7 +794,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
             <button
               type="button"
               onClick={() => copyText('page', pageUrl)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-surface px-2.5 py-1 text-xs font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-colors cursor-pointer"
             >
               {copiedKey === 'page' ? (
                 <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -809,7 +809,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => playSound('click', soundEnabled)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1 text-xs font-medium text-white hover:bg-neutral-800 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-3 py-1 text-xs font-medium text-white hover:bg-ink-800 transition-colors"
             >
               <Github className="h-3.5 w-3.5" />
               <span>GitHub</span>
@@ -876,12 +876,12 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
               </span>
             )}
 
-            <span className="inline-flex items-center rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-neutral-700 font-medium">
+            <span className="inline-flex items-center rounded-md border border-neutral-200 bg-surface px-2.5 py-1 text-neutral-700 font-medium">
               {repo.category}
             </span>
 
             {repo.language && (
-              <span className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-neutral-700 font-medium">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-surface px-2.5 py-1 text-neutral-700 font-medium">
                 <span
                   className="h-2 w-2 rounded-full shrink-0"
                   style={{ backgroundColor: languageColor(repo.language) }}
@@ -891,7 +891,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
             )}
 
             {selfHosted && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-neutral-700 font-medium">
+              <span className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-surface px-2.5 py-1 text-neutral-700 font-medium">
                 <Server className="h-3 w-3 text-neutral-400" />
                 Self-hostable
               </span>
@@ -903,7 +903,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => playSound('click', soundEnabled)}
-                className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-neutral-700 hover:text-neutral-950 hover:bg-neutral-50 transition-colors font-medium"
+                className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-surface px-2.5 py-1 text-neutral-700 hover:text-neutral-950 hover:bg-neutral-50 transition-colors font-medium"
               >
                 <Link2 className="h-3 w-3 text-neutral-400" />
                 <span>{live.homepage.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>
@@ -918,7 +918,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
           <div className="sm:hidden space-y-2.5">
             {/* Row 1: Stars & Forks in clean stat tiles */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="flex items-center gap-2 rounded-xl border border-neutral-200/80 bg-white p-2.5 shadow-2xs">
+              <div className="flex items-center gap-2 rounded-xl border border-neutral-200/80 bg-surface p-2.5 shadow-2xs">
                 <Star className="h-4 w-4 text-amber-500 fill-amber-400 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-neutral-950 font-mono-num leading-tight">
@@ -928,7 +928,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 rounded-xl border border-neutral-200/80 bg-white p-2.5 shadow-2xs">
+              <div className="flex items-center gap-2 rounded-xl border border-neutral-200/80 bg-surface p-2.5 shadow-2xs">
                 <GitFork className="h-4 w-4 text-neutral-400 shrink-0" />
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-neutral-950 font-mono-num leading-tight">
@@ -940,7 +940,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
             </div>
 
             {/* Row 2: License & Health in a divided box */}
-            <div className="rounded-xl border border-neutral-200/80 bg-white divide-y divide-neutral-100 overflow-hidden shadow-2xs text-xs">
+            <div className="rounded-xl border border-neutral-200/80 bg-surface divide-y divide-neutral-100 overflow-hidden shadow-2xs text-xs">
               {/* License Row */}
               <div className="p-2.5 flex items-center justify-between gap-2" title={safety.plainExplanation}>
                 <div className="flex items-center gap-2 min-w-0">
@@ -1024,7 +1024,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
         <div ref={tabsRef} className="h-0" aria-hidden="true" />
 
         {/* ── Sub-Navigation Tabs (Clean App Theme - non-sticky on mobile for clean scrolling) ── */}
-        <div className="relative xl:sticky xl:top-0 z-20 bg-white/95 backdrop-blur-md border-b border-neutral-200 -mx-4 px-4 sm:-mx-6 sm:px-6">
+        <div className="relative xl:sticky xl:top-0 z-20 bg-surface/95 backdrop-blur-md border-b border-neutral-200 -mx-4 px-4 sm:-mx-6 sm:px-6">
           <nav className="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar" aria-label="Sections">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
@@ -1047,7 +1047,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                     <span
                       className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-semibold ${
                         active
-                          ? 'bg-neutral-900 text-white'
+                          ? 'bg-ink-900 text-white'
                           : 'bg-neutral-100 text-neutral-600'
                       }`}
                     >
@@ -1057,7 +1057,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
                   {/* Clean active indicator underline matching TopSAAS brand */}
                   <span
-                    className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-neutral-950 transition-opacity ${
+                    className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-ink-950 transition-opacity ${
                       active ? 'opacity-100' : 'opacity-0'
                     }`}
                     aria-hidden="true"
@@ -1072,7 +1072,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
         {/* TAB 1: OVERVIEW */}
         <div hidden={activeTab !== 'overview'} className="animate-fadeIn">
-          <div className="rounded-2xl border border-neutral-200/90 bg-white p-6 sm:p-10 shadow-xs space-y-10">
+          <div className="rounded-2xl border border-neutral-200/90 bg-surface p-6 sm:p-10 shadow-xs space-y-10">
             {/* The Opportunity Overview (TL;DR) */}
             <section className="space-y-3">
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950">
@@ -1094,7 +1094,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                       playSound('click', soundEnabled);
                       setActiveTab('ideas');
                     }}
-                    className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:underline cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 font-semibold text-blue-gradient hover:underline cursor-pointer shrink-0"
                   >
                     <span>Explore all {dossier.ideas.length} ideas</span>
                     <ArrowRight className="h-4 w-4" />
@@ -1142,7 +1142,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
               <ul className="space-y-2.5">
                 {whoItsForList.map((persona, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-sm sm:text-base text-neutral-700 leading-relaxed">
-                    <span className="h-2 w-2 rounded-full bg-blue-600 mt-2 shrink-0 ring-4 ring-blue-50" />
+                    <span className="h-2 w-2 rounded-full bg-blue-gradient mt-2 shrink-0 ring-4 ring-blue-50" />
                     <span>{persona}</span>
                   </li>
                 ))}
@@ -1159,7 +1159,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                   {featuresList.map((feat, i) => (
                     <li key={i} className="space-y-1">
                       <h3 className="text-sm sm:text-base font-bold text-neutral-950 flex items-baseline gap-2">
-                        <span className="font-mono text-xs font-bold text-blue-600">
+                        <span className="font-mono text-xs font-bold text-blue-gradient">
                           {String(i + 1).padStart(2, '0')}.
                         </span>
                         <span>{feat.title}</span>
@@ -1188,7 +1188,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                   <ul className="space-y-2.5">
                     {dossier.goodFitIf.map((item, i) => (
                       <li key={i} className="flex items-start gap-2.5 text-sm text-neutral-700 leading-relaxed">
-                        <span className="h-2 w-2 rounded-full bg-blue-600 mt-2 shrink-0 ring-4 ring-blue-50" />
+                        <span className="h-2 w-2 rounded-full bg-blue-gradient mt-2 shrink-0 ring-4 ring-blue-50" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -1305,7 +1305,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                     });
                     setExpandedIdeas(nextMap);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-colors cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-surface px-2.5 py-1 text-xs font-medium text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-colors cursor-pointer shadow-xs"
                 >
                   {dossier.ideas.every((idea, i) => expandedIdeas[idea.id || String(i)]) ? (
                     <>
@@ -1333,7 +1333,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                 return (
                   <div
                     key={ideaKey}
-                    className="rounded-2xl border border-neutral-200/90 bg-white p-1 hover:border-neutral-300 transition-all shadow-2xs"
+                    className="rounded-2xl border border-neutral-200/90 bg-surface p-1 hover:border-neutral-300 transition-all shadow-2xs"
                   >
                     <div
                       className="rounded-xl overflow-hidden border border-black/[0.04]"
@@ -1348,7 +1348,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                       className="p-5 sm:p-6 cursor-pointer select-none transition-colors hover:bg-black/[0.02] flex flex-col gap-3.5"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white border border-neutral-200 text-xs font-mono font-bold text-neutral-800 shadow-xs shrink-0 mt-0.5">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface border border-neutral-200 text-xs font-mono font-bold text-neutral-800 shadow-xs shrink-0 mt-0.5">
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         <div className="min-w-0 flex-1 space-y-1">
@@ -1359,7 +1359,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                             {blueprint.summary}
                           </p>
                         </div>
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 hover:text-neutral-950 transition-colors shadow-xs">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-surface text-neutral-500 hover:text-neutral-950 transition-colors shadow-xs">
                           {isExpanded ? (
                             <ChevronUp className="h-4 w-4" />
                           ) : (
@@ -1370,7 +1370,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
                       {/* Price and ICP footer */}
                       {/* Mobile: Boxed card with separated rows */}
-                      <div className="sm:hidden mt-3 rounded-xl border border-neutral-200/90 bg-white divide-y divide-neutral-200/70 overflow-hidden shadow-2xs">
+                      <div className="sm:hidden mt-3 rounded-xl border border-neutral-200/90 bg-surface divide-y divide-neutral-200/70 overflow-hidden shadow-2xs">
                         <div className="p-3 text-left">
                           <span className="block text-[10.5px] font-mono font-semibold uppercase tracking-wider text-neutral-500">
                             PRICING
@@ -1409,7 +1409,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
                     {/* Expanded 20-Year Startup Operator Blueprint */}
                     {isExpanded && (
-                      <div className="border-t border-neutral-200/90 bg-white p-6 sm:p-8 space-y-7 animate-fadeIn">
+                      <div className="border-t border-neutral-200/90 bg-surface p-6 sm:p-8 space-y-7 animate-fadeIn">
                         {/* Section 1: Core Concept & Mechanics */}
                         <div className="space-y-2">
                           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">
@@ -1547,7 +1547,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                               const copyTextStr = `${blueprint.title}\n\nTarget ICP: ${blueprint.customer}\nPricing: ${blueprint.howToCharge}\n\nConcept:\n${blueprint.concept}\n\nUnfair Advantage:\n${blueprint.unfairAdvantage}\n\nGTM Playbook:\n${blueprint.gtmPlaybook.firstTenUsers}\n\nPitfalls to Avoid:\n${blueprint.founderPitfalls}`;
                               copyText(`blueprint-${ideaKey}`, copyTextStr);
                             }}
-                            className="inline-flex items-center gap-1.5 font-medium text-neutral-700 hover:text-neutral-950 transition-colors cursor-pointer bg-white px-3 py-1 rounded-md border border-neutral-200 shadow-2xs"
+                            className="inline-flex items-center gap-1.5 font-medium text-neutral-700 hover:text-neutral-950 transition-colors cursor-pointer bg-surface px-3 py-1 rounded-md border border-neutral-200 shadow-2xs"
                           >
                             {copiedKey === `blueprint-${ideaKey}` ? (
                               <>
@@ -1578,7 +1578,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
         {/* TAB 3: LICENSE */}
         <div hidden={activeTab !== 'license'} className="animate-fadeIn">
-          <div className="rounded-2xl border border-neutral-200/90 bg-white p-6 sm:p-10 shadow-xs space-y-8">
+          <div className="rounded-2xl border border-neutral-200/90 bg-surface p-6 sm:p-10 shadow-xs space-y-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-100 pb-4">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950">
@@ -1641,7 +1641,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                     <li key={right.title} className="space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-sm font-bold text-neutral-950">
-                          <RightIcon className="h-4 w-4 text-blue-600 shrink-0" />
+                          <RightIcon className="h-4 w-4 text-blue-gradient shrink-0" />
                           <span>{right.title}</span>
                         </div>
                         <span className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide ${state.className}`}>
@@ -1658,7 +1658,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
                 <li className="space-y-1">
                   <div className="flex items-center gap-2 text-sm font-bold text-neutral-950">
-                    <Scale className="h-4 w-4 text-blue-600 shrink-0" />
+                    <Scale className="h-4 w-4 text-blue-gradient shrink-0" />
                     <span>Trademark Boundaries</span>
                   </div>
                   <p className="text-sm text-neutral-600 leading-relaxed pl-6">
@@ -1678,7 +1678,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                   <ul className="space-y-2.5 text-sm text-neutral-700 leading-relaxed">
                     {dossier.caveats.map((c, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
-                        <span className="h-2 w-2 rounded-full bg-blue-600 mt-2 shrink-0 ring-4 ring-blue-50" />
+                        <span className="h-2 w-2 rounded-full bg-blue-gradient mt-2 shrink-0 ring-4 ring-blue-50" />
                         <span>{c}</span>
                       </li>
                     ))}
@@ -1713,7 +1713,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
               <span className="text-xs text-neutral-400 font-medium">Codebase composition</span>
             </div>
 
-            <div className="rounded-xl border border-neutral-200/90 bg-white p-5 sm:p-6 space-y-6">
+            <div className="rounded-xl border border-neutral-200/90 bg-surface p-5 sm:p-6 space-y-6">
               {/* Language Breakdown */}
               {breakdown.length > 0 && (
                 <div className="space-y-3">
@@ -1808,7 +1808,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                     return (
                     <div
                       key={alt.name}
-                      className="rounded-2xl border border-neutral-200/90 bg-white p-1 shadow-2xs hover:border-neutral-300 transition-colors flex flex-col"
+                      className="rounded-2xl border border-neutral-200/90 bg-surface p-1 shadow-2xs hover:border-neutral-300 transition-colors flex flex-col"
                     >
                       <div
                         className="flex-1 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 border border-black/[0.04]"
@@ -1833,7 +1833,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                                 className="inline-flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-950 truncate"
                                 title={`Visit ${alt.name}`}
                               >
-                                <span className="h-5 w-5 rounded border border-neutral-200/80 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
+                                <span className="h-5 w-5 rounded border border-neutral-200/80 bg-surface flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
                                   <img
                                     src={getWebsiteFavicon(alt.domain, 32)}
                                     alt={alt.name}
@@ -1890,7 +1890,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
               </span>
             </div>
 
-            <div className="rounded-xl border border-neutral-200/90 bg-white p-5 sm:p-6 space-y-5">
+            <div className="rounded-xl border border-neutral-200/90 bg-surface p-5 sm:p-6 space-y-5">
               <p className="text-sm text-neutral-700 leading-relaxed whitespace-pre-line">
                 {buildGuide.intro}
               </p>
@@ -1924,7 +1924,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
                 <button
                   type="button"
                   onClick={() => navigateTo(`/guides/${buildGuide.slug}`)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-neutral-950 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-ink-950 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-ink-800 transition-colors cursor-pointer shrink-0"
                 >
                   <span>Read full step-by-step guide</span>
                   <ArrowRight className="h-3.5 w-3.5" />

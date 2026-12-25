@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 export const GridFillerCell: React.FC = () => (
   <div
     aria-hidden="true"
-    className="bg-white"
+    className="bg-surface"
     style={{
       backgroundImage:
         'repeating-linear-gradient(45deg, rgba(37, 99, 235, 0.04) 0px, rgba(37, 99, 235, 0.04) 1px, transparent 1px, transparent 10px)',

@@ -1,0 +1,402 @@
+/* ────────────────────────────────────────────────────────────────
+   Dark mode
+   Tailwind colors read CSS variables, so the palette flips here.
+   Surfaces use --color-surface / --color-neutral-*; dark CTA
+   sections use the fixed --color-ink-* colors.
+   Palette: neutral Figma-style greys (#1e1e1e canvas, #2c2c2c wells,
+   #383838 borders), no blue tint.
+   ──────────────────────────────────────────────────────────────── */
+
+html.dark {
+  color-scheme: dark;
+
+  /* Cards, panels */
+  --color-surface: #242424;
+
+  /* Neutral ramp, flipped: 50 = darkest canvas, 950 = lightest ink */
+  --color-neutral-50: #1e1e1e;
+  --color-neutral-100: #2c2c2c;
+  --color-neutral-200: #383838;
+  --color-neutral-300: #4a4a4a;
+  --color-neutral-400: #6e6e6e;
+  --color-neutral-500: #8f8f8f;
+  --color-neutral-600: #ababab;
+  --color-neutral-700: #c7c7c7;
+  --color-neutral-800: #e0e0e0;
+  --color-neutral-900: #f0f0f0;
+  --color-neutral-950: #fafafa;
+
+  /* Dark sections stay dark and sit a little below the page */
+  --color-ink-800: #2c2c2c;
+  --color-ink-900: #1a1a1a;
+  --color-ink-950: #121212;
+
+  /* Brand blue tints */
+  --color-mint-50: #1b232e;
+  --color-mint-100: #212b38;
+  --color-mint-200: #2b3a4d;
+  --color-coral-50: #1b232e;
+  --color-coral-100: #212b38;
+  --color-coral-200: #2b3a4d;
+  --color-primary-50: #1b232e;
+  --color-primary-100: #212b38;
+  --color-primary-200: #2b3a4d;
+
+  /* Green / emerald tints and text shades */
+  --color-emerald-50: #17241d;
+  --color-emerald-100: #1c2e24;
+  --color-emerald-200: #24402f;
+  --color-emerald-800: #86efac;
+  --color-emerald-900: #bbf7d0;
+
+  /* Tailwind default accent palettes: light tints become dark tints */
+  --color-blue-50: #1b232e;
+  --color-blue-100: #212b38;
+  --color-blue-200: #2b3a4d;
+  --color-blue-800: #93c5fd;
+  --color-blue-900: #bfdbfe;
+
+  --color-sky-50: #17232c;
+  --color-sky-100: #1c2c37;
+  --color-sky-200: #243b4a;
+
+  --color-amber-50: #282112;
+  --color-amber-100: #332a16;
+  --color-amber-200: #45391c;
+
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+
+  --color-red-50: #2a1a1b;
+  --color-red-100: #371f21;
+  --color-red-200: #4d292c;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+
+  --color-orange-50: #292014;
+  --color-orange-100: #372a18;
+  --color-orange-200: #4a371e;
+
+  --color-violet-50: #211d33;
+  --color-violet-100: #2a2441;
+  --color-violet-200: #372f57;
+
+  --color-indigo-50: #1d2033;
+  --color-indigo-100: #252942;
+  --color-indigo-200: #303658;
+
+  --color-rose-50: #2a1b22;
+  --color-rose-100: #371f2a;
+  --color-rose-200: #4d2b39;
+
+  --color-green-50: #17241d;
+  --color-green-100: #1c2e24;
+  --color-green-200: #24402f;
+  --color-green-800: #86efac;
+  --color-green-900: #bbf7d0;
+
+  --color-yellow-50: #282312;
+  --color-yellow-100: #352e16;
+  --color-yellow-200: #483d1b;
+
+  --color-teal-50: #162321;
+  --color-teal-100: #1b2d2b;
+  --color-teal-200: #23403d;
+
+  --color-cyan-50: #162328;
+  --color-cyan-100: #1b2e35;
+  --color-cyan-200: #23404a;
+
+  --color-pink-50: #2a1b24;
+  --color-pink-100: #371f2e;
+  --color-pink-200: #4d2b3f;
+
+  --color-fuchsia-50: #281b30;
+  --color-fuchsia-100: #34213e;
+  --color-fuchsia-200: #472c56;
+}
+
+/* ── Text helpers that must stay readable on dark cards ── */
+html.dark .text-neutral-300 {
+  color: #a6a6a6;
+}
+html.dark .text-neutral-200 {
+  color: #c4c4c4;
+}
+html.dark .placeholder\:text-neutral-300::placeholder {
+  color: #6e6e6e;
+}
+html.dark .text-black {
+  color: var(--color-neutral-950);
+}
+html.dark .hover\:text-black:hover {
+  color: var(--color-neutral-950);
+}
+html.dark .group:hover .group-hover\:text-black {
+  color: var(--color-neutral-950);
+}
+html.dark .border-black {
+  border-color: var(--color-neutral-300);
+}
+html.dark .hover\:border-black:hover {
+  border-color: var(--color-neutral-400);
+}
+html.dark .focus\:ring-black:focus,
+html.dark .ring-black {
+  --tw-ring-color: var(--color-neutral-400);
+}
+
+/* ── Accent text colors: brighter on dark surfaces ── */
+html.dark .text-emerald-500,
+html.dark .text-emerald-600 {
+  color: #34d399;
+}
+html.dark .text-emerald-700 {
+  color: #6ee7b7;
+}
+html.dark .text-red-500,
+html.dark .text-red-600 {
+  color: #f87171;
+}
+html.dark .text-red-700 {
+  color: #fca5a5;
+}
+html.dark .text-amber-500,
+html.dark .text-amber-600 {
+  color: #fbbf24;
+}
+html.dark .text-amber-700 {
+  color: #fcd34d;
+}
+html.dark .text-blue-600 {
+  color: #60a5fa;
+}
+html.dark .text-blue-700 {
+  color: #93c5fd;
+}
+html.dark .text-blue-100 {
+  color: #bfdbfe;
+}
+html.dark .text-orange-500,
+html.dark .text-orange-600 {
+  color: #fb923c;
+}
+html.dark .text-rose-500,
+html.dark .text-rose-600 {
+  color: #fb7185;
+}
+html.dark .text-rose-700 {
+  color: #fecdd3;
+}
+html.dark .text-violet-600 {
+  color: #a78bfa;
+}
+html.dark .text-violet-700 {
+  color: #c4b5fd;
+}
+html.dark .text-indigo-600 {
+  color: #818cf8;
+}
+html.dark .text-sky-500,
+html.dark .text-sky-600 {
+  color: #38bdf8;
+}
+html.dark .text-sky-700 {
+  color: #7dd3fc;
+}
+html.dark .text-green-600 {
+  color: #4ade80;
+}
+html.dark .text-green-700 {
+  color: #86efac;
+}
+
+html.dark .hover\:text-red-600:hover,
+html.dark .hover\:text-red-700:hover {
+  color: #fca5a5;
+}
+html.dark .hover\:text-blue-600:hover {
+  color: #93c5fd;
+}
+html.dark .hover\:text-orange-600:hover {
+  color: #fdba74;
+}
+html.dark .group:hover .group-hover\:text-amber-500 {
+  color: #fbbf24;
+}
+html.dark .group:hover .group-hover\:text-blue-600 {
+  color: #93c5fd;
+}
+html.dark .group:hover .group-hover\:text-blue-100 {
+  color: #dbeafe;
+}
+
+/* ── Custom component classes ── */
+html.dark .bento-tile,
+html.dark .bento-tile-winner {
+  background-color: var(--color-surface);
+  border-color: var(--color-neutral-200);
+}
+html.dark .bento-tile:hover,
+html.dark .bento-tile-winner:hover,
+html.dark .bento-tile-sponsor:hover {
+  background-color: var(--color-neutral-100) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 8px 24px -4px rgba(0, 0, 0, 0.5);
+}
+html.dark .product-card-hover:hover {
+  background-color: var(--color-neutral-100) !important;
+  border-color: var(--color-neutral-300) !important;
+  box-shadow: 0 8px 28px -4px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .btn-secondary {
+  background: linear-gradient(180deg, #2c2c2c 0%, #242424 100%);
+  border-color: #3d3d3d;
+  color: #f2f2f2;
+}
+html.dark .btn-secondary:hover:not(:disabled) {
+  border-color: #4d4d4d;
+  background: linear-gradient(180deg, #343434 0%, #2a2a2a 100%);
+}
+html.dark .btn-secondary:active:not(:disabled) {
+  background: linear-gradient(180deg, #242424 0%, #2c2c2c 100%);
+}
+
+html.dark .text-blue-gradient {
+  background-image: linear-gradient(180deg, #7db1ff 0%, #4b8cf7 100%);
+  text-decoration-color: #4b8cf7;
+}
+html.dark .text-blue-gradient svg {
+  color: #6ea8ff;
+  -webkit-text-fill-color: #6ea8ff;
+}
+html.dark svg.text-blue-gradient {
+  background-image: none;
+  color: #6ea8ff;
+  -webkit-text-fill-color: currentColor;
+}
+
+html.dark .shimmer-text-ai {
+  background: linear-gradient(
+    110deg,
+    #c7c7c7 30%,
+    #60a5fa 46%,
+    #22d3ee 50%,
+    #a78bfa 54%,
+    #c7c7c7 70%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Rich text (product pages, blog, guides) */
+html.dark .rich-content h2,
+html.dark .rich-content h3,
+html.dark .rich-content h4,
+html.dark .rich-content strong,
+html.dark .rich-content b {
+  color: #f5f5f5;
+}
+html.dark .rich-content blockquote {
+  border-left-color: #444444;
+  color: #ababab;
+}
+html.dark .rich-content a {
+  color: #7cb0ff;
+}
+html.dark .rich-content code {
+  border-color: #3d3d3d;
+  background: #2c2c2c;
+  color: #e8e8e8;
+}
+html.dark .rich-content pre {
+  border-color: #383838;
+  background: #1a1a1a;
+}
+html.dark .rich-content hr {
+  border-top-color: #383838;
+}
+html.dark .rich-editor:empty::before {
+  color: #6e6e6e;
+}
+
+/* Hard-coded light backgrounds on a few pages */
+html.dark .bg-\[\#F6F7F9\],
+html.dark .bg-\[\#FAFAFA\],
+html.dark .bg-\[\#FAFAFB\],
+html.dark .bg-\[\#ececed\],
+html.dark .hover\:bg-\[\#F6F7F9\]:hover,
+html.dark .group:hover .group-hover\:bg-\[\#F6F7F9\] {
+  background-color: var(--color-neutral-100);
+}
+html.dark .bg-\[\#FDF7F4\],
+html.dark .bg-\[\#FAF0EB\] {
+  background-color: #2a231c;
+}
+
+/* Pricing hero banner: soft blue wash on dark (the light gradient uses
+   via-slate-50/40, which paints a light grey band on dark surfaces). */
+html.dark .pricing-hero-card {
+  background-image: linear-gradient(
+    to bottom,
+    rgba(59, 130, 246, 0.16) 0%,
+    rgba(59, 130, 246, 0.05) 45%,
+    var(--color-surface) 100%
+  );
+}
+html.dark .pricing-hero-dots {
+  background-image: radial-gradient(#3a404a 1px, transparent 1px);
+}
+
+/* Highlighted pricing cards (Pricing, Submit, Sponsor sections):
+   a lighter grey step above the page so the card pops, fading into the
+   surface, with a blue edge glow on the selected card. */
+html.dark .pricing-gradient-card {
+  background-color: #2b2b2b;
+  background-image: linear-gradient(
+    180deg,
+    #35383d 0%,
+    #2c2c2c 42%,
+    #242424 100%
+  );
+}
+html.dark .pricing-gradient-card.ring-2 {
+  box-shadow:
+    0 0 0 1px rgba(96, 165, 250, 0.55),
+    0 0 0 2px rgba(59, 130, 246, 0.45),
+    0 20px 44px -16px rgba(0, 0, 0, 0.8),
+    0 0 46px -14px rgba(59, 130, 246, 0.45);
+}
+html.dark .border-slate-200\/90 {
+  border-color: var(--color-neutral-200);
+}
+
+/* Sponsor rail ad card: no white end in dark mode; the brand tint fades
+   into the dark surface with a slightly stronger tint so it still pops. */
+html.dark .sponsor-rail-card {
+  background: linear-gradient(
+    to right,
+    rgba(var(--sponsor-rgb, 37, 99, 235), calc(var(--sponsor-a, 0.14) + 0.1)) 0%,
+    rgba(var(--sponsor-rgb, 37, 99, 235), calc(var(--sponsor-a2, 0.035) + 0.04)) 55%,
+    #242424 100%
+  );
+  border-color: rgba(var(--sponsor-rgb, 37, 99, 235), calc(var(--sponsor-b, 0.24) + 0.12));
+}
+
+/* Primary blue gradient stays bright on dark surfaces (buttons, check marks) */
+html.dark .bg-blue-gradient {
+  background-color: #2563eb;
+  background-image: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+}
+
+/* Theme switch: keep the thumb lighter than its track */
+html.dark .theme-toggle-thumb {
+  background-color: #4a4a4a;
+}
+
+/* Scrollbar track in dark mode */
+html.dark ::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+}

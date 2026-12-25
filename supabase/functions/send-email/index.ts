@@ -25,6 +25,8 @@ export type EmailType =
   | "sponsor_expiring"
   | "sponsor_ended"
   | "weekly_digest"
+  | "launch_live"
+  | "launch_ending_soon"
   | "welcome_founder"
   | "welcome_user"
   | "sponsor_outreach"
@@ -393,6 +395,46 @@ function buildEmailContent(
           ctaUrl: productUrl,
         }),
         text: `${title}\n\nView your listing: ${productUrl}`,
+      };
+    }
+
+    case "launch_live": {
+      const weekNum = Number(data.weekNumber || 1);
+      return {
+        subject: `🚀 ${productName} is live in Week ${weekNum} on TopSAAS!`,
+        html: wrapLayout({
+          preheader: `${productName} is officially live in this week's TopSAAS launch round.`,
+          badge: `Week ${weekNum} Live`,
+          tone: "green",
+          heading: `${productName} is live on Week ${weekNum}!`,
+          bodyHtml: `<p style="margin:0 0 12px;">Your scheduled launch round for <strong>${escapeHtml(productName)}</strong> is now open on TopSAAS.</p>
+            <p style="margin:0;">Share your listing with your audience and early supporters today—upvotes during Week ${weekNum} count toward the weekly leaderboard and Top 3 spotlight.</p>`,
+          ctaLabel: "View Live Launch",
+          ctaUrl: productUrl,
+        }),
+        text: `${productName} is now live in Week ${weekNum} on TopSAAS!\n\nShare your listing to climb this week's leaderboard: ${productUrl}`,
+      };
+    }
+
+    case "launch_ending_soon": {
+      const weekNum = Number(data.weekNumber || 1);
+      const rank = Number(data.rank || 0);
+      const upvotes = Number(data.upvotes || 0);
+      const hoursLeft = Math.max(1, Number(data.hoursLeft || 24));
+      const rankNote = rank > 0 ? `You're currently <strong>#${rank}</strong> with <strong>${upvotes} upvotes</strong>.` : `You currently have <strong>${upvotes} upvotes</strong>.`;
+      return {
+        subject: `⏳ Final ${hoursLeft}h in Week ${weekNum} for ${productName}`,
+        html: wrapLayout({
+          preheader: `Week ${weekNum} closes soon—make one final push for ${productName}.`,
+          badge: "Final Push",
+          tone: "amber",
+          heading: `Less than ${hoursLeft}h left in Week ${weekNum}!`,
+          bodyHtml: `<p style="margin:0 0 12px;"><strong>${escapeHtml(productName)}</strong> is in the final stretch of Week ${weekNum}. ${rankNote}</p>
+            <p style="margin:0;">One last share on X, LinkedIn, or your community before the week closes can lock in a Top 3 finish.</p>`,
+          ctaLabel: "Push Your Launch",
+          ctaUrl: productUrl,
+        }),
+        text: `Less than ${hoursLeft}h left in Week ${weekNum} for ${productName} (${upvotes} upvotes${rank > 0 ? `, #${rank}` : ""}).\n\nShare your listing before the week closes: ${productUrl}`,
       };
     }
 

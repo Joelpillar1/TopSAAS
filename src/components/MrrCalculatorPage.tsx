@@ -290,7 +290,7 @@ const SOURCES = [
 ];
 
 const inputClass =
-  'w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-3 text-base font-bold text-neutral-950 outline-none transition-colors placeholder:font-medium placeholder:text-neutral-300 focus:border-mint-500 focus:ring-2 focus:ring-mint-500/15';
+  'w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-3 text-base font-bold text-neutral-950 outline-none transition-colors placeholder:font-medium placeholder:text-neutral-300 focus:border-mint-500 focus:ring-2 focus:ring-mint-500/15';
 
 const toAmount = (value: string) => Math.max(0, Number(value) || 0);
 const toCustomerCount = (value: string) => Math.max(0, Math.floor(Number(value) || 0));
@@ -482,7 +482,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
       {/* Hero */}
       <header className="mx-auto mt-6 max-w-3xl text-center">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200/70 bg-blue-50/40 p-1 pr-3.5 text-xs shadow-2xs">
-          <span className="rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+          <span className="rounded-full bg-blue-gradient px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
             Calculator
           </span>
           <span className="font-semibold text-neutral-800 text-[12px]">
@@ -499,7 +499,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
         </p>
 
         <div className="mx-auto mt-5 max-w-2xl rounded-2xl border border-mint-500/30 bg-mint-500/[0.06] px-5 py-4 text-left">
-          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-mint-700">
+          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-blue-gradient">
             Quick answer
           </p>
           <p className="mt-1.5 text-sm font-medium leading-relaxed text-neutral-700">
@@ -521,7 +521,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
       {/* Calculator */}
       <section id="calculator" aria-labelledby="mrr-inputs-heading" className="mt-8 scroll-mt-24">
         <div className="grid items-stretch gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-blue-700 bg-gradient-to-br from-[#2563eb] to-[#1d4ed8] text-white p-4 shadow-sm sm:p-6">
+          <div className="rounded-2xl border border-blue-700 bg-blue-gradient text-white p-4 shadow-sm sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <h2 id="mrr-inputs-heading" className="text-sm font-black text-white">
@@ -540,7 +540,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
                   id="mrr-currency"
                   value={currency}
                   onChange={(e) => setConfig((prev) => ({ ...prev, currency: e.target.value }))}
-                  className="rounded-lg border border-white/25 bg-white px-2.5 py-1.5 text-[11px] font-bold text-neutral-800 outline-none transition-colors focus:border-white focus:ring-2 focus:ring-white/30"
+                  className="rounded-lg border border-white/25 bg-surface px-2.5 py-1.5 text-[11px] font-bold text-neutral-800 outline-none transition-colors focus:border-white focus:ring-2 focus:ring-white/30"
                 >
                   {CURRENCIES.map((option) => (
                     <option key={option.code} value={option.code}>
@@ -583,7 +583,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
                       }
                     }}
                     placeholder="99"
-                    className={`${inputClass} pl-9 border-white/20 bg-white text-neutral-950 focus:border-white focus:ring-white/30`}
+                    className={`${inputClass} pl-9 border-white/20 bg-surface text-neutral-950 focus:border-white focus:ring-white/30`}
                   />
                 </div>
               </div>
@@ -607,7 +607,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
                     }
                   }}
                   placeholder="20"
-                  className={`${inputClass} mt-2 border-white/20 bg-white text-neutral-950 focus:border-white focus:ring-white/30`}
+                  className={`${inputClass} mt-2 border-white/20 bg-surface text-neutral-950 focus:border-white focus:ring-white/30`}
                 />
               </div>
             </div>
@@ -624,7 +624,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
             className="flex h-full flex-col rounded-2xl border border-neutral-200 bg-neutral-100 p-5 sm:p-6 lg:sticky lg:top-20"
           >
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">
-              <Wallet className="h-4 w-4 text-mint-600" />
+              <Wallet className="h-4 w-4 text-blue-gradient" />
               Your MRR is
             </div>
             <p
@@ -637,7 +637,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
 
             <div className="mt-6 border-t border-neutral-200 pt-5">
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">
-                <CalendarDays className="h-4 w-4 text-mint-600" />
+                <CalendarDays className="h-4 w-4 text-blue-gradient" />
                 Your annualized ARR is
               </div>
               <p className="mt-2 text-3xl font-black tracking-tight tabular-nums text-neutral-950 sm:text-4xl">
@@ -647,7 +647,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
             </div>
 
             <div className="mt-auto pt-6">
-              <div className="rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-[11px] font-semibold text-neutral-500">
+              <div className="rounded-xl border border-neutral-200 bg-surface px-3 py-2.5 text-[11px] font-semibold text-neutral-500">
                 {customerCount.toLocaleString()} active customer
                 {customerCount === 1 ? '' : 's'} × {formatMoney(averageRevenue)}/mo ={' '}
                 {formatMoney(mrr)} MRR
@@ -662,8 +662,8 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
       </section>
 
       {/* Article */}
-      <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_220px]">
-        <article className="min-w-0 space-y-10">
+      <div className="mt-12">
+        <article className="min-w-0 space-y-10 text-justify hyphens-auto">
           {/* Key takeaways */}
           <section aria-labelledby="key-takeaways-heading" className="scroll-mt-24">
             <h2 id="key-takeaways-heading" className="text-xl font-black tracking-tight text-neutral-950 sm:text-2xl">
@@ -672,7 +672,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
             <ul className="mt-4 space-y-2.5">
               {KEY_TAKEAWAYS.map((item) => (
                 <li key={item} className="flex gap-2.5 text-sm font-medium leading-relaxed text-neutral-600">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-mint-500" />
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-gradient" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -784,7 +784,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
             </p>
 
             <div className="space-y-4">
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5">
                 <h3 className="text-sm font-black text-neutral-950">Example 1: single-plan indie SaaS</h3>
                 <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-600">
                   A product charges $29 per month and has 120 paying customers.
@@ -797,7 +797,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5">
                 <h3 className="text-sm font-black text-neutral-950">Example 2: blended multi-plan SaaS</h3>
                 <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-600">
                   A product has 80 customers on $19, 40 on $49, and 10 on $199.
@@ -813,7 +813,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5">
                 <h3 className="text-sm font-black text-neutral-950">Example 3: annual contracts</h3>
                 <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-600">
                   A product sells an annual plan at $1,200 to 40 customers.
@@ -926,18 +926,18 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
               sales.
             </DirectAnswer>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5">
                 <h3 className="text-sm font-black text-neutral-950">Include</h3>
                 <ul className="mt-3 space-y-2">
                   {INCLUDE_ITEMS.map((item) => (
                     <li key={item} className="flex gap-2 text-sm font-medium leading-relaxed text-neutral-600">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-mint-500" />
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-gradient" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+              <div className="rounded-2xl border border-neutral-200 bg-surface p-5">
                 <h3 className="text-sm font-black text-neutral-950">Exclude</h3>
                 <ul className="mt-3 space-y-2">
                   {EXCLUDE_ITEMS.map((item) => (
@@ -973,7 +973,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
                   {MRR_COMPONENTS.map((row) => (
                     <tr key={row.name}>
                       <td className="whitespace-nowrap px-4 py-3 font-bold text-neutral-950">{row.name}</td>
-                      <td className={`whitespace-nowrap px-4 py-3 font-mono text-[12px] font-bold ${row.direction === 'Adds' ? 'text-mint-700' : 'text-red-600'}`}>
+                      <td className={`whitespace-nowrap px-4 py-3 font-mono text-[12px] font-bold ${row.direction === 'Adds' ? 'text-blue-gradient' : 'text-red-600'}`}>
                         {row.direction === 'Adds' ? '+' : '−'}
                       </td>
                       <td className="px-4 py-3 font-medium">
@@ -1004,7 +1004,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
             </DirectAnswer>
             <div className="grid gap-3 sm:grid-cols-2">
               {PRICING_MODELS.map((model) => (
-                <div key={model.title} className="rounded-xl border border-neutral-200 bg-white p-4">
+                <div key={model.title} className="rounded-xl border border-neutral-200 bg-surface p-4">
                   <h3 className="text-sm font-bold text-neutral-950">{model.title}</h3>
                   <p className="mt-1 text-sm font-medium leading-relaxed text-neutral-600">
                     {model.body}
@@ -1026,7 +1026,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
             </DirectAnswer>
             <div className="space-y-3">
               {MISTAKES.map((item) => (
-                <div key={item.title} className="rounded-xl border border-neutral-200 bg-white p-4">
+                <div key={item.title} className="rounded-xl border border-neutral-200 bg-surface p-4">
                   <h3 className="text-sm font-bold text-neutral-950">{item.title}</h3>
                   <p className="mt-1 text-sm font-medium leading-relaxed text-neutral-600">{item.body}</p>
                 </div>
@@ -1045,7 +1045,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
             </DirectAnswer>
             <div className="space-y-3">
               {GROWTH_LEVERS.map((item) => (
-                <div key={item.title} className="rounded-xl border border-neutral-200 bg-white p-4">
+                <div key={item.title} className="rounded-xl border border-neutral-200 bg-surface p-4">
                   <h3 className="text-sm font-bold text-neutral-950">{item.title}</h3>
                   <p className="mt-1 text-sm font-medium leading-relaxed text-neutral-600">{item.body}</p>
                 </div>
@@ -1120,29 +1120,6 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
           </section>
         </article>
 
-        {/* Table of contents */}
-        <aside className="hidden lg:block">
-          <nav
-            aria-label="On this page"
-            className="sticky top-24 rounded-2xl border border-neutral-200 bg-white p-4"
-          >
-            <p className="text-[11px] font-black uppercase tracking-[0.14em] text-neutral-500">
-              On this page
-            </p>
-            <ul className="mt-3 space-y-2 text-xs font-semibold text-neutral-600">
-              {TOC.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className="transition-colors hover:text-neutral-950"
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </aside>
       </div>
 
       {/* Related tools */}
@@ -1164,7 +1141,7 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
                 playSound('click', soundEnabled);
                 navigateTo(tool.route);
               }}
-              className="group flex h-full flex-col rounded-2xl border border-neutral-200 bg-white p-5 text-left transition-all hover:border-neutral-300 hover:bg-neutral-50/70"
+              className="group flex h-full flex-col rounded-2xl border border-neutral-200 bg-surface p-5 text-left transition-all hover:border-neutral-300 hover:bg-neutral-50/70"
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="text-sm font-black text-neutral-950">{tool.title}</span>

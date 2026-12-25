@@ -150,3 +150,30 @@ export const SUBMIT_STEPS: Array<{ title: string; body: string }> = [
     body: 'Choose a launch week, pick free or the $9 Verified Launch, and submit. Free reviews take 7–14 days; Verified Launch reviews are fast-tracked within 24 hours.',
   },
 ];
+
+export const DIRECTORY_SUBMISSION_FAQS: CoreFaq[] = [
+  {
+    q: 'Do you guarantee that I get listed?',
+    a: 'No. Each directory decides whether and when it lists a product. What we guarantee is the work: every directory in your plan is submitted by hand, with a screenshot as proof.',
+  },
+  {
+    q: 'How much does it cost?',
+    a: 'There are two plans. 30 directories cost $39. 50 directories cost $59. You pay once. There is no subscription.',
+  },
+  {
+    q: 'What do you need from me?',
+    a: 'Your product URL and an email address. We fill each listing from your website. You check the details and add anything only you know, like a screenshot.',
+  },
+  {
+    q: 'Why do some directories ask for a badge?',
+    a: 'Some directories give a free listing when your site shows their badge. The badge wall puts all of those badges in one block in your footer. We tell you which badges to add.',
+  },
+  {
+    q: 'How do I follow the progress?',
+    a: 'Every submission has a status: queued, submitted, in review, live or declined. We email you when a listing goes live or when a directory declines it.',
+  },
+  {
+    q: 'Can I add more directories later?',
+    a: 'Yes. Buy another plan later. We skip directories that are already in your order, so you never pay twice.',
+  },
+];

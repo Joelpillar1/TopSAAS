@@ -43,7 +43,7 @@ export const AnalyticsChartCard: React.FC<AnalyticsChartCardProps> = ({
   const ticks = [safeYMax, Math.round(safeYMax * 0.75), Math.round(safeYMax * 0.5), Math.round(safeYMax * 0.25), 0];
 
   return (
-    <div className="rounded-2xl border border-neutral-200/90 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
+    <div className="rounded-2xl border border-neutral-200/90 bg-surface p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
       <div className="flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
           <span className={`h-2 w-2 rounded-full shrink-0 ${dotClassName}`} />
@@ -113,7 +113,7 @@ export const AnalyticsChartCard: React.FC<AnalyticsChartCardProps> = ({
                 >
                   {isHovered && (
                     <div
-                      className={`pointer-events-none absolute -top-8 ${tooltipAlign} z-30 whitespace-nowrap rounded-lg bg-neutral-950 px-2.5 py-1 text-[11px] font-semibold text-white shadow-lg`}
+                      className={`pointer-events-none absolute -top-8 ${tooltipAlign} z-30 whitespace-nowrap rounded-lg bg-ink-950 px-2.5 py-1 text-[11px] font-semibold text-white shadow-lg`}
                     >
                       <span className="text-neutral-300">{pt.dateLabel}</span>
                       <span className="mx-1 text-neutral-500">·</span>

@@ -50,10 +50,10 @@ const renderFormattedText = (text: string): React.ReactNode => {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-600 underline font-semibold hover:text-blue-800 transition-colors inline-flex items-center gap-0.5"
+            className="text-blue-gradient underline font-semibold hover:text-blue-gradient transition-colors inline-flex items-center gap-0.5"
           >
             <span>{label}</span>
-            <ExternalLink className="h-3 w-3 inline ml-0.5 text-blue-500" />
+            <ExternalLink className="h-3 w-3 inline ml-0.5 text-blue-gradient" />
           </a>
         );
       } else {
@@ -65,7 +65,7 @@ const renderFormattedText = (text: string): React.ReactNode => {
               e.preventDefault();
               navigateTo(url);
             }}
-            className="text-blue-600 underline font-semibold hover:text-blue-800 transition-colors cursor-pointer"
+            className="text-blue-gradient underline font-semibold hover:text-blue-gradient transition-colors cursor-pointer"
           >
             {label}
           </a>
@@ -270,7 +270,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
               playSound('click', soundEnabled);
               navigateTo('/blog');
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-neutral-900 px-4 py-2 text-xs font-bold text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-ink-900 px-4 py-2 text-xs font-bold text-white hover:bg-ink-800 transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to All Articles
@@ -281,7 +281,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
   }
 
   return (
-    <article className="w-full pb-16 pt-2 sm:pt-4">
+    <article className="w-full pb-16 pt-2 sm:pt-4 text-justify hyphens-auto">
       <div className="w-full max-w-4xl mx-auto px-4 sm:px-6">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="pb-4 flex items-center gap-1.5 text-xs text-neutral-500 flex-wrap">
@@ -319,7 +319,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
         {/* Article Header (Outside Global Body Frame) */}
         <header className="pb-6 border-b border-neutral-200/80">
           <div className="mb-4">
-            <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200/80 px-3 py-0.5 text-xs font-bold text-blue-700">
+            <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200/80 px-3 py-0.5 text-xs font-bold text-blue-gradient">
               {post.category}
             </span>
           </div>
@@ -341,7 +341,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                 </p>
                 <svg
                   viewBox="0 0 24 24"
-                  className="h-4 w-4 shrink-0 text-blue-600"
+                  className="h-4 w-4 shrink-0 text-blue-gradient"
                   aria-label="Verified author"
                   role="img"
                 >
@@ -369,7 +369,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
               <button
                 type="button"
                 onClick={handleShareTwitter}
-                className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 transition-colors cursor-pointer shadow-2xs"
+                className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 transition-colors cursor-pointer shadow-2xs"
                 title="Share on X"
               >
                 <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
@@ -381,13 +381,13 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 transition-colors cursor-pointer shadow-2xs"
+                className="flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 transition-colors cursor-pointer shadow-2xs"
                 title="Copy Article Link"
               >
                 {copiedLink ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-blue-600" />
-                    <span className="text-blue-600">Copied!</span>
+                    <Check className="h-3.5 w-3.5 text-blue-gradient" />
+                    <span className="text-blue-gradient">Copied!</span>
                   </>
                 ) : (
                   <>
@@ -402,7 +402,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
 
         {/* Feature Image (if provided) */}
         {post.coverImage && (
-          <div className="mt-8 rounded-2xl border border-neutral-200/90 overflow-hidden shadow-xs bg-white">
+          <div className="mt-8 rounded-2xl border border-neutral-200/90 overflow-hidden shadow-xs bg-surface">
             <img
               src={post.coverImage}
               alt={post.title}
@@ -412,7 +412,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
         )}
 
         {/* Global Frame for the Entire Blog Body */}
-        <div className="mt-8 rounded-2xl border border-neutral-200/90 bg-white p-6 sm:p-10 shadow-xs space-y-10">
+        <div className="mt-8 rounded-2xl border border-neutral-200/90 bg-surface p-6 sm:p-10 shadow-xs space-y-10">
           {/* AEO / AI Overview Direct Answer (Unframed, no icon) */}
           {post.directAnswer && (
             <div className="space-y-2">
@@ -437,7 +437,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                     key={idx}
                     className="flex items-start gap-2.5 text-sm sm:text-base text-neutral-700"
                   >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600 border border-blue-200 font-bold text-xs mt-0.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-gradient border border-blue-200 font-bold text-xs mt-0.5">
                       ✓
                     </span>
                     <span className="leading-relaxed">{renderFormattedText(point)}</span>
@@ -464,7 +464,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                     href={post.downloadLinks.appStoreUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors"
+                    className="inline-flex items-center gap-2 rounded-xl bg-ink-950 hover:bg-ink-800 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors"
                   >
                     <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0" aria-hidden="true">
                       <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.05.62-2.71 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.07-.52 2.71-1.3Z" />
@@ -477,7 +477,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                     href={post.downloadLinks.googlePlayUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors"
+                    className="inline-flex items-center gap-2 rounded-xl bg-ink-950 hover:bg-ink-800 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-colors"
                   >
                     <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 shrink-0" aria-hidden="true">
                       <path d="M3.61 1.814 13.793 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92Zm11.12 11.123 2.716 2.716-9.88 5.654 7.164-8.37Zm3.598-1.995 2.426 1.388a.75.75 0 0 1 0 1.3l-2.426 1.388-2.927-2.927 2.927-1.149ZM7.566 2.693l9.88 5.654-2.716 2.716-7.164-8.37Z" />
@@ -490,7 +490,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                     href={post.downloadLinks.webAppUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-100 px-4 py-2.5 text-xs font-bold text-neutral-900 shadow-2xs transition-colors"
+                    className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-surface hover:bg-neutral-100 px-4 py-2.5 text-xs font-bold text-neutral-900 shadow-2xs transition-colors"
                   >
                     <span>Open Web App →</span>
                   </a>
@@ -511,9 +511,9 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                   <li key={sec.id}>
                     <a
                       href={`#${sec.id}`}
-                      className="text-xs sm:text-sm font-semibold text-neutral-700 hover:text-blue-600 flex items-center gap-2 transition-colors"
+                      className="text-xs sm:text-sm font-semibold text-neutral-700 hover:text-blue-gradient flex items-center gap-2 transition-colors"
                     >
-                      <span className="text-blue-600 font-mono text-xs font-bold">{idx + 1}.</span>
+                      <span className="text-blue-gradient font-mono text-xs font-bold">{idx + 1}.</span>
                       <span>{sec.title}</span>
                     </a>
                   </li>
@@ -563,7 +563,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                       className="w-full h-auto object-cover"
                     />
                     {section.image.caption && (
-                      <figcaption className="border-t border-neutral-200/80 bg-white px-4 py-2.5 text-xs text-neutral-500">
+                      <figcaption className="border-t border-neutral-200/80 bg-surface px-4 py-2.5 text-xs text-neutral-500">
                         {section.image.caption}
                       </figcaption>
                     )}
@@ -594,7 +594,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                 {/* Stat Callout (Clean neutral border, stacked on mobile, side-by-side on desktop) */}
                 {section.statCallout && (
                   <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5 shadow-2xs">
-                    <div className="text-2xl sm:text-4xl font-black text-blue-600 tracking-tight shrink-0">
+                    <div className="text-2xl sm:text-4xl font-black text-blue-gradient tracking-tight shrink-0">
                       {section.statCallout.number}
                     </div>
                     <div className="min-w-0">
@@ -628,7 +628,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-neutral-100 bg-white">
+                        <tbody className="divide-y divide-neutral-100 bg-surface">
                           {section.table.rows.map((row, rIdx) => (
                             <tr key={rIdx} className="hover:bg-neutral-50/80 transition-colors">
                               {row.map((cell, cIdx) => (
@@ -652,7 +652,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                 {section.checklist && section.checklist.length > 0 && (
                   <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-5 space-y-3">
                     <h4 className="text-xs font-black uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-                      <CheckCircle2 className="h-4 w-4 text-blue-600" />
+                      <CheckCircle2 className="h-4 w-4 text-blue-gradient" />
                       <span>Action Checklist</span>
                     </h4>
                     <ul className="space-y-2">
@@ -661,7 +661,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                           key={cIndex}
                           className="flex items-start gap-2.5 text-sm sm:text-base text-neutral-700"
                         >
-                          <span className="h-2 w-2 rounded-full bg-blue-600 mt-2 shrink-0 ring-4 ring-blue-50" />
+                          <span className="h-2 w-2 rounded-full bg-blue-gradient mt-2 shrink-0 ring-4 ring-blue-50" />
                           <span className="leading-relaxed">{renderFormattedText(item)}</span>
                         </li>
                       ))}
@@ -683,8 +683,8 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
 
                 {/* Code Snippet */}
                 {section.codeSnippet && (
-                  <div className="rounded-xl border border-neutral-800 bg-neutral-950 text-neutral-100 overflow-hidden shadow-xs">
-                    <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-2 bg-neutral-900 text-xs text-neutral-400">
+                  <div className="rounded-xl border border-neutral-800 bg-ink-950 text-neutral-100 overflow-hidden shadow-xs">
+                    <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-2 bg-ink-900 text-xs text-neutral-400">
                       <span className="font-mono text-[11px]">{section.codeSnippet.title}</span>
                       <button
                         type="button"
@@ -695,8 +695,8 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                       >
                         {copiedSnippetIdx === sIndex ? (
                           <>
-                            <Check className="h-3 w-3 text-blue-400" />
-                            <span className="text-blue-400">Copied</span>
+                            <Check className="h-3 w-3 text-blue-gradient" />
+                            <span className="text-blue-gradient">Copied</span>
                           </>
                         ) : (
                           <>
@@ -757,7 +757,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                       playSound('click', soundEnabled);
                       navigateTo(link.href);
                     }}
-                    className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-800 hover:border-neutral-300 hover:text-blue-600 transition-colors cursor-pointer text-left shadow-2xs"
+                    className="flex items-center justify-between rounded-lg border border-neutral-200 bg-surface px-3 py-2 text-xs font-bold text-neutral-800 hover:border-neutral-300 hover:text-blue-gradient transition-colors cursor-pointer text-left shadow-2xs"
                   >
                     <span>{link.label}</span>
                     <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
@@ -795,9 +795,9 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
         {/* Sections outside the global frame: Launchpad CTA & Related Articles */}
         <div className="mt-12 space-y-12">
           {/* Mid-Article / End-of-Article CTA */}
-          <div className="rounded-2xl border border-neutral-200 bg-gradient-to-r from-neutral-900 via-neutral-950 to-neutral-900 p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
+          <div className="rounded-2xl border border-neutral-200 bg-gradient-to-r from-ink-900 via-ink-950 to-ink-900 p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
             <div className="space-y-1.5 text-center sm:text-left">
-              <div className="inline-flex items-center gap-1 text-xs font-bold text-blue-400">
+              <div className="inline-flex items-center gap-1 text-xs font-bold text-blue-gradient">
                 <Rocket className="h-3.5 w-3.5" />
                 <span>TopSAAS Launchpad</span>
               </div>
@@ -833,7 +833,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                     playSound('click', soundEnabled);
                     navigateTo('/blog');
                   }}
-                  className="text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer"
+                  className="text-xs font-bold text-blue-gradient hover:text-blue-gradient cursor-pointer"
                 >
                   View all articles →
                 </button>
@@ -847,13 +847,13 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                       playSound('click', soundEnabled);
                       navigateTo(`/blog/${related.slug}`);
                     }}
-                    className="group rounded-xl border border-neutral-200 bg-white p-5 shadow-2xs hover:border-neutral-300 transition-all cursor-pointer flex flex-col justify-between"
+                    className="group rounded-xl border border-neutral-200 bg-surface p-5 shadow-2xs hover:border-neutral-300 transition-all cursor-pointer flex flex-col justify-between"
                   >
                     <div>
-                      <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">
+                      <span className="text-[10px] font-bold text-blue-gradient uppercase tracking-wider">
                         {related.category}
                       </span>
-                      <h4 className="mt-1 text-sm font-bold text-neutral-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
+                      <h4 className="mt-1 text-sm font-bold text-neutral-900 group-hover:text-blue-gradient transition-colors leading-snug line-clamp-2">
                         {related.title}
                       </h4>
                       <p className="mt-1.5 text-xs text-neutral-500 line-clamp-2">
@@ -862,7 +862,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                     </div>
                     <div className="mt-3 flex items-center justify-between text-[11px] text-neutral-400">
                       <span>{related.readTime}</span>
-                      <span className="text-blue-600 font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
+                      <span className="text-blue-gradient font-bold group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-0.5">
                         Read →
                       </span>
                     </div>

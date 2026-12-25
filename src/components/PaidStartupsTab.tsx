@@ -122,7 +122,7 @@ const CATEGORY_BADGES: Record<
   },
   sponsor: {
     label: 'Sponsored',
-    className: 'bg-blue-50 text-blue-700 border-blue-200',
+    className: 'bg-blue-50 text-blue-gradient border-blue-200',
     icon: Megaphone,
   },
   relaunch: {
@@ -593,7 +593,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
           { label: 'Total Paid', value: counts.all, filter: 'all' as const, icon: Sparkles, accent: 'text-neutral-700' },
           { label: 'One-Off ($9)', value: counts.one_off, filter: 'one_off' as const, icon: BadgeCheck, accent: 'text-emerald-600' },
           { label: 'Featured', value: counts.featured, filter: 'featured' as const, icon: Crown, accent: 'text-amber-600' },
-          { label: 'Sponsored', value: counts.sponsor, filter: 'sponsor' as const, icon: Megaphone, accent: 'text-blue-600' },
+          { label: 'Sponsored', value: counts.sponsor, filter: 'sponsor' as const, icon: Megaphone, accent: 'text-blue-gradient' },
           { label: 'Auto-Relaunch', value: counts.relaunch, filter: 'relaunch' as const, icon: Rocket, accent: 'text-violet-600' },
         ].map((card) => {
           const Icon = card.icon;
@@ -609,7 +609,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
               className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${
                 active
                   ? 'border-neutral-950 bg-neutral-50/70 shadow-2xs'
-                  : 'border-neutral-200 bg-white hover:border-neutral-300'
+                  : 'border-neutral-200 bg-surface hover:border-neutral-300'
               }`}
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-neutral-500">
@@ -668,7 +668,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search startup, domain, or email..."
-            className="h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
+            className="h-8 w-full rounded-lg border border-neutral-200 bg-surface pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none"
           />
           {searchQuery && (
             <button
@@ -698,7 +698,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
               }}
               className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
                 statusFilter === s.key
-                  ? 'bg-white text-neutral-950 shadow-2xs font-semibold'
+                  ? 'bg-surface text-neutral-950 shadow-2xs font-semibold'
                   : 'text-neutral-500 hover:text-neutral-900'
               }`}
             >
@@ -710,7 +710,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
 
       {/* Empty State */}
       {filteredRows.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center">
+        <div className="rounded-xl border border-dashed border-neutral-200 bg-surface p-10 text-center">
           <Sparkles className="mx-auto h-7 w-7 text-neutral-300 mb-2" />
           <p className="text-xs font-semibold text-neutral-800">No paid startups match this filter</p>
           <p className="text-[11px] text-neutral-400 mt-1">
@@ -720,7 +720,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
       ) : (
         <>
           {/* Mobile Card List */}
-          <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white overflow-hidden">
+          <div className="md:hidden divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-surface overflow-hidden">
             {filteredRows.map((row) => {
               const meta = CATEGORY_BADGES[row.category];
               const CatIcon = meta.icon;
@@ -734,7 +734,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
                       <ProductLogo
                         src={logoSrc}
                         alt={row.name}
-                        containerClassName="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                        containerClassName="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface"
                         iconClassName="h-4 w-4 text-neutral-400"
                       />
                       <div className="min-w-0">
@@ -805,7 +805,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onInspectSubmission(row.submission!)}
-                        className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 cursor-pointer"
+                        className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700 cursor-pointer"
                       >
                         Details
                       </button>
@@ -813,7 +813,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(row)}
-                      className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600 cursor-pointer"
+                      className="rounded-lg border border-red-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-red-600 cursor-pointer"
                     >
                       Delete
                     </button>
@@ -824,7 +824,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
           </div>
 
           {/* Desktop Table */}
-          <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+          <div className="hidden md:block overflow-x-auto rounded-xl border border-neutral-200 bg-surface">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50/70 text-[11px] font-medium text-neutral-500">
@@ -851,7 +851,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
                           <ProductLogo
                             src={logoSrc}
                             alt={row.name}
-                            containerClassName="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white"
+                            containerClassName="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface"
                             iconClassName="h-4 w-4 text-neutral-400"
                           />
                           <div className="min-w-0">
@@ -957,7 +957,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
                           } ${busy ? 'opacity-50' : ''}`}
                         >
                           <span
-                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface shadow-xs transition-transform ${
                               row.isOn ? 'translate-x-4.5' : 'translate-x-1'
                             }`}
                           />
@@ -985,7 +985,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
                             <button
                               type="button"
                               onClick={() => onInspectSubmission(row.submission!)}
-                              className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                              className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 cursor-pointer"
                             >
                               Details
                             </button>
@@ -996,7 +996,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
                               playSound('click', soundEnabled);
                               setDeleteTarget(row);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-surface px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 cursor-pointer"
                             title="Delete paid startup / placement"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -1016,7 +1016,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-surface p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-neutral-950">
@@ -1065,7 +1065,7 @@ export const PaidStartupsTab: React.FC<PaidStartupsTabProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="w-full rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-50 cursor-pointer"
+                className="w-full rounded-xl border border-neutral-200 bg-surface px-3.5 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-50 cursor-pointer"
               >
                 Cancel
               </button>

@@ -30,7 +30,7 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
   const topThree = products.slice(0, 3);
 
   return (
-    <div className="w-full shrink-0 rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-3 2xl:p-3.5 shadow-2xs hover:border-neutral-300 hover:shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition-all duration-200 text-left select-none">
+    <div className="w-full shrink-0 rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-surface p-3 2xl:p-3.5 shadow-2xs hover:border-neutral-300 hover:shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition-all duration-200 text-left select-none">
       {/* ── Top Header Bar ── */}
       <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -86,7 +86,7 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
                     onOpenProduct?.(product);
                   }
                 }}
-                className="group flex items-center gap-2 p-1.5 xl:p-2 rounded-xl border border-amber-200/90 bg-gradient-to-r from-amber-100/70 via-yellow-50/50 to-white/95 shadow-[0_2px_12px_rgba(245,158,11,0.06)] hover:-translate-y-0.5 hover:border-amber-400/80 hover:from-amber-200/65 hover:via-amber-50/90 hover:shadow-[0_6px_18px_rgba(245,158,11,0.16)] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="group flex items-center gap-2 p-1.5 xl:p-2 rounded-xl border border-amber-200/90 bg-gradient-to-r from-amber-100/70 via-yellow-50/50 to-surface/95 shadow-[0_2px_12px_rgba(245,158,11,0.06)] hover:-translate-y-0.5 hover:border-amber-400/80 hover:from-amber-200/65 hover:via-amber-50/90 hover:shadow-[0_6px_18px_rgba(245,158,11,0.16)] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 {/* Standard Ranking Coin Medal */}
                 <RankMedal
@@ -96,7 +96,7 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
                 />
 
                 {/* Product Logo */}
-                <div className="h-7 w-7 xl:h-7.5 xl:w-7.5 shrink-0 rounded-lg overflow-hidden border border-neutral-200/80 bg-white p-0.5 shadow-2xs flex items-center justify-center">
+                <div className="h-7 w-7 xl:h-7.5 xl:w-7.5 shrink-0 rounded-lg overflow-hidden border border-neutral-200/80 bg-surface p-0.5 shadow-2xs flex items-center justify-center">
                   {product.logoUrl ? (
                     <img
                       src={product.logoUrl}
@@ -122,8 +122,8 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
                       product={product}
                       soundEnabled={soundEnabled}
                       campaign="last_week_top3"
-                      className="truncate text-xs font-bold text-neutral-900 hover:text-blue-600 hover:underline transition-colors"
-                      fallbackClassName="truncate text-xs font-bold text-neutral-900 group-hover:text-blue-600 transition-colors"
+                      className="truncate text-xs font-bold text-neutral-900 hover:text-blue-gradient hover:underline transition-colors"
+                      fallbackClassName="truncate text-xs font-bold text-neutral-900 group-hover:text-blue-gradient transition-colors"
                     />
                     <span className="text-[10px] font-bold text-neutral-500 shrink-0">
                       ▲ {product.upvotes || 0}
@@ -145,11 +145,14 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
 export interface DirectoryPromoRailCardProps {
   soundEnabled: boolean;
   onNavigateToDirectory?: () => void;
+  /** Compact layout for the narrower left navigation rail */
+  compact?: boolean;
 }
 
 export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
   soundEnabled,
   onNavigateToDirectory,
+  compact = false,
 }) => {
   const handleClick = () => {
     playSound('click', soundEnabled);
@@ -179,11 +182,11 @@ export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
           handleClick();
         }
       }}
-      className="group relative shrink-0 flex flex-col justify-between rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-3 2xl:p-4 text-left shadow-2xs hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.07)] hover:border-neutral-300 transition-all duration-200 cursor-pointer select-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className={`group relative shrink-0 flex flex-col justify-between rounded-2xl border border-neutral-200/90 bg-surface text-left shadow-2xs hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.07)] hover:border-neutral-300 transition-all duration-200 cursor-pointer select-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${compact ? 'p-3' : 'xl:rounded-3xl p-3 2xl:p-4'}`}
     >
       <div>
         {/* ── Top Row: Trending / Backlink Badge ── */}
-        <div className="flex items-center justify-between gap-2">
+        <div className={`flex items-center justify-between gap-2 ${compact ? 'flex-wrap gap-1.5' : ''}`}>
           <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
             Directory Hub
           </span>
@@ -194,12 +197,12 @@ export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
         </div>
 
         {/* ── Main Heading ── */}
-        <h4 className="mt-1.5 text-[13px] 2xl:text-[14.5px] font-black tracking-tight text-neutral-950 leading-snug group-hover:text-blue-600 transition-colors">
+        <h4 className={`mt-1.5 font-black tracking-tight text-neutral-950 leading-snug group-hover:text-blue-gradient transition-colors ${compact ? 'text-[13px]' : 'text-[13px] 2xl:text-[14.5px]'}`}>
           Steal 100+ High-DR Backlinks
         </h4>
 
         {/* ── Description highlighting backlinks & high DR ── */}
-        <p className="mt-1 text-[11px] 2xl:text-[11.5px] text-neutral-500 leading-relaxed font-normal">
+        <p className={`mt-1 text-neutral-500 leading-relaxed font-normal ${compact ? 'text-[11px]' : 'text-[11px] 2xl:text-[11.5px]'}`}>
           Hand-verified startup platforms and launch boards sorted by Domain Rating. Fast-track your search rankings with 50+ free do-follow profiles.
         </p>
 
@@ -213,7 +216,7 @@ export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
                 alt={d.name}
                 width={20}
                 height={20}
-                className="h-5 w-5 xl:h-5.5 xl:w-5.5 rounded-full border-2 border-white bg-white shadow-2xs object-contain p-0.5"
+                className="h-5 w-5 xl:h-5.5 xl:w-5.5 rounded-full border-2 border-white bg-surface shadow-2xs object-contain p-0.5"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).style.display = 'none';
                 }}
@@ -227,9 +230,9 @@ export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
       </div>
 
       {/* ── Bottom Action Button ── */}
-      <div className="mt-3 w-full flex items-center justify-center gap-1.5 rounded-xl bg-neutral-950 group-hover:bg-neutral-800 text-white py-2 2xl:py-2.5 px-3 text-xs font-bold shadow-2xs transition-all group-hover:scale-[1.01]">
+      <div className={`mt-3 w-full flex items-center justify-center gap-1.5 rounded-xl bg-ink-950 group-hover:bg-ink-800 text-white py-2 px-3 font-bold shadow-2xs transition-all group-hover:scale-[1.01] ${compact ? 'gap-1 text-[10.5px] whitespace-nowrap' : 'text-xs 2xl:py-2.5'}`}>
         <span>Explore Backlink Directory</span>
-        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 shrink-0" />
       </div>
     </div>
   );
@@ -237,7 +240,8 @@ export const DirectoryPromoRailCard: React.FC<DirectoryPromoRailCardProps> = ({
 
 export interface LaunchProductRailCardProps {
   soundEnabled: boolean;
-  onOpenSubmit?: () => void;
+  /** Opens the user's profile on the My Launches tab so they can pick a product to verify. */
+  onGoToMyLaunches?: () => void;
   onOpenPricing?: () => void;
 }
 
@@ -250,7 +254,7 @@ export interface LaunchProductRailCardProps {
  */
 export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
   soundEnabled,
-  onOpenSubmit,
+  onGoToMyLaunches,
 }) => {
   return (
     <BorderBeam
@@ -260,11 +264,11 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
       borderRadius={12}
       className="w-full shrink-0 rounded-2xl xl:rounded-3xl"
     >
-      <div className="w-full rounded-2xl xl:rounded-3xl border border-blue-200/80 bg-gradient-to-b from-blue-50/75 via-white to-white p-3 2xl:p-4 text-left shadow-md shadow-blue-500/10 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_10px_28px_rgba(59,130,246,0.16)] transition-all duration-200 select-none">
+      <div className="w-full rounded-2xl xl:rounded-3xl border border-blue-200/80 bg-gradient-to-b from-blue-50/75 via-surface to-surface p-3 2xl:p-4 text-left shadow-md shadow-blue-500/10 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_10px_28px_rgba(59,130,246,0.16)] transition-all duration-200 select-none">
         {/* ── Eyebrow + Title ── */}
         <div className="flex items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-gradient">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-gradient" />
             Fast-Track Launch
           </span>
           <span className="shrink-0 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
@@ -280,44 +284,44 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
         </div>
 
         {/* ── Bold Price Box ── */}
-        <div className="mt-2 rounded-2xl border border-neutral-200/90 bg-white p-2 2xl:p-2.5 shadow-2xs">
+        <div className="mt-2 rounded-2xl border border-neutral-200/90 bg-surface p-2 2xl:p-2.5 shadow-2xs">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-xl 2xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight font-sans">$9</span>
-              <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through font-sans">$15</span>
+              <span className="text-xl 2xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight">$5.99</span>
+              <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through">$15</span>
             </div>
-            <span className="text-[10.5px] font-bold text-neutral-500 font-sans">One-time · Lifetime</span>
+            <span className="text-[10.5px] font-bold text-neutral-500">One-time · Lifetime</span>
           </div>
         </div>
 
         {/* ── Top 4 Concise Features ── */}
         <ul className="mt-2.5 space-y-1.5 text-[11px] 2xl:text-[11.5px] text-neutral-800 font-medium">
           <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
               <Check className="h-2.5 w-2.5 stroke-[3]" />
             </div>
             <span><strong>Live in 24h</strong> (skip 14d queue)</span>
           </li>
           <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
               <Check className="h-2.5 w-2.5 stroke-[3]" />
             </div>
             <span><strong>Permanent DoFollow</strong> backlink</span>
           </li>
           <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
               <Check className="h-2.5 w-2.5 stroke-[3]" />
             </div>
             <span><strong>Pinned Top 3</strong> in category (7d)</span>
           </li>
           <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
               <Check className="h-2.5 w-2.5 stroke-[3]" />
             </div>
             <span><strong>Verified Badge</strong> + /blog story</span>
           </li>
           <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
               <Check className="h-2.5 w-2.5 stroke-[3]" />
             </div>
             <span><strong>AI Search Indexing</strong> (/llms.txt)</span>
@@ -329,14 +333,11 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
           type="button"
           onClick={() => {
             playSound('click', soundEnabled);
-            try {
-              localStorage.setItem('topsaas_submit_plan', 'paid_19');
-            } catch { }
-            onOpenSubmit?.();
+            onGoToMyLaunches?.();
           }}
           className="btn-primary w-full mt-3 py-2 2xl:py-2.5 px-4 text-xs font-black rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
         >
-          <span>Launch Verified — $9</span>
+          <span>Launch Verified — $5.99</span>
           <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />
         </button>
       </div>

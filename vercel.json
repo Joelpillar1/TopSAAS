@@ -47,6 +47,20 @@
       "continue": true
     },
     {
+      "src": "/directory-submission/checkout",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet"
+      },
+      "continue": true
+    },
+    {
+      "src": "/directory-submission/checkout/success",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet"
+      },
+      "continue": true
+    },
+    {
       "src": "/badge/(.*)",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet"
@@ -151,6 +165,34 @@
     {
       "src": "/api/autofill-submission",
       "dest": "/api/autofill-submission"
+    },
+    {
+      "src": "/api/mcp",
+      "dest": "/api/mcp"
+    },
+    {
+      "src": "/.well-known/oauth-protected-resource",
+      "dest": "/api/oauth?action=protected-resource"
+    },
+    {
+      "src": "/.well-known/oauth-protected-resource/(.*)",
+      "dest": "/api/oauth?action=protected-resource"
+    },
+    {
+      "src": "/.well-known/oauth-authorization-server",
+      "dest": "/api/oauth?action=authorization-server"
+    },
+    {
+      "src": "/.well-known/oauth-authorization-server/(.*)",
+      "dest": "/api/oauth?action=authorization-server"
+    },
+    {
+      "src": "/api/oauth/register",
+      "dest": "/api/oauth?action=register"
+    },
+    {
+      "src": "/api/oauth/token",
+      "dest": "/api/oauth?action=token"
     },
     {
       "src": "/api/badge",
@@ -535,8 +577,32 @@
       "dest": "/blog/$1/index.html"
     },
     {
+      "src": "/alternatives",
+      "dest": "/alternatives/index.html"
+    },
+    {
+      "src": "/alternatives/(.*)",
+      "dest": "/alternatives/$1/index.html"
+    },
+    {
       "src": "/mrr-calculator",
       "dest": "/mrr-calculator/index.html"
+    },
+    {
+      "src": "/llms-txt-generator",
+      "dest": "/llms-txt-generator/index.html"
+    },
+    {
+      "src": "/directory-submission",
+      "dest": "/directory-submission/index.html"
+    },
+    {
+      "src": "/directory-submission/checkout",
+      "dest": "/"
+    },
+    {
+      "src": "/directory-submission/checkout/success",
+      "dest": "/"
     },
     {
       "src": "/submit",

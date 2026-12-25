@@ -4,7 +4,7 @@ import type { HealthBand } from '../utils/repoHealth';
 // Band styling shared by card chips and detail-page display.
 export const healthBandClass: Record<HealthBand, string> = {
   A: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-  B: 'border-mint-500/40 bg-mint-500/15 text-mint-600',
+  B: 'border-mint-500/40 bg-mint-500/15 text-blue-gradient',
   C: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
   D: 'border-orange-500/40 bg-orange-500/15 text-orange-300',
   E: 'border-red-500/40 bg-red-500/15 text-red-300',

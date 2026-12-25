@@ -1,17 +1,13 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Megaphone } from 'lucide-react';
+import { Plus, ArrowUpRight } from 'lucide-react';
 import { Product } from '../types';
 import { playSound } from '../utils/sound';
-import { BorderBeam } from './BorderBeam';
-import { CardShimmer } from './CardShimmer';
-import { ProductLogo } from './ProductLogo';
 import { VerifiedBadge } from './VerifiedBadge';
 import { openOutboundUrl } from '../utils/referral';
 
 import { SponsorRailCard } from './SponsorRailCard';
 import { SaaSIdeasMobileSponsor, MobileSponsorSlotDef } from './SaaSIdeasMobileSponsor';
-import { LastWeekTopThreeCard, DirectoryPromoRailCard, LaunchProductRailCard } from './RightRailCards';
-import { useSmartStickyTop } from '../utils/useSmartStickyTop';
+import { LastWeekTopThreeCard, LaunchProductRailCard } from './RightRailCards';
 
 export const DIRECTORY_MOBILE_SLOTS: MobileSponsorSlotDef[] = [
   { id: 'dir-1', title: 'Advertise your product', subtitle: 'Your product on a Sponsor card across the site.' },
@@ -32,7 +28,8 @@ interface HeroSponsorRailsProps {
   onOpenProduct?: (product: Product) => void;
   onOpenFeaturedSpotModal?: () => void;
   onNavigateToDirectory?: () => void;
-  onOpenSubmit?: () => void;
+  /** Opens the profile's My Launches tab where a product can be chosen for Verified Launch. */
+  onGoToMyLaunches?: () => void;
   onSeeListing?: () => void;
   onNavigateToBlog?: () => void;
   onOpenPricing?: () => void;
@@ -41,25 +38,13 @@ interface HeroSponsorRailsProps {
   enabled?: boolean;
   fixedRails?: boolean;
   hideMobileSponsor?: boolean;
+  /** Custom left navigation rail node (replaces the old left sponsor rail on xl+) */
+  navRail?: React.ReactNode;
 }
-
-interface OpenAdCardProps {
-  soundEnabled: boolean;
-  onOpenModal?: () => void;
-}
-
-const LEFT_SLOTS = [
-  { id: 'left-1', title: 'Advertise your product', subtitle: 'Your product on a Sponsor card across the site.', duration: 'Claim spot' },
-  { id: 'left-2', title: 'Advertise your product', subtitle: 'Your product on a Sponsor card across the site.', duration: 'Claim spot' },
-  { id: 'left-3', title: 'Advertise your product', subtitle: 'Your product on a Sponsor card across the site.', duration: 'Claim spot' },
-  { id: 'left-4', title: 'Advertise your product', subtitle: 'Your product on a Sponsor card across the site.', duration: 'Claim spot' },
-  { id: 'left-5', title: 'Advertise your product', subtitle: 'Your product on a Sponsor card across the site.', duration: 'Claim spot' },
-  { id: 'left-6', title: 'Advertise your product', subtitle: 'Your product on a Sponsor card across the site.', duration: 'Claim spot' },
-];
 
 /** Skeleton loader for ad cards matching the exact dimensions and spacing */
 export const SkeletonAdCard: React.FC = () => (
-  <div className="flex-1 min-h-[112px] flex w-full flex-col justify-between rounded-xl xl:rounded-2xl border border-neutral-200/80 bg-white p-2.5 xl:p-3 text-left shadow-2xs overflow-hidden">
+  <div className="flex-none flex min-h-[104px] w-full flex-col justify-between rounded-2xl border border-neutral-200/80 bg-surface p-2.5 text-left shadow-2xs overflow-hidden">
     <div className="flex items-center gap-2">
       <div
         className="h-6 w-6 xl:h-7 xl:w-7 shrink-0 rounded-lg animate-pulse bg-gradient-to-r from-neutral-200 via-neutral-100 to-neutral-200 bg-[length:200%_100%]"
@@ -107,14 +92,15 @@ const ActiveSponsorCard: React.FC<{
       soundEnabled={soundEnabled}
       onTrackClick={onTrackClick}
       onOpenProduct={onOpenProduct}
+      compact
     />
   );
 };
 
-const OpenAdCard: React.FC<OpenAdCardProps> = ({
-  soundEnabled,
-  onOpenModal,
-}) => {
+const RailOpenSlotCard: React.FC<{
+  soundEnabled: boolean;
+  onOpenModal?: () => void;
+}> = ({ soundEnabled, onOpenModal }) => {
   const handleClick = () => {
     playSound('click', soundEnabled);
     onOpenModal?.();
@@ -131,20 +117,18 @@ const OpenAdCard: React.FC<OpenAdCardProps> = ({
           handleClick();
         }
       }}
-      className="group relative flex-1 min-h-[104px] flex w-full flex-col items-center justify-center rounded-xl xl:rounded-2xl border-2 border-dashed border-neutral-300 hover:border-blue-400 bg-white/70 p-2 xl:p-2.5 text-center transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-50/30 hover:shadow-md cursor-pointer overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 select-none shadow-2xs"
+      className="group flex w-full items-center gap-3 rounded-2xl border border-dashed border-neutral-300 bg-surface p-3.5 text-left transition-colors hover:border-neutral-400 hover:bg-neutral-50 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
     >
-      <span className="absolute top-1.5 left-1.5 rounded-full bg-orange-50 border border-orange-200 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-orange-600 leading-tight shadow-xs">
-        40% OFF
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-surface text-neutral-500 group-hover:text-neutral-950">
+        <Plus className="h-4 w-4" />
       </span>
-      <div className="flex flex-col items-center justify-center space-y-0.5">
-        <Megaphone className="h-4 w-4 xl:h-4.5 xl:w-4.5 text-neutral-600 group-hover:text-blue-600 stroke-[1.8] group-hover:scale-110 transition-all" />
-        <h4 className="text-[11px] xl:text-xs font-bold text-neutral-800 group-hover:text-neutral-950 tracking-tight leading-tight">
-          Advertise your product
-        </h4>
-        <p className="text-[9.5px] xl:text-[10px] font-medium text-neutral-400 group-hover:text-neutral-600 leading-tight line-clamp-1">
-          Your product on a Sponsor card.
-        </p>
-      </div>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-extrabold tracking-tight text-neutral-950">Your product here</span>
+        <span className="block text-[11px] font-medium leading-snug text-neutral-500">Reach founders on every page.</span>
+      </span>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition-all group-hover:translate-x-0.5 group-hover:bg-ink-950 group-hover:text-white">
+        <ArrowUpRight className="h-3.5 w-3.5" />
+      </span>
     </div>
   );
 };
@@ -185,7 +169,7 @@ const TickerItemPill: React.FC<{
       <button
         type="button"
         onClick={handleClick}
-        className="inline-flex items-center gap-2 px-3.5 sm:px-4 h-9 sm:h-10 text-xs sm:text-[13px] font-semibold text-neutral-800 hover:text-black bg-white rounded-xl border border-neutral-200/90 hover:border-blue-300 shadow-2xs hover:shadow-xs transition-all shrink-0 group cursor-pointer"
+        className="inline-flex items-center gap-2 px-3.5 sm:px-4 h-9 sm:h-10 text-xs sm:text-[13px] font-semibold text-neutral-800 hover:text-black bg-surface rounded-xl border border-neutral-200/90 hover:border-blue-300 shadow-2xs hover:shadow-xs transition-all shrink-0 group cursor-pointer"
       >
         {p.logoUrl ? (
           <img
@@ -193,7 +177,7 @@ const TickerItemPill: React.FC<{
             alt={p.name}
             width={18}
             height={18}
-            className="h-4.5 w-4.5 rounded-lg object-contain shrink-0 border border-neutral-200/80 bg-white"
+            className="h-4.5 w-4.5 rounded-lg object-contain shrink-0 border border-neutral-200/80 bg-surface"
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).style.display = 'none';
             }}
@@ -225,9 +209,9 @@ const TickerItemPill: React.FC<{
     <button
       type="button"
       onClick={handleClick}
-      className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 h-9 sm:h-10 text-xs sm:text-[13px] font-bold text-neutral-800 hover:text-blue-600 bg-white/90 hover:bg-blue-50/50 rounded-xl border border-dashed border-neutral-300 hover:border-blue-400 transition-all shrink-0 cursor-pointer group shadow-2xs"
+      className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 h-9 sm:h-10 text-xs sm:text-[13px] font-bold text-neutral-800 hover:text-blue-gradient bg-surface/90 hover:bg-blue-50/50 rounded-xl border border-dashed border-neutral-300 hover:border-blue-400 transition-all shrink-0 cursor-pointer group shadow-2xs"
     >
-      <span className="text-neutral-700 group-hover:text-blue-600 font-bold transition-colors">
+      <span className="text-neutral-700 group-hover:text-blue-gradient font-bold transition-colors">
         {item.badge || 'Claim spot'}
       </span>
     </button>
@@ -281,10 +265,10 @@ export const MobileTopSponsorTicker: React.FC<{
   const items = React.useMemo(() => buildTickerItems(sponsors), [sponsors]);
 
   return (
-    <div className="block lg:hidden w-full bg-white/95 backdrop-blur-md border-b border-neutral-200/80 overflow-hidden relative select-none h-13 sm:h-14">
+    <div className="block lg:hidden w-full bg-surface/95 backdrop-blur-md border-b border-neutral-200/80 overflow-hidden relative select-none h-13 sm:h-14">
       {/* Edge gradient fade masks */}
-      <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white via-white/80 to-transparent z-10" />
-      <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white via-white/80 to-transparent z-10" />
+      <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-surface via-surface/80 to-transparent z-10" />
+      <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface via-surface/80 to-transparent z-10" />
 
       <div className="animate-marquee-infinite flex items-center h-full w-max gap-2.5 px-2">
         {items.map((item, idx) => (
@@ -324,10 +308,10 @@ export const MobileBottomStickySponsorTicker: React.FC<{
   const items = React.useMemo(() => buildTickerItems(sponsors), [sponsors]);
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 block lg:hidden w-full bg-white/95 backdrop-blur-md border-t border-neutral-200/90 shadow-xs overflow-hidden select-none h-13 sm:h-14">
+    <div className="fixed bottom-0 left-0 right-0 z-40 block lg:hidden w-full bg-surface/95 backdrop-blur-md border-t border-neutral-200/90 shadow-xs overflow-hidden select-none h-13 sm:h-14">
       {/* Edge gradient fade masks */}
-      <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white via-white/80 to-transparent z-10" />
-      <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white via-white/80 to-transparent z-10" />
+      <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-surface via-surface/80 to-transparent z-10" />
+      <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface via-surface/80 to-transparent z-10" />
 
       <div className="animate-marquee-reverse flex items-center h-full w-max gap-2.5 px-2">
         {items.map((item, idx) => (
@@ -355,7 +339,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
   onOpenProduct,
   onOpenFeaturedSpotModal,
   onNavigateToDirectory,
-  onOpenSubmit,
+  onGoToMyLaunches,
   onSeeListing,
   onNavigateToBlog,
   onOpenPricing,
@@ -364,15 +348,27 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
   enabled = true,
   fixedRails = false,
   hideMobileSponsor = false,
+  navRail,
 }) => {
   if (!enabled) {
     return (
       <div className="relative w-full">
-        <div className="flex flex-col items-center justify-center pt-1">
-          <div className="flex-1 w-full max-w-2xl xl:max-w-[760px] 2xl:max-w-[860px] mx-auto min-w-0 flex flex-col gap-4 pb-16 lg:pb-6">
+        <div className="flex flex-col xl:flex-row items-center xl:items-start justify-between gap-4 xl:gap-0 w-full">
+          {navRail && (
+            <aside
+              aria-label="Main navigation"
+              className="hidden xl:block w-[232px] min-[1380px]:w-[244px] 2xl:w-[264px] shrink-0 sticky top-[var(--promo-banner-offset,0px)] -mt-2 self-start h-[calc(100vh-var(--promo-banner-offset,0px))] xl:bg-surface"
+            >
+              {navRail}
+            </aside>
+          )}
+          <div className="flex-1 w-full max-w-2xl xl:max-w-none mx-auto min-w-0 flex flex-col gap-4 pb-16 lg:pb-6 pt-1 xl:-mt-2 xl:pt-2 xl:px-5 xl:bg-surface xl:border-x xl:border-neutral-200/90">
             {children}
             {footer}
           </div>
+          {navRail && (
+            <div aria-hidden="true" className="hidden xl:block shrink-0 w-[280px] min-[1380px]:w-[300px] 2xl:w-[340px] xl:bg-surface" />
+          )}
         </div>
       </div>
     );
@@ -383,12 +379,8 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
     (p) => p.isSponsored && (p.sponsorExpiresAt ? p.sponsorExpiresAt > Date.now() : true)
   );
 
-  const leftSponsors = activeSponsors;
-
   const heroBannerRef = useRef<HTMLDivElement | null>(null);
   const [isStickySponsorVisible, setIsStickySponsorVisible] = useState(false);
-  const leftRailSticky = useSmartStickyTop<HTMLElement>(64, 16);
-  const rightRailSticky = useSmartStickyTop<HTMLElement>(64, 16);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -408,7 +400,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
     <div className="relative w-full">
       {/* Mobile Floating Sticky Sponsor under Top Nav when scrolled down */}
       {!hideMobileSponsor && isStickySponsorVisible && (
-        <div className="fixed top-[62px] left-3.5 right-3.5 sm:left-6 sm:right-6 z-30 xl:hidden pointer-events-none flex justify-center animate-fadeIn">
+        <div className="fixed top-[calc(62px+var(--promo-banner-offset,0px))] left-3.5 right-3.5 sm:left-6 sm:right-6 z-30 xl:hidden pointer-events-none flex justify-center animate-fadeIn">
           <div className="pointer-events-auto w-full max-w-xl">
             <SaaSIdeasMobileSponsor
               slots={DIRECTORY_MOBILE_SLOTS}
@@ -423,67 +415,19 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
         </div>
       )}
 
-      <div className="flex flex-col xl:flex-row items-center xl:items-start justify-between gap-4 min-[1380px]:gap-5 2xl:gap-8 w-full">
-        {/* Left Side Rail (Smart bottom-sticky on short viewports, top-sticky on tall viewports) */}
-        <aside
-          ref={leftRailSticky.ref}
-          style={{ top: `${leftRailSticky.stickyTop}px` }}
-          aria-label="Sponsors"
-          className="hidden xl:flex flex-col w-[252px] min-[1380px]:w-[276px] 2xl:w-[320px] shrink-0 py-0.5 sticky self-start"
-        >
-          <div className="w-full min-h-[min(780px,calc(100vh-5.25rem))] rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-white p-2.5 xl:p-3 shadow-xs flex flex-col justify-between">
-            {/* Header: ─── SPONSORED ─── */}
-            <div className="relative flex items-center justify-center my-0.5 shrink-0">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-neutral-200" />
-              </div>
-              <span className="relative bg-white px-2.5 py-0.5 rounded-full border border-neutral-300 text-[10px] font-bold text-neutral-500 uppercase tracking-wider select-none">
-                SPONSORED
-              </span>
-            </div>
-
-            {/* 5 Cards adapting naturally with page scroll (no inner scroller) */}
-            <div className="flex flex-col flex-1 gap-1.5 xl:gap-2 my-1">
-              {LEFT_SLOTS.slice(0, 5).map((slot, index) => {
-                const sponsoredItem = leftSponsors[index];
-                const card = isLoading ? (
-                  <SkeletonAdCard key={slot.id} />
-                ) : sponsoredItem ? (
-                  <ActiveSponsorCard
-                    key={`active-left-${sponsoredItem.id}`}
-                    product={sponsoredItem}
-                    soundEnabled={soundEnabled}
-                    onTrackClick={onTrackClick}
-                    onOpenProduct={onOpenProduct}
-                  />
-                ) : (
-                  <OpenAdCard
-                    key={slot.id}
-                    soundEnabled={soundEnabled}
-                    onOpenModal={onOpenFeaturedSpotModal}
-                  />
-                );
-
-                if (index !== 0 || !sponsoredItem) return card;
-                return (
-                  <BorderBeam
-                    key={slot.id}
-                    size="md"
-                    colorVariant="colorful"
-                    strength={0.85}
-                    borderRadius={8}
-                    className="rounded-2xl flex-1 min-h-[124px] flex flex-col"
-                  >
-                    {card}
-                  </BorderBeam>
-                );
-              })}
-            </div>
-          </div>
-        </aside>
+      <div className="flex flex-col xl:flex-row items-center xl:items-start justify-between gap-4 xl:gap-0 w-full">
+        {/* Left Side: main navigation rail (pinned to the viewport) */}
+        {navRail && (
+          <aside
+            aria-label="Main navigation"
+            className="hidden xl:block w-[232px] min-[1380px]:w-[244px] 2xl:w-[264px] shrink-0 sticky top-[var(--promo-banner-offset,0px)] -mt-2 self-start h-[calc(100vh-var(--promo-banner-offset,0px))] xl:bg-surface"
+          >
+            {navRail}
+          </aside>
+        )}
 
         {/* Center Hero + Directory List + Footer */}
-        <div className="flex-1 w-full max-w-2xl xl:max-w-[780px] 2xl:max-w-[860px] mx-auto min-w-0 space-y-4 pb-16 lg:pb-6">
+        <div className="flex-1 w-full max-w-2xl xl:max-w-none mx-auto min-w-0 space-y-4 pb-16 lg:pb-6 xl:-mt-2 xl:pt-2 xl:px-5 xl:bg-surface xl:border-x xl:border-neutral-200/90">
           {/* Mobile-only Rotating Sponsor Banner at the top (Page Load) */}
           {!hideMobileSponsor && (
             <div
@@ -508,29 +452,49 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
           {footer}
         </div>
 
-        {/* Right Side Rail (Smart bottom-sticky on short viewports, top-sticky on tall viewports) */}
+        {/* Right Side Rail: launch card, sponsor ads, highlights (pinned to the viewport) */}
         <aside
-          ref={rightRailSticky.ref}
-          style={{ top: `${rightRailSticky.stickyTop}px` }}
-          aria-label="Community highlights, directory hub and verified launch offer"
-          className="hidden xl:flex flex-col gap-2.5 w-[256px] min-[1380px]:w-[280px] 2xl:w-[320px] shrink-0 py-0.5 sticky self-start"
+          aria-label="Launch offer, sponsors and highlights"
+          className="hidden xl:flex flex-col w-[280px] min-[1380px]:w-[300px] 2xl:w-[340px] shrink-0 sticky top-[var(--promo-banner-offset,0px)] -mt-2 self-start h-[calc(100vh-var(--promo-banner-offset,0px))] xl:bg-surface"
         >
-          <LastWeekTopThreeCard
-            products={lastWeeksTop3}
-            lastWeekLabel={lastWeekLabel}
-            soundEnabled={soundEnabled}
-            onOpenProduct={onOpenProduct}
-            isLoading={isLoading}
-          />
-          <DirectoryPromoRailCard
-            soundEnabled={soundEnabled}
-            onNavigateToDirectory={onNavigateToDirectory}
-          />
-          <LaunchProductRailCard
-            soundEnabled={soundEnabled}
-            onOpenSubmit={onOpenSubmit}
-            onOpenPricing={onOpenPricing}
-          />
+          <div className="flex flex-1 min-h-0 flex-col gap-3 overflow-y-auto scrollbar-none py-4 pl-4 pr-4">
+            {isLoading ? (
+              <SkeletonAdCard />
+            ) : (
+              <>
+                {activeSponsors.slice(0, 3).map((sponsor) => (
+                  <ActiveSponsorCard
+                    key={`rail-sponsor-${sponsor.id}`}
+                    product={sponsor}
+                    soundEnabled={soundEnabled}
+                    onTrackClick={onTrackClick}
+                    onOpenProduct={onOpenProduct}
+                  />
+                ))}
+                {Array.from({ length: Math.max(0, 3 - Math.min(activeSponsors.length, 3)) }).map((_, i) => (
+                  <RailOpenSlotCard
+                    key={`rail-open-slot-${i}`}
+                    soundEnabled={soundEnabled}
+                    onOpenModal={onOpenFeaturedSpotModal}
+                  />
+                ))}
+              </>
+            )}
+
+            <LastWeekTopThreeCard
+              products={lastWeeksTop3}
+              lastWeekLabel={lastWeekLabel}
+              soundEnabled={soundEnabled}
+              onOpenProduct={onOpenProduct}
+              isLoading={isLoading}
+            />
+
+            <LaunchProductRailCard
+              soundEnabled={soundEnabled}
+              onGoToMyLaunches={onGoToMyLaunches}
+              onOpenPricing={onOpenPricing}
+            />
+          </div>
         </aside>
       </div>
     </div>

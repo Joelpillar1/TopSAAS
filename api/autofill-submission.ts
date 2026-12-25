@@ -37,6 +37,21 @@ const ALLOWED_CATEGORIES = [
 
 const ALLOWED_PRICING = ['Free', 'Freemium', 'Paid', 'Open Source'] as const;
 
+function isTopSaasHost(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    return host === 'topsaas.space';
+  } catch {
+    return false;
+  }
+}
+
+// "TopSAAS - Curated Directory..." -> "TopSAAS"
+function getSiteBrand(title: string): string {
+  const first = title.split(/\s+[-\u2013\u2014|:\u00b7]\s+/)[0].trim();
+  return first.length >= 2 && first.length <= 60 ? first : '';
+}
+
 export function isBlockedHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (host === 'localhost' || host.endsWith('.localhost')) return true;
@@ -164,7 +179,15 @@ export function extractPageInfo(html: string, baseUrl: string): ScrapedPageInfo 
     .replace(/&nbsp;/g, ' ');
   // Collapse whitespace
   text = text.replace(/\s+/g, ' ').trim();
-  info.cleanText = text.slice(0, 7000);
+  let cleanText = text.slice(0, 7000);
+
+  // Directory homepages list other products after the intro. Do not send those
+  // listings to the model: for the TopSAAS site, keep only the intro text.
+  if (isTopSaasHost(baseUrl)) {
+    const listingStart = cleanText.search(/Top SaaS products/i);
+    if (listingStart > 150) cleanText = cleanText.slice(0, listingStart).trim();
+  }
+  info.cleanText = cleanText;
 
   // 6. Social link extraction
   const hrefMatches = html.matchAll(/href=["']([^"']+)["']/gi);
@@ -230,9 +253,17 @@ export async function processAutofillWithOpenAI(
   pageInfo: ScrapedPageInfo,
   apiKey: string
 ) {
-  const prompt = `You are an expert product marketing analyst and copywriter for TopSAAS (https://topsaas.org), the curated directory of premier SaaS tools, startups, and dev projects.
+  const siteBrand = getSiteBrand(pageInfo.title);
+  const prompt = `You are an expert product marketing analyst and copywriter for TopSAAS (https://topsaas.space), the curated directory of premier SaaS tools, startups, and dev projects.
 
-Your goal is to extract and generate rich, high-converting product listing details from the provided website content.
+Your goal is to extract and generate rich, high-converting product listing details for the website at the URL below.
+
+CRITICAL RULES:
+- The product is the website itself, owned by its own brand. Do not pick a third-party product.
+- "Detected Title" and "Detected Description" come from the site's own meta tags. Treat them as the main source of truth for the product name and purpose.
+- The page content can be a directory, marketplace, blog, or list that shows OTHER products, tools, startups, articles, or sponsor cards. Ignore those listings completely. Never use a listed item as the product, and never copy a listed item's name, tagline, or links.
+- The "name" must be the site's own brand${siteBrand ? ` (use "${siteBrand}")` : ''}. Never use the name of an item listed on the page.
+- Write the tagline and description about what the website itself offers, using its hero/intro text.
 
 Website URL: ${pageInfo.url}
 Detected Title: ${pageInfo.title}
@@ -315,7 +346,10 @@ Return ONLY a valid JSON object matching these fields.`;
   const parsed = JSON.parse(rawContent);
 
   // Validate and sanitize
-  const cleanName = String(parsed.name || pageInfo.title || '').slice(0, 60).trim();
+  let cleanName = String(parsed.name || siteBrand || pageInfo.title || '').slice(0, 60).trim();
+  // Directory homepages can confuse the model with listed products. For the
+  // TopSAAS site itself the product is always TopSAAS.
+  if (isTopSaasHost(pageInfo.url)) cleanName = 'TopSAAS';
   const cleanTagline = String(parsed.tagline || pageInfo.description || '').slice(0, 80).trim();
   const cleanDescription = String(parsed.description || '').slice(0, 2000).trim();
 

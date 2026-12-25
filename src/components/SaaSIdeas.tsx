@@ -269,10 +269,10 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
         />
         <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
           {/* Badge */}
-          <div className="mb-3.5 inline-flex items-center gap-2 rounded-full border border-neutral-200/90 bg-white/95 px-3.5 py-1.5 shadow-2xs backdrop-blur-xs">
+          <div className="mb-3.5 inline-flex items-center gap-2 rounded-full border border-neutral-200/90 bg-surface/95 px-3.5 py-1.5 shadow-2xs backdrop-blur-xs">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-mint-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-mint-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-gradient opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-gradient"></span>
             </span>
             <span className="text-[11px] sm:text-xs font-bold text-neutral-700 tracking-tight">
               Don’t Start From Zero.
@@ -311,7 +311,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
               }}
               placeholder="Search for an open-source codebase (e.g., 'nextjs', 'auth', 'notion'…)"
               aria-label="Search open source projects"
-              className="w-full rounded-xl border border-neutral-200 bg-white py-3 pl-11 pr-28 sm:pr-32 text-sm font-medium text-neutral-900 placeholder-neutral-400 shadow-2xs outline-none transition-all focus:border-neutral-400 focus:ring-4 focus:ring-neutral-200/50"
+              className="w-full rounded-xl border border-neutral-200 bg-surface py-3 pl-11 pr-28 sm:pr-32 text-sm font-medium text-neutral-900 placeholder-neutral-400 shadow-2xs outline-none transition-all focus:border-neutral-400 focus:ring-4 focus:ring-neutral-200/50"
             />
 
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
@@ -338,7 +338,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-950 px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-neutral-800 active:scale-95 transition-all cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-ink-950 px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-ink-800 active:scale-95 transition-all cursor-pointer shrink-0"
                 aria-label="Search codebases"
               >
                 <Search className="h-3.5 w-3.5" />
@@ -350,7 +350,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
           {/* Live strip */}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-[11px] font-semibold text-neutral-500">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-mint-500" />
+              <span className="h-1.5 w-1.5 rounded-full bg-blue-gradient" />
               <span className="font-bold text-neutral-500 font-mono-num">{UNIQUE_REPOS.length}</span> repos
             </span>
             <span className="text-neutral-700">·</span>
@@ -368,7 +368,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
                 playSound('click', soundEnabled);
                 navigateTo('/trending');
               }}
-              className="inline-flex items-center gap-1 font-bold text-mint-600 hover:text-mint-700 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 font-bold text-blue-gradient hover:text-blue-gradient transition-colors cursor-pointer"
             >
               <TrendingUp className="h-3 w-3" />
               Trending
@@ -380,7 +380,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
                 playSound('click', soundEnabled);
                 navigateTo('/guides');
               }}
-              className="inline-flex items-center gap-1 font-bold text-mint-600 hover:text-mint-700 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 font-bold text-blue-gradient hover:text-blue-gradient transition-colors cursor-pointer"
             >
               <BookOpen className="h-3 w-3" />
               Build guides
@@ -428,7 +428,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
       {/* ── Main Repos Directory Frame (Matches Homepage Directory Listing Frame) ── */}
       <section
         id="repos-directory-section"
-        className="w-full rounded-3xl border border-neutral-200/90 bg-white p-4 sm:p-6 shadow-xs space-y-4"
+        className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs space-y-4"
       >
         {/* Header row: title + subtitle */}
         <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
@@ -473,7 +473,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
                 type="button"
                 onClick={() => handleCategoryChange('All')}
                 className={`rounded-lg px-3 py-1 text-[11px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 active:scale-95 ${selectedCategory === 'All'
-                  ? 'bg-mint-500/15 text-mint-700 ring-1 ring-inset ring-mint-500/40'
+                  ? 'bg-mint-500/15 text-blue-gradient ring-1 ring-inset ring-mint-500/40'
                   : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900'
                   }`}
               >
@@ -488,7 +488,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
                   type="button"
                   onClick={() => handleCategoryChange(cat)}
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 active:scale-95 ${selectedCategory === cat
-                    ? 'bg-mint-500/15 text-mint-700 ring-1 ring-inset ring-mint-500/40'
+                    ? 'bg-mint-500/15 text-blue-gradient ring-1 ring-inset ring-mint-500/40'
                     : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900'
                     }`}
                 >
@@ -516,7 +516,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
                 setCurrentPage(1);
                 searchInputRef.current?.focus();
               }}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-neutral-950 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-neutral-800 transition-all cursor-pointer"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-ink-950 px-3.5 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-ink-800 transition-all cursor-pointer"
             >
               Clear search
             </button>
@@ -536,7 +536,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
               type="button"
               onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 transition-all duration-200 hover:border-neutral-300 hover:text-neutral-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 bg-surface text-neutral-500 transition-all duration-200 hover:border-neutral-300 hover:text-neutral-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -559,8 +559,8 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
                   type="button"
                   onClick={() => handlePageChange(page)}
                   className={`h-8 min-w-[2rem] rounded-lg px-2 text-xs font-bold transition-all duration-200 cursor-pointer active:scale-95 ${currentPage === page
-                    ? 'bg-mint-500 text-white shadow-2xs'
-                    : 'border border-neutral-200 bg-white text-neutral-500 hover:border-neutral-300 hover:text-neutral-900'
+                    ? 'bg-blue-gradient text-white shadow-2xs'
+                    : 'border border-neutral-200 bg-surface text-neutral-500 hover:border-neutral-300 hover:text-neutral-900'
                     }`}
                 >
                   {page}
@@ -572,7 +572,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
               type="button"
               onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500 transition-all duration-200 hover:border-neutral-300 hover:text-neutral-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-200 bg-surface text-neutral-500 transition-all duration-200 hover:border-neutral-300 hover:text-neutral-900 active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>

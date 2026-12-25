@@ -186,7 +186,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter categories or tools (e.g. AI Tools, SaaS Starters)..."
               aria-label="Filter directory and open-source SaaS idea categories"
-              className="w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pl-10 pr-9 py-2.5 text-xs sm:text-sm text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-200/80 transition-all shadow-2xs"
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pl-10 pr-9 py-2.5 text-xs sm:text-sm text-neutral-900 placeholder:text-neutral-400 focus:bg-surface focus:border-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-200/80 transition-all shadow-2xs"
             />
             {searchQuery && (
               <button
@@ -217,7 +217,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
               }}
               className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === tab.key
-                  ? 'bg-neutral-950 text-white shadow-2xs'
+                  ? 'bg-ink-950 text-white shadow-2xs'
                   : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-950'
               }`}
             >
@@ -273,7 +273,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                         e.preventDefault();
                         handleDirectoryCategoryClick(group.category);
                       }}
-                      className="text-base sm:text-lg font-bold text-neutral-950 hover:text-blue-600 transition-colors truncate"
+                      className="text-base sm:text-lg font-bold text-neutral-950 hover:text-blue-gradient transition-colors truncate"
                     >
                       {group.category}
                     </a>
@@ -321,7 +321,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                                 alt={product.name}
                                 width={36}
                                 height={36}
-                                containerClassName="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200/80 bg-white"
+                                containerClassName="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200/80 bg-surface"
                                 className="h-full w-full object-cover"
                               />
                               <div className="min-w-0 flex-1">
@@ -330,8 +330,8 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                                     product={product}
                                     soundEnabled={soundEnabled}
                                     campaign="categories_directory"
-                                    className="text-[13px] font-bold text-neutral-900 hover:text-blue-600 hover:underline transition-colors truncate"
-                                    fallbackClassName="text-[13px] font-bold text-neutral-900 group-hover:text-blue-600 transition-colors truncate"
+                                    className="text-[13px] font-bold text-neutral-900 hover:text-blue-gradient hover:underline transition-colors truncate"
+                                    fallbackClassName="text-[13px] font-bold text-neutral-900 group-hover:text-blue-gradient transition-colors truncate"
                                   />
                                   {(product.featured || product.isSponsored) ? (
                                     <VerifiedBadge
@@ -443,7 +443,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                         e.preventDefault();
                         handleIdeaCategoryClick(group.category);
                       }}
-                      className="text-base sm:text-lg font-bold text-neutral-950 hover:text-blue-600 transition-colors truncate"
+                      className="text-base sm:text-lg font-bold text-neutral-950 hover:text-blue-gradient transition-colors truncate"
                     >
                       {group.category}
                     </a>
@@ -476,7 +476,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({
                               className="h-9 w-9 shrink-0 rounded-xl object-cover border border-neutral-200/80 bg-neutral-50"
                             />
                             <div className="min-w-0 flex-1">
-                              <span className="text-[13px] font-bold text-neutral-900 group-hover:text-blue-600 transition-colors truncate block">
+                              <span className="text-[13px] font-bold text-neutral-900 group-hover:text-blue-gradient transition-colors truncate block">
                                 {repo.name}
                               </span>
                               <p className="text-[11.5px] text-neutral-500 truncate leading-snug">

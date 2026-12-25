@@ -30,7 +30,7 @@ export const ProductDetailDrawer: React.FC<ProductDetailDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-150 font-sans">
-      <div className="relative h-full w-full max-w-md bg-white border-l border-neutral-200 p-6 shadow-2xl flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-200 text-black">
+      <div className="relative h-full w-full max-w-md bg-surface border-l border-neutral-200 p-6 shadow-2xl flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-200 text-black">
         {/* Top Header */}
         <div>
           <div className="flex items-center justify-between pb-4 border-b border-neutral-200">
@@ -54,7 +54,7 @@ export const ProductDetailDrawer: React.FC<ProductDetailDrawerProps> = ({
             <ProductLogo
               src={product.logoUrl}
               alt={product.name}
-              containerClassName="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xs"
+              containerClassName="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-2xs"
               iconClassName="h-6 w-6 text-black shrink-0"
               badge={
                 isRankOne ? (
@@ -114,7 +114,7 @@ export const ProductDetailDrawer: React.FC<ProductDetailDrawerProps> = ({
                 Upvotes
               </div>
               <div className="font-mono-num text-base font-black text-black mt-0.5 flex items-center gap-1">
-                <ChevronUp className="h-3.5 w-3.5 text-mint-600 shrink-0" />
+                <ChevronUp className="h-3.5 w-3.5 text-blue-gradient shrink-0" />
                 <span>{(product.upvotes ?? 0).toLocaleString()}</span>
               </div>
             </div>
@@ -200,7 +200,7 @@ export const ProductDetailDrawer: React.FC<ProductDetailDrawerProps> = ({
               playSound('click', soundEnabled);
               onShare(product);
             }}
-            className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white py-2.5 text-xs font-bold text-black hover:bg-neutral-100 cursor-pointer min-h-[40px]"
+            className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-surface py-2.5 text-xs font-bold text-black hover:bg-neutral-100 cursor-pointer min-h-[40px]"
           >
             <Share2 className="h-3.5 w-3.5" />
             <span>Share Profile</span>

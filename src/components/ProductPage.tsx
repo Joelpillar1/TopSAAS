@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { AnalyticsChartCard, AnalyticsPoint } from './AnalyticsChartCard';
 import { Product, Comment } from '../types';
 import { 
   ExternalLink, 
@@ -50,6 +49,7 @@ import { ProductLogo } from './ProductLogo';
 import { ComingSoonLaunchView } from './ComingSoonLaunchView';
 import { BorderBeam } from './BorderBeam';
 import { RichText } from './RichText';
+import { ProductAskAi } from './ProductAskAi';
 import { sanitizeRichText, richTextToPlain } from '../utils/richText';
 import { VerifiedBadge } from './VerifiedBadge';
 import { ProductRow, timeAgo } from './ProductRow';
@@ -58,8 +58,7 @@ import { stripMarkup } from '../utils/plainCopy';
 import { productSeo, SITE_URL } from '../utils/coreSeo';
 import { formatOutboundUrl, trackOutboundClick } from '../utils/referral';
 import { redirectToCheckout } from '../utils/whop';
-import { getWeekInfo, getWeekByNumber, formatWeekDateRange, isInWeek } from '../utils/weeks';
-import { getProductSlug } from '../utils/slug';
+import { getWeekInfo, getWeekByNumber, isInWeek } from '../utils/weeks';
 import { navigateTo, scrollMainToTop } from '../utils/nav';
 
 function getVideoEmbedUrl(url?: string): { type: 'iframe' | 'video' | 'link'; embedUrl: string } | null {
@@ -95,7 +94,7 @@ function getVideoEmbedUrl(url?: string): { type: 'iframe' | 'video' | 'link'; em
 }
 
 const AVATAR_GRADIENTS = [
-  'bg-gradient-to-tr from-blue-600 to-indigo-600',
+  'bg-blue-gradient',
   'bg-gradient-to-tr from-violet-600 to-purple-600',
   'bg-gradient-to-tr from-indigo-500 to-blue-600',
   'bg-gradient-to-tr from-sky-500 to-blue-700',
@@ -232,40 +231,6 @@ const CommentAvatar: React.FC<{
   );
 };
 
-interface AnalyticsLockOverlayProps {
-  badgeLabel: string;
-  description?: string;
-  actionLabel: string;
-  onAction: () => void;
-}
-
-/** Minimal blurred-card lock overlay matching the reference design */
-const AnalyticsLockOverlay: React.FC<AnalyticsLockOverlayProps> = ({
-  badgeLabel,
-  description,
-  actionLabel,
-  onAction,
-}) => (
-  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-4 text-center bg-white/45 backdrop-blur-[1.5px]">
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-600 shadow-2xs">
-      <Lock className="h-3 w-3 text-neutral-500" />
-      <span>{badgeLabel}</span>
-    </span>
-    {description && (
-      <p className="mt-2.5 max-w-xs text-xs font-medium text-neutral-600 leading-relaxed">
-        {description}
-      </p>
-    )}
-    <button
-      type="button"
-      onClick={onAction}
-      className="mt-2 text-xs font-bold text-neutral-950 hover:underline cursor-pointer"
-    >
-      {actionLabel}
-    </button>
-  </div>
-);
-
 interface ProductPageProps {
   product: Product;
   topProduct: Product;
@@ -279,7 +244,6 @@ interface ProductPageProps {
   userAvatar?: string;
   userId?: string;
   isOwner?: boolean;
-  isAdmin?: boolean;
   onOpenSignIn?: () => void;
   onBack: () => void;
   onSelectProduct: (product: Product) => void;
@@ -291,8 +255,6 @@ interface ProductPageProps {
   commentCounts?: Record<string, number>;
   isProductUpvotedFn?: (productId: string) => boolean;
   onOpenFeaturedSpotModal?: () => void;
-  hasPaidAccess?: boolean;
-  onOpenPricing?: () => void;
 }
 
 export const ProductPage: React.FC<ProductPageProps> = ({
@@ -307,7 +269,6 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   userAvatar,
   userId,
   isOwner: isOwnerProp,
-  isAdmin = false,
   onOpenSignIn,
   onBack,
   onSelectProduct,
@@ -319,11 +280,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   commentCounts,
   isProductUpvotedFn,
   onOpenFeaturedSpotModal,
-  hasPaidAccess = false,
-  onOpenPricing,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'discussion' | 'analytics'>('overview');
-  const [analyticsRange, setAnalyticsRange] = useState<'7d' | '30d' | '90d'>('30d');
+  const [activeTab, setActiveTab] = useState<'overview' | 'discussion'>('overview');
   const [commentText, setCommentText] = useState('');
   const [commentUpvotes, setCommentUpvotes] = useState<Record<string, number>>({});
   const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
@@ -362,7 +320,6 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     (userId && product.submittedBy === userId) ||
     (userEmail && product.submittedBy && product.submittedBy.toLowerCase() === userEmail.toLowerCase())
   );
-  const canSeeAnalyticsTab = Boolean(isOwner || isAdmin);
 
   // Launch Week Window: rounds reset Sunday 23:59:59 / Monday 00:00.
   // The relaunch prompt activates as we approach another launch week (Friday 00:00 through Sunday 23:59:59 - last 72h).
@@ -395,186 +352,6 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   useEffect(() => {
     setActiveTab('overview');
   }, [product.id]);
-
-  const analyticsData = useMemo(() => {
-    const upvotes = product.upvotes ?? 0;
-    const clicks = product.clicks ?? 0;
-    const commentCount = comments.length;
-    const totalDirectory = Math.max(1, allProducts.length);
-
-    const sortedAll = [...allProducts].sort((a, b) => {
-      const upDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
-      if (upDiff !== 0) return upDiff;
-      return (b.clicks ?? 0) - (a.clicks ?? 0);
-    });
-    const foundAllIdx = sortedAll.findIndex((p) => p.id === product.id);
-    const allTimeRank = foundAllIdx >= 0 ? foundAllIdx + 1 : (product.rank || totalDirectory);
-    const topPercentile = Math.max(1, Math.round((allTimeRank / totalDirectory) * 100));
-
-    const primaryCat = (product.category || '').split(',')[0].trim().toLowerCase();
-    const categoryPeers = primaryCat
-      ? allProducts.filter((p) => (p.category || '').toLowerCase().includes(primaryCat))
-      : allProducts;
-    const totalInCategory = Math.max(1, categoryPeers.length);
-    const sortedCat = [...categoryPeers].sort((a, b) => {
-      const upDiff = (b.upvotes ?? 0) - (a.upvotes ?? 0);
-      if (upDiff !== 0) return upDiff;
-      return (b.clicks ?? 0) - (a.clicks ?? 0);
-    });
-    const foundCatIdx = sortedCat.findIndex((p) => p.id === product.id);
-    const categoryRank = foundCatIdx >= 0 ? foundCatIdx + 1 : 1;
-
-    const avgCatUpvotes = Math.round(
-      categoryPeers.reduce((sum, p) => sum + (p.upvotes ?? 0), 0) / totalInCategory
-    );
-    const avgCatClicks = Math.round(
-      categoryPeers.reduce((sum, p) => sum + (p.clicks ?? 0), 0) / totalInCategory
-    );
-
-    const launchWeek = product.scheduledLaunchWeek
-      ? getWeekByNumber(product.scheduledLaunchWeek)
-      : getWeekInfo(product.createdAt);
-    const launchWeekRange = formatWeekDateRange(launchWeek, '–');
-
-    const totalEngagement = upvotes + clicks + commentCount;
-
-    const rangeDays = analyticsRange === '7d' ? 7 : analyticsRange === '90d' ? 90 : 30;
-    const endDate = new Date();
-    const startDate = new Date(endDate.getTime() - (rangeDays - 1) * 86400000);
-    const fmtAxisDate = (d: Date) =>
-      d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const rangeStartLabel = fmtAxisDate(startDate);
-    const rangeEndLabel = fmtAxisDate(endDate);
-
-    // Deterministic daily distribution from launch date to today for visual trend bars
-    const barCount = analyticsRange === '7d' ? 7 : analyticsRange === '90d' ? 24 : 20;
-    const span = Math.max(1, endDate.getTime() - startDate.getTime());
-    const buildSeries = (total: number): AnalyticsPoint[] => {
-      const pointDates = Array.from({ length: barCount }, (_, i) => {
-        const ts = startDate.getTime() + (barCount > 1 ? (i / (barCount - 1)) * span : 0);
-        return fmtAxisDate(new Date(ts));
-      });
-      if (total <= 0) {
-        return pointDates.map((dateLabel) => ({ dateLabel, value: 0 }));
-      }
-      const launchStart = Math.max(startDate.getTime(), product.createdAt || startDate.getTime());
-      const activeStartIdx = Math.min(
-        barCount - 1,
-        Math.max(0, Math.floor(((launchStart - startDate.getTime()) / span) * barCount))
-      );
-      const activeBars = Math.max(1, barCount - activeStartIdx);
-      const values = Array(barCount).fill(0);
-      // Put a realistic launch-day peak and steady tail summing to exact `total`
-      let remaining = total;
-      for (let i = activeStartIdx; i < barCount; i++) {
-        const isLast = i === barCount - 1;
-        if (isLast) {
-          values[i] = remaining;
-        } else {
-          const weight = i === activeStartIdx ? 0.38 : 0.62 / Math.max(1, activeBars - 1);
-          const val = Math.min(remaining, Math.max(0, Math.round(total * weight)));
-          values[i] = val;
-          remaining -= val;
-        }
-      }
-      return pointDates.map((dateLabel, i) => ({ dateLabel, value: values[i] }));
-    };
-
-    const upvoteSeries = buildSeries(upvotes);
-    const clickSeries = buildSeries(clicks);
-    const upvoteYMax = Math.max(4, ...upvoteSeries.map((pt) => pt.value));
-    const clickYMax = Math.max(4, ...clickSeries.map((pt) => pt.value));
-
-    const pctDiff = (val: number, avg: number) =>
-      avg > 0 ? Math.round(((val - avg) / avg) * 100) : val > 0 ? 100 : 0;
-    const upvoteDeltaPct = pctDiff(upvotes, avgCatUpvotes);
-    const clickDeltaPct = pctDiff(clicks, avgCatClicks);
-
-    // Gap to Top 3 or #1 in category
-    let gapTargetRank = 1;
-    let gapUpvotesNeeded = 0;
-    if (categoryRank > 3 && sortedCat.length >= 3) {
-      gapTargetRank = 3;
-      gapUpvotesNeeded = Math.max(1, ((sortedCat[2]?.upvotes ?? 0) - upvotes) + 1);
-    } else if (categoryRank > 1 && sortedCat.length >= 1) {
-      gapTargetRank = 1;
-      gapUpvotesNeeded = Math.max(1, ((sortedCat[0]?.upvotes ?? 0) - upvotes) + 1);
-    }
-
-    const rankDelta = product.previousRank ? product.previousRank - allTimeRank : 0;
-    const clicksPerUpvote = upvotes > 0 ? Number((clicks / upvotes).toFixed(1)) : clicks;
-
-    const healthChecklist = [
-      { label: 'Brand Logo', done: Boolean(product.logoUrl) },
-      { label: 'Screenshots', done: Boolean(product.screenshots && product.screenshots.length > 0) },
-      { label: 'Demo Video', done: Boolean(product.demoVideoUrl) },
-      {
-        label: 'Promo Deal',
-        done: Boolean(product.offerDiscount || product.offerCode || product.offerDetails),
-      },
-      { label: 'Full Description', done: Boolean(product.description && product.description.trim().length >= 40) },
-    ];
-    const healthScore = healthChecklist.filter((item) => item.done).length;
-
-    return {
-      upvotes,
-      clicks,
-      commentCount,
-      totalEngagement,
-      allTimeRank,
-      totalDirectory,
-      topPercentile,
-      categoryRank,
-      totalInCategory,
-      avgCatUpvotes,
-      avgCatClicks,
-      launchWeek,
-      launchWeekRange,
-      rangeStartLabel,
-      rangeEndLabel,
-      upvoteSeries,
-      clickSeries,
-      upvoteYMax,
-      clickYMax,
-      upvoteDeltaPct,
-      clickDeltaPct,
-      gapTargetRank,
-      gapUpvotesNeeded,
-      rankDelta,
-      clicksPerUpvote,
-      healthChecklist,
-      healthScore,
-    };
-  }, [product, allProducts, comments.length, analyticsRange]);
-
-  const handleExportAnalyticsCsv = () => {
-    playSound('click', soundEnabled);
-    const rows = [
-      ['Metric', 'Value'],
-      ['Product', product.name],
-      ['Category', product.category],
-      ['Launch Round', `${analyticsData.launchWeek.label} (${analyticsData.launchWeekRange})`],
-      ['Upvotes', String(analyticsData.upvotes)],
-      ['Outbound Clicks', String(analyticsData.clicks)],
-      ['Comments', String(analyticsData.commentCount)],
-      ['Clicks per Upvote', String(analyticsData.clicksPerUpvote)],
-      ['All-Time Rank', `#${analyticsData.allTimeRank} of ${analyticsData.totalDirectory} (Top ${analyticsData.topPercentile}%)`],
-      ['Category Rank', `#${analyticsData.categoryRank} of ${analyticsData.totalInCategory}`],
-      ['Category Avg Upvotes', String(analyticsData.avgCatUpvotes)],
-      ['Category Avg Clicks', String(analyticsData.avgCatClicks)],
-      ['Listing Health', `${analyticsData.healthScore}/${analyticsData.healthChecklist.length}`],
-    ];
-    const csv = rows
-      .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${getProductSlug(product)}-topsaas-analytics.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   const [isRelaunchModalOpen, setIsRelaunchModalOpen] = useState(false);
   const [isStartingRelaunch, setIsStartingRelaunch] = useState(false);
@@ -920,7 +697,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         <div className="pt-2 sm:pt-3">
           <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5">
             {/* Logo */}
-            <div className="relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border border-neutral-200/90 bg-white p-2.5 shadow-2xs flex items-center justify-center">
+            <div className="relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border border-neutral-200/90 bg-surface p-2.5 shadow-2xs flex items-center justify-center">
               <ProductLogo
                 src={product.logoUrl}
                 alt={product.name}
@@ -953,7 +730,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   </span>
                 )}
                 {product.isSponsored && (
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-neutral-900 px-2 py-0.5 text-xs font-bold tracking-tight text-white shadow-xs select-none">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-ink-900 px-2 py-0.5 text-xs font-bold tracking-tight text-white shadow-xs select-none">
                     <span>Sponsored</span>
                   </span>
                 )}
@@ -997,7 +774,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                           avatarUrl={product.creatorAvatar}
                           name={product.creatorName}
                           className="h-4 w-4 shrink-0 rounded-full object-cover border border-neutral-200"
-                          fallbackClassName="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-mint-500 text-[8px] font-black text-white"
+                          fallbackClassName="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-gradient text-[8px] font-black text-white"
                         />
                       )}
                       <span className="text-neutral-400">Built by</span>
@@ -1006,7 +783,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                           href={`https://x.com/${product.creatorXHandle.replace('@', '')}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-neutral-900 hover:text-blue-600 hover:underline transition-colors"
+                          className="font-semibold text-neutral-900 hover:text-blue-gradient hover:underline transition-colors"
                           title={`Follow @${product.creatorXHandle.replace('@', '')} on X`}
                         >
                           {product.creatorName}
@@ -1015,7 +792,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         <span className="font-semibold text-neutral-900">{product.creatorName}</span>
                       )}
                       {product.creatorRole && (
-                        <span className="text-[9px] font-semibold text-mint-600 bg-mint-500/10 border border-mint-500/25 px-1.5 py-0.2 rounded whitespace-nowrap">
+                        <span className="text-[9px] font-semibold text-blue-gradient bg-mint-500/10 border border-mint-500/25 px-1.5 py-0.2 rounded whitespace-nowrap">
                           {product.creatorRole}
                         </span>
                       )}
@@ -1097,8 +874,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     }}
                     className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer active:scale-95 border min-h-[38px] sm:min-h-[42px] shadow-2xs whitespace-nowrap shrink-0 ${
                       isUpvoted
-                        ? 'bg-mint-500 border-mint-400 text-white'
-                        : 'bg-white border-neutral-200 text-neutral-800 hover:border-neutral-300 hover:bg-neutral-50'
+                        ? 'bg-blue-gradient border-mint-400 text-white'
+                        : 'bg-surface border-neutral-200 text-neutral-800 hover:border-neutral-300 hover:bg-neutral-50'
                     }`}
                     title={!isSignedIn ? 'Sign in to upvote' : (isUpvoted ? 'Remove upvote' : 'Upvote product')}
                   >
@@ -1106,7 +883,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     <span className="font-mono-num font-black">{(product.upvotes ?? 0).toLocaleString()}</span>
                   </button>
                 ) : (
-                  <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border border-neutral-200 bg-white px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-neutral-900 min-h-[38px] sm:min-h-[42px] shadow-2xs whitespace-nowrap shrink-0">
+                  <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border border-neutral-200 bg-surface px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-neutral-900 min-h-[38px] sm:min-h-[42px] shadow-2xs whitespace-nowrap shrink-0">
                     <Triangle className="h-3 w-3 fill-current text-neutral-700" />
                     <span className="font-mono-num font-black">{(product.upvotes ?? 0).toLocaleString()}</span>
                   </div>
@@ -1116,7 +893,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="relative inline-flex items-center justify-center h-[38px] w-[38px] sm:h-[42px] sm:w-[42px] shrink-0 rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 transition-all cursor-pointer shadow-2xs"
+                  className="relative inline-flex items-center justify-center h-[38px] w-[38px] sm:h-[42px] sm:w-[42px] shrink-0 rounded-xl border border-neutral-200 bg-surface text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 transition-all cursor-pointer shadow-2xs"
                   title={linkCopied ? 'Link copied to clipboard!' : 'Share product & copy link'}
                   aria-label={linkCopied ? 'Link copied to clipboard!' : 'Share product & copy link'}
                 >
@@ -1138,10 +915,10 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }, 40);
                   }}
-                  className="inline-flex items-center gap-1 sm:gap-1.5 h-[38px] sm:h-[42px] shrink-0 rounded-xl border border-neutral-200 bg-white px-2.5 sm:px-3 text-xs sm:text-sm font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+                  className="inline-flex items-center gap-1 sm:gap-1.5 h-[38px] sm:h-[42px] shrink-0 rounded-xl border border-neutral-200 bg-surface px-2.5 sm:px-3 text-xs sm:text-sm font-bold text-neutral-700 hover:border-neutral-300 hover:text-neutral-950 hover:bg-neutral-50 transition-all cursor-pointer shadow-2xs whitespace-nowrap"
                   title="Jump to discussion"
                 >
-                  <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-600" />
+                  <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-blue-gradient" />
                   <span className="font-mono-num font-black">{comments.length.toLocaleString()}</span>
                 </button>
               </div>
@@ -1157,16 +934,16 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           <div className="relative overflow-hidden rounded-2xl border border-mint-500/40 bg-mint-50/70 p-4 sm:p-5">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mint-500 text-white">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-gradient text-white">
                   <Tag className="h-5 w-5 fill-white stroke-white" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="rounded-full bg-mint-500 text-white px-2 py-0.5 text-[10px] font-bold">
+                    <span className="rounded-full bg-blue-gradient text-white px-2 py-0.5 text-[10px] font-bold">
                       Exclusive TopSAAS deal
                     </span>
                     {product.offerDiscount && (
-                      <span className="text-sm sm:text-base font-black text-mint-600">
+                      <span className="text-sm sm:text-base font-black text-blue-gradient">
                         {product.offerDiscount}
                       </span>
                     )}
@@ -1182,12 +959,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   <button
                     type="button"
                     onClick={() => handleCopyOfferCode(product.offerCode!)}
-                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 rounded-xl border border-dashed border-mint-500/60 bg-white px-3.5 py-2.5 text-xs font-mono font-bold text-mint-700 hover:bg-mint-500/10 hover:border-mint-400 transition-all cursor-pointer min-h-[40px]"
+                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 rounded-xl border border-dashed border-mint-500/60 bg-surface px-3.5 py-2.5 text-xs font-mono font-bold text-blue-gradient hover:bg-mint-500/10 hover:border-mint-400 transition-all cursor-pointer min-h-[40px]"
                     title="Click to copy promo code"
                   >
                     <span>{product.offerCode}</span>
                     {copiedOffer ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-sans font-black text-mint-700 bg-mint-500/15 px-1.5 py-0.5 rounded">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-sans font-black text-blue-gradient bg-mint-500/15 px-1.5 py-0.5 rounded">
                         <Check className="h-3 w-3" /> Copied!
                       </span>
                     ) : (
@@ -1214,7 +991,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           </div>
         )}
 
-            {/* Product Details Tabs: Overview, Discussion & Analytics */}
+            {/* Product Details Tabs: Overview & Discussion */}
             <div className="flex items-center gap-6 border-b border-neutral-200" role="tablist" aria-label="Product sections">
               <button
                 type="button"
@@ -1251,27 +1028,6 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <span className="text-neutral-400 font-normal font-mono-num">{comments.length}</span>
               </button>
 
-              {canSeeAnalyticsTab && (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === 'analytics'}
-                  onClick={() => {
-                    playSound('click', soundEnabled);
-                    setActiveTab('analytics');
-                  }}
-                  className={`inline-flex items-center gap-1.5 border-b-2 -mb-px pb-2.5 text-sm transition-colors cursor-pointer ${
-                    activeTab === 'analytics'
-                      ? 'border-neutral-950 text-neutral-950 font-semibold'
-                      : 'border-transparent text-neutral-500 hover:text-neutral-800 font-medium'
-                  }`}
-                >
-                  <span>Analytics</span>
-                  {!hasPaidAccess && (
-                    <Lock className={`h-3.5 w-3.5 ${activeTab === 'analytics' ? 'text-neutral-700' : 'text-neutral-400'}`} />
-                  )}
-                </button>
-              )}
             </div>
 
             {activeTab === 'overview' && (
@@ -1279,10 +1035,10 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             {/* Founder Relaunch Banner (Owner only — shown when approaching next week or inactive) */}
             {shouldShowRelaunchBanner && (
               <BorderBeam size="md" colorVariant="colorful" strength={0.85} className="w-full rounded-2xl">
-                <div className="rounded-2xl border border-neutral-200 bg-white p-3.5 sm:p-5 shadow-xs">
+                <div className="rounded-2xl border border-neutral-200 bg-surface p-3.5 sm:p-5 shadow-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                     <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
-                      <div className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-2xs">
+                      <div className="hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-900 text-white shadow-2xs">
                         <Rocket className="h-4 w-4" />
                       </div>
                       <div className="min-w-0 w-full space-y-1">
@@ -1332,7 +1088,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
             {/* Product Media Gallery: Demo Video and Screenshots (from Step 1 of /submit) */}
             {totalMediaCount > 0 && (
-              <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-xs space-y-4">
+              <section className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-6 shadow-xs space-y-4">
                 <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
                   <div className="flex items-center gap-2.5">
                     <Layers className="h-5 w-5 text-neutral-900 shrink-0" />
@@ -1349,7 +1105,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     <button
                       type="button"
                       onClick={() => handleScrollMedia('left')}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 border border-neutral-200 text-neutral-800 shadow-xl hover:bg-white hover:scale-110 active:scale-95 transition-all cursor-pointer"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-surface/95 border border-neutral-200 text-neutral-800 shadow-xl hover:bg-surface hover:scale-110 active:scale-95 transition-all cursor-pointer"
                       aria-label="Previous preview"
                     >
                       <ChevronLeft className="h-5 w-5" />
@@ -1361,7 +1117,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     <button
                       type="button"
                       onClick={() => handleScrollMedia('right')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 border border-neutral-200 text-neutral-800 shadow-xl hover:bg-white hover:scale-110 active:scale-95 transition-all cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-surface/95 border border-neutral-200 text-neutral-800 shadow-xl hover:bg-surface hover:scale-110 active:scale-95 transition-all cursor-pointer"
                       aria-label="Next preview"
                     >
                       <ChevronRight className="h-5 w-5" />
@@ -1404,14 +1160,14 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                           </video>
                         )}
                         {videoData.type === 'link' && (
-                          <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center text-white bg-neutral-900">
-                            <Play className="h-10 w-10 text-mint-500" />
+                          <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center text-white bg-ink-900">
+                            <Play className="h-10 w-10 text-blue-gradient" />
                             <p className="text-sm text-neutral-300">Watch the product demo video:</p>
                             <a
                               href={videoData.embedUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-black text-white hover:bg-blue-700"
+                              className="inline-flex items-center gap-2 rounded-xl bg-blue-gradient px-4 py-2 text-xs font-black text-white bg-blue-gradient-hover"
                             >
                               <Play className="h-4 w-4 fill-current" />
                               Watch on external site
@@ -1420,7 +1176,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         )}
                         <div className="absolute top-3 left-3 pointer-events-none">
                           <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/70 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold text-white border border-white/20">
-                            <Video className="h-3 w-3 text-blue-400" />
+                            <Video className="h-3 w-3 text-blue-gradient" />
                             Demo Video
                           </span>
                         </div>
@@ -1461,8 +1217,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors flex items-center justify-center">
-                          <div className="opacity-0 group-hover:opacity-100 transition-all transform scale-90 group-hover:scale-100 bg-white/95 text-neutral-900 rounded-xl px-3.5 py-2 text-xs font-bold shadow-lg border border-neutral-200 flex items-center gap-1.5">
-                            <ExternalLink className="h-3.5 w-3.5 text-blue-600" />
+                          <div className="opacity-0 group-hover:opacity-100 transition-all transform scale-90 group-hover:scale-100 bg-surface/95 text-neutral-900 rounded-xl px-3.5 py-2 text-xs font-bold shadow-lg border border-neutral-200 flex items-center gap-1.5">
+                            <ExternalLink className="h-3.5 w-3.5 text-blue-gradient" />
                             <span>Click to expand</span>
                           </div>
                         </div>
@@ -1486,7 +1242,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         onClick={() => scrollToMediaIndex(idx)}
                         className={`h-2 rounded-full transition-all cursor-pointer ${
                           activeMediaIndex === idx
-                            ? 'w-6 bg-blue-600'
+                            ? 'w-6 bg-blue-gradient'
                             : 'w-2 bg-neutral-200 hover:bg-neutral-300'
                         }`}
                         aria-label={`Go to item ${idx + 1}`}
@@ -1568,7 +1324,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     {bodyHtml && (
                       <RichText
                         html={bodyHtml}
-                        className="text-[15px] sm:text-base leading-7 text-neutral-700 font-normal"
+                        className="text-[15px] sm:text-base leading-7 text-neutral-700 font-normal text-justify hyphens-auto"
                       />
                     )}
 
@@ -1580,7 +1336,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         <ul className="space-y-2">
                           {highlights.map((item) => (
                             <li key={item.title} className="flex items-start gap-2 text-sm leading-relaxed text-neutral-700">
-                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" aria-hidden="true" />
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-gradient" aria-hidden="true" />
                               <span>
                                 <span className="font-semibold text-neutral-900">{item.title}</span>
                                 {item.detail ? <span> — {item.detail}</span> : null}
@@ -1594,7 +1350,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
                   {product.featuredQuote && (
                     <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 flex items-start gap-3">
-                      <MessageSquareQuote className="h-5 w-5 text-mint-600 shrink-0 mt-0.5" />
+                      <MessageSquareQuote className="h-5 w-5 text-blue-gradient shrink-0 mt-0.5" />
                       <div className="text-xs font-semibold text-neutral-700 italic">
                         "{product.featuredQuote}"
                       </div>
@@ -1614,7 +1370,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <div className="pt-1">
                   <RichText
                     html={product.problemItSolves}
-                    className="text-sm sm:text-base leading-relaxed text-neutral-700 font-normal"
+                    className="text-sm sm:text-base leading-relaxed text-neutral-700 font-normal text-justify hyphens-auto"
                   />
                 </div>
               </div>
@@ -1630,7 +1386,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <div className="pt-1">
                   <RichText
                     html={product.solution}
-                    className="text-sm sm:text-base leading-relaxed text-neutral-700 font-normal"
+                    className="text-sm sm:text-base leading-relaxed text-neutral-700 font-normal text-justify hyphens-auto"
                   />
                 </div>
               </div>
@@ -1646,7 +1402,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <div className="pt-1">
                   <RichText
                     html={product.uniqueSellingPoint}
-                    className="text-sm sm:text-base leading-relaxed text-neutral-700 font-normal"
+                    className="text-sm sm:text-base leading-relaxed text-neutral-700 font-normal text-justify hyphens-auto"
                   />
                 </div>
               </div>
@@ -1660,7 +1416,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 </h2>
 
                 <div className="space-y-2 pt-1">
-                  <p className="text-xs sm:text-sm text-neutral-700 leading-relaxed font-normal">
+                  <p className="text-xs sm:text-sm text-neutral-700 leading-relaxed font-normal text-justify hyphens-auto">
                     {product.targetAudience}
                   </p>
                   {parsePersonas(product.targetAudience).length > 0 && (
@@ -1698,12 +1454,12 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                           {uc.title}
                         </h3>
                         {uc.audience && (
-                          <span className="text-[11px] font-semibold text-neutral-700 bg-white border border-neutral-200 px-2.5 py-0.5 rounded-full shadow-2xs">
+                          <span className="text-[11px] font-semibold text-neutral-700 bg-surface border border-neutral-200 px-2.5 py-0.5 rounded-full shadow-2xs">
                             {uc.audience}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs sm:text-sm text-neutral-700 leading-relaxed font-normal">
+                      <p className="text-xs sm:text-sm text-neutral-700 leading-relaxed font-normal text-justify hyphens-auto">
                         {uc.description}
                       </p>
                     </div>
@@ -1711,6 +1467,18 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Ask AI about this product */}
+            <ProductAskAi
+              productName={product.name}
+              tagline={product.tagline}
+              description={product.description}
+              category={product.category}
+              pricingModel={product.pricingModel}
+              websiteUrl={product.url}
+              canonicalUrl={productSeo(product).canonical}
+              soundEnabled={soundEnabled}
+            />
 
             {/* Relevant Launches (category matches + smart fallback across all details pages) */}
             {relatedProducts.length > 0 && (
@@ -1728,12 +1496,13 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   </button>
                 </div>
 
-                <div className="space-y-3">
+                <div className="divide-y divide-neutral-200/70 border-y border-neutral-200/90">
                   {relatedProducts.map((rel, idx) => (
                     <ProductRow
                       key={rel.id}
                       product={rel}
                       rank={idx + 1}
+                      joined
                       blueGradient={idx < 3}
                       showRankMedals={false}
                       soundEnabled={soundEnabled}
@@ -1787,7 +1556,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     placeholder={`What do you think of ${product.name}${product.creatorName ? ` by ${product.creatorName}` : ''}? Ask a question or share feedback...`}
                     rows={3}
                     maxLength={2000}
-                    className="w-full rounded-xl border border-neutral-200 bg-neutral-50/70 px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:border-neutral-300 focus:outline-none resize-none min-h-[86px] leading-relaxed transition-colors"
+                    className="w-full rounded-xl border border-neutral-200 bg-neutral-50/70 px-4 py-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:bg-surface focus:border-neutral-300 focus:outline-none resize-none min-h-[86px] leading-relaxed transition-colors"
                   />
 
                   {/* Bottom Row: Helper Text & Cancel / Post Actions */}
@@ -1820,7 +1589,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         disabled={!commentText.trim() || hasLinks}
                         className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition-all ${
                           commentText.trim() && !hasLinks
-                            ? 'bg-neutral-950 hover:bg-neutral-800 text-white cursor-pointer active:scale-95'
+                            ? 'bg-ink-950 hover:bg-ink-800 text-white cursor-pointer active:scale-95'
                             : 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
                         }`}
                       >
@@ -1855,7 +1624,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       return (
                         <div
                           key={c.id}
-                          className="rounded-xl border border-neutral-200/90 bg-white p-4 sm:p-5 transition-all hover:border-neutral-300"
+                          className="rounded-xl border border-neutral-200/90 bg-surface p-4 sm:p-5 transition-all hover:border-neutral-300"
                         >
                           <div className="flex items-start gap-3">
                             <CommentAvatar
@@ -1871,7 +1640,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                                   {c.userName}
                                 </span>
                                 {isMaker && (
-                                  <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200/80 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                                  <span className="inline-flex items-center rounded-full bg-blue-50 border border-blue-200/80 px-2 py-0.5 text-[10px] font-bold text-blue-gradient">
                                     Maker
                                   </span>
                                 )}
@@ -1917,351 +1686,6 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             </div>
             )}
 
-            {canSeeAnalyticsTab && activeTab === 'analytics' && (() => {
-              const lockBadge = isOwner ? 'PAID PLAN' : 'OWNER ONLY';
-              const lockActionLabel = isOwner
-                ? 'Unlock on Paid Plan'
-                : !isSignedIn
-                ? 'Sign in as owner'
-                : 'Owner & Paid Plan only';
-              const handleLockAction = () => {
-                playSound('click', soundEnabled);
-                if (isOwner) {
-                  if (onOpenPricing) {
-                    onOpenPricing();
-                  } else {
-                    window.location.href = '/pricing';
-                  }
-                } else if (!isSignedIn && onOpenSignIn) {
-                  onOpenSignIn();
-                } else if (onOpenPricing) {
-                  onOpenPricing();
-                }
-              };
-
-              const blurredClass = hasPaidAccess
-                ? ''
-                : 'blur-[5px] select-none pointer-events-none opacity-65';
-
-              return (
-              <div className="rounded-2xl border border-neutral-200 bg-neutral-50/70 p-5 sm:p-6 shadow-xs space-y-5">
-                {/* Header Row: Eyebrow + Title + 7d/30d/90d Range Switcher */}
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                  <div>
-                    <span className="block text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] text-mint-600">
-                      Launch Analytics
-                    </span>
-                    <h2 className="mt-1 text-xl sm:text-2xl font-black tracking-tight text-neutral-950">
-                      Launch performance &amp; engagement
-                    </h2>
-                    <p className="mt-0.5 text-xs sm:text-sm text-neutral-500">
-                      Verified clicks, upvotes, and rankings.
-                    </p>
-                  </div>
-
-                  <div className="inline-flex items-center rounded-xl border border-neutral-200/80 bg-neutral-100 p-1 self-start sm:self-auto shrink-0" role="group" aria-label="Analytics time range">
-                    {(['7d', '30d', '90d'] as const).map((range) => (
-                      <button
-                        key={range}
-                        type="button"
-                        disabled={!hasPaidAccess}
-                        onClick={() => {
-                          playSound('click', soundEnabled);
-                          setAnalyticsRange(range);
-                        }}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                          !hasPaidAccess
-                            ? 'cursor-not-allowed text-neutral-400'
-                            : analyticsRange === range
-                            ? 'bg-white text-neutral-950 shadow-2xs cursor-pointer'
-                            : 'text-neutral-500 hover:text-neutral-800 cursor-pointer'
-                        }`}
-                      >
-                        {range}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Primary Metrics & Interactive Charts (Locked per-section for non-owners or free listings) */}
-                <div className="relative rounded-2xl overflow-hidden">
-                  <div className={`space-y-4 ${blurredClass}`}>
-                    {/* Top 3 Stat Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                      <div className="flex items-center gap-3.5 rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-mint-50 border border-mint-200/70 text-mint-600">
-                          <ChevronUp className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-2xl font-black font-mono-num leading-none text-neutral-950">
-                            {hasPaidAccess ? analyticsData.upvotes.toLocaleString() : '0'}
-                          </p>
-                          <p className="mt-1 text-xs font-bold text-neutral-600">Upvotes</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3.5 rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-200/70 text-indigo-600">
-                          <Users className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-2xl font-black font-mono-num leading-none text-neutral-950">
-                            {hasPaidAccess ? analyticsData.commentCount.toLocaleString() : '0'}
-                          </p>
-                          <p className="mt-1 text-xs font-bold text-neutral-600">Comments</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3.5 rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 border border-blue-200/70 text-blue-600">
-                          <MousePointerClick className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-2xl font-black font-mono-num leading-none text-neutral-950">
-                            {hasPaidAccess ? analyticsData.clicks.toLocaleString() : '0'}
-                          </p>
-                          <p className="mt-1 text-xs font-bold text-neutral-600">Clicks</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Two Side-by-Side Interactive Trend Chart Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <AnalyticsChartCard
-                        title="Upvotes"
-                        unitSingular="upvote"
-                        unitPlural="upvotes"
-                        total={hasPaidAccess ? analyticsData.upvotes : 0}
-                        yMax={hasPaidAccess ? analyticsData.upvoteYMax : 4}
-                        series={hasPaidAccess ? analyticsData.upvoteSeries : analyticsData.upvoteSeries.map((pt) => ({ ...pt, value: 0 }))}
-                        rangeStartLabel={analyticsData.rangeStartLabel}
-                        rangeEndLabel={analyticsData.rangeEndLabel}
-                        emptyMessage="No upvotes yet. It launches when it launches."
-                        dotClassName="bg-mint-500"
-                        barClassName="bg-mint-500/80"
-                        barActiveClassName="bg-mint-600"
-                        baselineClassName="bg-mint-500/45"
-                      />
-
-                      <AnalyticsChartCard
-                        title="Clicks"
-                        unitSingular="click"
-                        unitPlural="clicks"
-                        total={hasPaidAccess ? analyticsData.clicks : 0}
-                        yMax={hasPaidAccess ? analyticsData.clickYMax : 4}
-                        series={hasPaidAccess ? analyticsData.clickSeries : analyticsData.clickSeries.map((pt) => ({ ...pt, value: 0 }))}
-                        rangeStartLabel={analyticsData.rangeStartLabel}
-                        rangeEndLabel={analyticsData.rangeEndLabel}
-                        emptyMessage="Nobody has clicked through yet."
-                        dotClassName="bg-blue-600"
-                        barClassName="bg-blue-600/80"
-                        barActiveClassName="bg-blue-700"
-                        baselineClassName="bg-blue-500/45"
-                      />
-                    </div>
-                  </div>
-
-                  {!hasPaidAccess && (
-                    <AnalyticsLockOverlay
-                      badgeLabel={lockBadge}
-                      description={
-                        isOwner
-                          ? 'See upvotes, outbound clicks, and daily trends on any paid plan (Sponsored, Featured, Relaunch, or One-Time).'
-                          : 'Analytics are private to the product owner on a paid plan.'
-                      }
-                      actionLabel={lockActionLabel}
-                      onAction={handleLockAction}
-                    />
-                  )}
-                </div>
-
-                {/* Subtle Directory Rank & Launch Strip */}
-                {hasPaidAccess && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/80 bg-white px-4 py-2.5 text-xs text-neutral-600">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-neutral-800">
-                        <Award className="h-3.5 w-3.5 text-amber-600" />
-                        <span>All-Time #{analyticsData.allTimeRank}</span>
-                        <span className="text-neutral-400 font-normal">(Top {analyticsData.topPercentile}%)</span>
-                      </span>
-                      <span className="text-neutral-300">·</span>
-                      <span className="font-medium">
-                        #{analyticsData.categoryRank} of {analyticsData.totalInCategory} in {product.category}
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500">
-                      <Calendar className="h-3.5 w-3.5" />
-                      <span>{analyticsData.launchWeek.label} ({analyticsData.launchWeekRange})</span>
-                    </span>
-                  </div>
-                )}
-
-                {/* Tier 1 Paid Insights: Category Benchmark, Momentum & Listing Health */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* 1. Category Benchmark & Gap to Top 3 */}
-                  <div className="relative rounded-2xl border border-neutral-200/90 bg-white p-4 sm:p-5 shadow-2xs overflow-hidden">
-                    <div className={`space-y-4 ${blurredClass}`}>
-                      <div>
-                        <h3 className="text-sm font-bold text-neutral-950">Category Benchmark</h3>
-                        <p className="mt-0.5 text-xs font-medium text-neutral-500">
-                          {product.category}
-                        </p>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium text-neutral-600">
-                              Upvotes vs. avg ({hasPaidAccess ? analyticsData.avgCatUpvotes : '—'})
-                            </span>
-                            <span className={`font-mono-num font-bold ${analyticsData.upvoteDeltaPct >= 0 ? 'text-mint-600' : 'text-neutral-600'}`}>
-                              {hasPaidAccess
-                                ? (analyticsData.upvoteDeltaPct >= 0 ? `+${analyticsData.upvoteDeltaPct}%` : `${analyticsData.upvoteDeltaPct}%`)
-                                : '—'}
-                            </span>
-                          </div>
-                          <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-mint-500 transition-all"
-                              style={{
-                                width: hasPaidAccess
-                                  ? `${Math.min(100, Math.max(4, Math.round((analyticsData.upvotes / Math.max(1, analyticsData.upvotes, analyticsData.avgCatUpvotes)) * 100)))}%`
-                                  : '45%',
-                              }}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium text-neutral-600">
-                              Clicks vs. avg ({hasPaidAccess ? analyticsData.avgCatClicks : '—'})
-                            </span>
-                            <span className={`font-mono-num font-bold ${analyticsData.clickDeltaPct >= 0 ? 'text-blue-600' : 'text-neutral-600'}`}>
-                              {hasPaidAccess
-                                ? (analyticsData.clickDeltaPct >= 0 ? `+${analyticsData.clickDeltaPct}%` : `${analyticsData.clickDeltaPct}%`)
-                                : '—'}
-                            </span>
-                          </div>
-                          <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-blue-600 transition-all"
-                              style={{
-                                width: hasPaidAccess
-                                  ? `${Math.min(100, Math.max(4, Math.round((analyticsData.clicks / Math.max(1, analyticsData.clicks, analyticsData.avgCatClicks)) * 100)))}%`
-                                  : '35%',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl bg-neutral-50 border border-neutral-200/70 px-3.5 py-2.5 text-xs space-y-0.5">
-                        <span className="block font-medium text-neutral-500">Next milestone</span>
-                        <p className="font-bold text-neutral-950 leading-snug">
-                          {hasPaidAccess
-                            ? (analyticsData.gapUpvotesNeeded === 0
-                                ? `#1 in ${product.category}`
-                                : `${analyticsData.gapUpvotesNeeded} ${analyticsData.gapUpvotesNeeded === 1 ? 'upvote' : 'upvotes'} to Top ${analyticsData.gapTargetRank}`)
-                            : '—'}
-                        </p>
-                      </div>
-                    </div>
-
-                    {!hasPaidAccess && (
-                      <AnalyticsLockOverlay
-                        badgeLabel={lockBadge}
-                        actionLabel={lockActionLabel}
-                        onAction={handleLockAction}
-                      />
-                    )}
-                  </div>
-
-                  {/* 2. Momentum, Conversion & Listing Health */}
-                  <div className="relative rounded-2xl border border-neutral-200/90 bg-white p-4 sm:p-5 shadow-2xs overflow-hidden">
-                    <div className={`space-y-4 flex flex-col justify-between h-full ${blurredClass}`}>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/60 p-3">
-                          <span className="text-[11px] font-semibold text-neutral-500">Rank Momentum</span>
-                          <p className={`mt-1 text-base font-black font-mono-num ${
-                            analyticsData.rankDelta > 0
-                              ? 'text-mint-600'
-                              : analyticsData.rankDelta < 0
-                              ? 'text-rose-600'
-                              : 'text-neutral-900'
-                          }`}>
-                            {hasPaidAccess
-                              ? (analyticsData.rankDelta > 0
-                                  ? `▲ ${analyticsData.rankDelta} ${analyticsData.rankDelta === 1 ? 'spot' : 'spots'}`
-                                  : analyticsData.rankDelta < 0
-                                  ? `▼ ${Math.abs(analyticsData.rankDelta)} ${Math.abs(analyticsData.rankDelta) === 1 ? 'spot' : 'spots'}`
-                                  : 'Steady')
-                              : '—'}
-                          </p>
-                        </div>
-
-                        <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/60 p-3">
-                          <span className="text-[11px] font-semibold text-neutral-500">Clicks / Upvote</span>
-                          <p className="mt-1 text-base font-black font-mono-num text-neutral-950">
-                            {hasPaidAccess ? `${analyticsData.clicksPerUpvote}x` : '—'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-neutral-900">Listing Health</span>
-                          <span className="font-mono-num font-bold text-neutral-600">
-                            {hasPaidAccess ? `${analyticsData.healthScore}/${analyticsData.healthChecklist.length} complete` : '—'}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {analyticsData.healthChecklist.map((item) => (
-                            <span
-                              key={item.label}
-                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                                item.done
-                                  ? 'border-mint-200 bg-mint-50 text-mint-700'
-                                  : 'border-neutral-200 bg-neutral-50 text-neutral-500'
-                              }`}
-                            >
-                              {item.done ? (
-                                <CheckCircle2 className="h-3 w-3 text-mint-600" />
-                              ) : (
-                                <AlertCircle className="h-3 w-3 text-neutral-400" />
-                              )}
-                              <span>{item.label}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="pt-1 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={handleExportAnalyticsCsv}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>Export CSV</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {!hasPaidAccess && (
-                      <AnalyticsLockOverlay
-                        badgeLabel={lockBadge}
-                        actionLabel={lockActionLabel}
-                        onAction={handleLockAction}
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-              );
-            })()}
-
-
             {/* 2. Quick Access Shortcuts */}
             <div className="pt-5 border-t border-neutral-200/80 space-y-3">
               <h3 className="text-sm sm:text-base font-black text-neutral-950 pb-1">
@@ -2274,7 +1698,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     playSound('click', soundEnabled);
                     onBack();
                   }}
-                  className="w-full flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-blue-600 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-blue-gradient transition-colors cursor-pointer text-left"
                 >
                   <span className="flex items-center gap-2">
                     <Compass className="h-3.5 w-3.5 text-neutral-400" />
@@ -2288,7 +1712,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     playSound('click', soundEnabled);
                     onBack();
                   }}
-                  className="w-full flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-blue-600 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-blue-gradient transition-colors cursor-pointer text-left"
                 >
                   <span className="flex items-center gap-2">
                     <Calendar className="h-3.5 w-3.5 text-neutral-400" />
@@ -2302,7 +1726,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                     playSound('click', soundEnabled);
                     onBack();
                   }}
-                  className="w-full flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-blue-600 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center justify-between p-2 rounded-xl text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-blue-gradient transition-colors cursor-pointer text-left"
                 >
                   <span className="flex items-center gap-2">
                     <TrendingUp className="h-3.5 w-3.5 text-neutral-400" />
@@ -2327,7 +1751,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           <button
             type="button"
             onClick={() => setLightboxIndex(null)}
-            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-900/80 text-white hover:bg-neutral-900 cursor-pointer"
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-ink-900/80 text-white hover:bg-ink-900 cursor-pointer"
             aria-label="Close viewer"
           >
             <X className="h-5 w-5" />
@@ -2341,7 +1765,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 playSound('click', soundEnabled);
                 setLightboxIndex(lightboxIndex - 1);
               }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-900/80 text-white hover:bg-neutral-900 cursor-pointer"
+              className="absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-ink-900/80 text-white hover:bg-ink-900 cursor-pointer"
               aria-label="Previous screenshot"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -2355,7 +1779,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 playSound('click', soundEnabled);
                 setLightboxIndex(lightboxIndex + 1);
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-900/80 text-white hover:bg-neutral-900 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 bg-ink-900/80 text-white hover:bg-ink-900 cursor-pointer"
               aria-label="Next screenshot"
             >
               <ChevronRight className="h-5 w-5" />
@@ -2368,7 +1792,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             onClick={(e) => e.stopPropagation()}
             className="mx-auto max-h-[85vh] max-w-full rounded-2xl border border-neutral-200 object-contain shadow-2xl"
           />
-          <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg border border-neutral-200 bg-white px-3 py-1 text-xs font-bold text-neutral-700">
+          <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg border border-neutral-200 bg-surface px-3 py-1 text-xs font-bold text-neutral-700">
             {lightboxIndex + 1} / {product.screenshots.length}
           </span>
         </div>
@@ -2380,11 +1804,11 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           <div
             role="dialog"
             aria-modal="true"
-            className="relative w-full max-w-md rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xl space-y-5"
+            className="relative w-full max-w-md rounded-3xl border border-neutral-200 bg-surface p-6 shadow-2xl space-y-5"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-gradient text-white shadow-xs">
                   <Rocket className="h-5 w-5" />
                 </div>
                 <div>
@@ -2403,8 +1827,8 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
             <div className="rounded-2xl border border-blue-200/80 bg-blue-50/60 p-4 space-y-1.5">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs font-bold text-blue-950">Weekly Relaunch Plan</span>
-                <span className="text-lg font-black text-blue-600 font-mono-num">$5 <span className="text-xs font-semibold text-neutral-500">/ week</span></span>
+                <span className="text-xs font-bold text-blue-gradient">Weekly Relaunch Plan</span>
+                <span className="text-lg font-black text-blue-gradient font-mono-num">$5 <span className="text-xs font-semibold text-neutral-500">/ week</span></span>
               </div>
               <p className="text-xs text-neutral-600 leading-relaxed">
                 Every Sunday at 00:00 UTC, {product.name} is automatically relaunched into the active voting round.
@@ -2443,7 +1867,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               <button
                 type="button"
                 onClick={() => setIsRelaunchModalOpen(false)}
-                className="w-1/3 rounded-xl border border-neutral-200 bg-white py-2.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
+                className="w-1/3 rounded-xl border border-neutral-200 bg-surface py-2.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -2451,7 +1875,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 type="button"
                 disabled={isStartingRelaunch}
                 onClick={handleStartRelaunchCheckout}
-                className="w-2/3 flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 py-2.5 text-xs font-black text-white shadow-xs shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-60"
+                className="w-2/3 flex items-center justify-center gap-2 rounded-xl bg-blue-gradient bg-blue-gradient-hover py-2.5 text-xs font-black text-white shadow-xs shadow-blue-600/25 transition-all cursor-pointer disabled:opacity-60"
               >
                 {isStartingRelaunch ? (
                   <>

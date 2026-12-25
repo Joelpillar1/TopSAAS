@@ -70,7 +70,7 @@ export const SkeletonBlogList: React.FC = () => (
     </div>
 
     {/* Featured post card */}
-    <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 sm:p-6 space-y-4">
+    <div className="rounded-2xl border border-neutral-200/80 bg-surface p-5 sm:p-6 space-y-4">
       <div className="flex items-center gap-2">
         <div className="h-5 w-24 rounded-md bg-neutral-200/70" />
         <div className="h-4 w-20 rounded bg-neutral-100" />
@@ -92,7 +92,7 @@ export const SkeletonBlogList: React.FC = () => (
     {/* Post grid */}
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="rounded-2xl border border-neutral-200/80 bg-white p-5 space-y-3">
+        <div key={i} className="rounded-2xl border border-neutral-200/80 bg-surface p-5 space-y-3">
           <div className="h-5 w-24 rounded-md bg-neutral-100" />
           <div className="h-5 w-5/6 rounded bg-neutral-200/80" />
           <div className="space-y-1.5">
@@ -162,7 +162,7 @@ export const SkeletonMrrCalculator: React.FC = () => (
 
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       {/* Left: Inputs card */}
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 space-y-5">
+      <div className="rounded-2xl border border-neutral-200 bg-surface p-5 sm:p-6 space-y-5">
         <div className="h-5 w-40 rounded bg-neutral-200/80" />
         <div className="space-y-2">
           <div className="h-3.5 w-32 rounded bg-neutral-100" />
@@ -208,7 +208,7 @@ export const SkeletonDirectoryList: React.FC = () => (
       <div className="h-10 w-full max-w-lg mx-auto rounded-xl bg-neutral-100 border border-neutral-200/70" />
     </div>
 
-    <div className="rounded-3xl border border-neutral-200/80 bg-white p-4 sm:p-6 space-y-4">
+    <div className="rounded-3xl border border-neutral-200/80 bg-surface p-4 sm:p-6 space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
         <div className="h-5 w-40 rounded bg-neutral-200/80" />
         <div className="h-4 w-20 rounded bg-neutral-100" />
@@ -233,9 +233,9 @@ export const SkeletonDirectoryList: React.FC = () => (
 
 /** Skeleton matching ProfilePage: top bar + hero banner + overlapping avatar + 4 stats + underline tabs + 2-col overview */
 export const SkeletonProfile: React.FC = () => (
-  <div className="min-h-screen bg-white text-neutral-900 font-sans w-full animate-pulse">
+  <div className="min-h-screen bg-surface text-neutral-900 font-sans w-full animate-pulse">
     {/* Top bar */}
-    <div className="border-b border-neutral-100 bg-white">
+    <div className="border-b border-neutral-100 bg-surface">
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <div className="h-8 w-8 rounded-lg bg-neutral-200/70" />
@@ -250,7 +250,7 @@ export const SkeletonProfile: React.FC = () => (
 
     <div className="mx-auto max-w-4xl px-3.5 sm:px-6 py-5 sm:py-7 space-y-6">
       {/* Hero card */}
-      <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white">
+      <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-surface">
         <div className="h-32 sm:h-40 bg-neutral-200/70" />
         <div className="px-4 pb-5 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -277,7 +277,7 @@ export const SkeletonProfile: React.FC = () => (
       {/* 4 Stats */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="rounded-2xl border border-neutral-200/80 bg-white p-4 space-y-2">
+          <div key={i} className="rounded-2xl border border-neutral-200/80 bg-surface p-4 space-y-2">
             <div className="flex items-center justify-between">
               <div className="h-3 w-16 rounded bg-neutral-100" />
               <div className="h-7 w-7 rounded-lg bg-neutral-100" />
@@ -299,19 +299,19 @@ export const SkeletonProfile: React.FC = () => (
       {/* 2-col overview */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
-          <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 space-y-3">
+          <div className="rounded-2xl border border-neutral-200/80 bg-surface p-5 space-y-3">
             <div className="h-4 w-20 rounded bg-neutral-200/80" />
             <div className="h-3.5 w-full rounded bg-neutral-100" />
             <div className="h-3.5 w-4/5 rounded bg-neutral-100" />
           </div>
-          <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 space-y-3">
+          <div className="rounded-2xl border border-neutral-200/80 bg-surface p-5 space-y-3">
             <div className="h-4 w-28 rounded bg-neutral-200/80" />
             <div className="h-14 w-full rounded-xl bg-neutral-100" />
             <div className="h-14 w-full rounded-xl bg-neutral-100" />
           </div>
         </div>
         <div className="space-y-4">
-          <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 space-y-3">
+          <div className="rounded-2xl border border-neutral-200/80 bg-surface p-5 space-y-3">
             <div className="h-4 w-28 rounded bg-neutral-200/80" />
             <div className="h-10 w-full rounded-xl bg-neutral-100" />
             <div className="h-10 w-full rounded-xl bg-neutral-100" />

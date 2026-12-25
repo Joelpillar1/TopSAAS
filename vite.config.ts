@@ -6,6 +6,8 @@ import { defineConfig, Plugin } from 'vite';
 import { generateBadgeSvg, BadgeStyle, BadgeTheme } from './src/utils/badgeSvg';
 import autofillHandler from './api/autofill-submission';
 import verifyBadgeHandler from './api/verify-badge';
+import { handleMcpRequest } from './api/mcp';
+import { handleOAuthRequest } from './api/oauth';
 import { repoPrerenderPlugin } from './scripts/prerenderRepos';
 import { machineFilesPlugin } from './scripts/machineFiles';
 
@@ -26,6 +28,44 @@ function apiDevServerPlugin(): Plugin {
 
         const isAutofill = req.url && req.url.startsWith('/api/autofill-submission');
         const isVerifyBadge = req.url && req.url.startsWith('/api/verify-badge');
+        const isMcp = req.url && req.url.startsWith('/api/mcp');
+        const isOAuth =
+          req.url && (req.url.startsWith('/api/oauth') || req.url.startsWith('/.well-known/oauth-'));
+
+        if (isMcp || isOAuth) {
+          let rawBody = '';
+          req.on('data', (chunk) => {
+            rawBody += chunk;
+          });
+          req.on('end', async () => {
+            try {
+              const headers = new Headers();
+              for (const [key, value] of Object.entries(req.headers)) {
+                if (typeof value === 'string') headers.set(key, value);
+                else if (Array.isArray(value)) headers.set(key, value.join(', '));
+              }
+              const method = (req.method || 'GET').toUpperCase();
+              const url = `http://${req.headers.host || 'localhost:3000'}${req.url || '/api/mcp'}`;
+              const request = new Request(url, {
+                method,
+                headers,
+                body: method === 'GET' || method === 'HEAD' ? undefined : rawBody,
+              });
+              const response = isOAuth ? await handleOAuthRequest(request) : await handleMcpRequest(request);
+              res.statusCode = response.status;
+              response.headers.forEach((value, key) => res.setHeader(key, value));
+              res.setHeader('Cache-Control', 'no-store');
+              res.end(method === 'HEAD' ? undefined : await response.text());
+            } catch (err: any) {
+              res.statusCode = 500;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(
+                JSON.stringify({ jsonrpc: '2.0', error: { code: -32603, message: err?.message || 'Server error' }, id: null })
+              );
+            }
+          });
+          return;
+        }
 
         if (isAutofill || isVerifyBadge) {
           let rawBody = '';

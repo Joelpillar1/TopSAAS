@@ -219,7 +219,7 @@ export const RepoCard: React.FC<RepoCardProps> = ({
           <div className="min-w-0 flex-1">
             {/* Title + NEW badge */}
             <div className="flex items-center gap-1.5 min-w-0">
-              <h3 className="truncate text-sm sm:text-[15px] font-bold text-neutral-950 group-hover:text-blue-600 transition-colors">
+              <h3 className="truncate text-sm sm:text-[15px] font-bold text-neutral-950 group-hover:text-blue-gradient transition-colors">
                 {repo.name}
               </h3>
               {isNew && (

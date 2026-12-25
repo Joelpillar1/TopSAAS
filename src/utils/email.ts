@@ -11,7 +11,9 @@ export type EmailNotificationType =
   | 'draft_reminder'
   | 'sponsor_expiring'
   | 'sponsor_ended'
-  | 'weekly_digest';
+  | 'weekly_digest'
+  | 'launch_live'
+  | 'launch_ending_soon';
 
 export interface SendEmailNotificationParams {
   type: EmailNotificationType;

@@ -51,9 +51,9 @@ export const FeaturedProductSelector: React.FC<FeaturedProductSelectorProps> = (
           setOpen(!open);
           setTimeout(() => inputRef.current?.focus(), 50);
         }}
-        className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-mint-500/60 hover:text-mint-700 hover:bg-mint-50/30 transition-all cursor-pointer"
+        className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-bold text-neutral-700 hover:border-mint-500/60 hover:text-blue-gradient hover:bg-mint-50/30 transition-all cursor-pointer"
       >
-        <Crown className="h-3 w-3 text-mint-500" />
+        <Crown className="h-3 w-3 text-blue-gradient" />
         <span>
           {featured 
             ? `Featured: ${featured.name}` 
@@ -72,7 +72,7 @@ export const FeaturedProductSelector: React.FC<FeaturedProductSelectorProps> = (
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 z-50 mt-1 w-80 rounded-xl border border-neutral-200 bg-white shadow-xl">
+        <div className="absolute top-full left-0 z-50 mt-1 w-80 rounded-xl border border-neutral-200 bg-surface shadow-xl">
           <div className="flex items-center gap-2 border-b border-neutral-200 px-3 py-2">
             <Search className="h-3.5 w-3.5 text-neutral-400" />
             <input
@@ -105,7 +105,7 @@ export const FeaturedProductSelector: React.FC<FeaturedProductSelectorProps> = (
                 <div className="text-[10px] text-neutral-500">Show featured banner placeholder</div>
               </div>
               {isDefault && (
-                <Crown className="h-3 w-3 text-mint-500 shrink-0 fill-mint-500" />
+                <Crown className="h-3 w-3 text-blue-gradient shrink-0 fill-mint-500" />
               )}
             </button>
             <button
@@ -127,7 +127,7 @@ export const FeaturedProductSelector: React.FC<FeaturedProductSelectorProps> = (
                 <div className="text-[10px] text-neutral-500">Clear featured, show no spotlight</div>
               </div>
               {isEmpty && (
-                <Crown className="h-3 w-3 text-mint-500 shrink-0 fill-mint-500" />
+                <Crown className="h-3 w-3 text-blue-gradient shrink-0 fill-mint-500" />
               )}
             </button>
             <div className="border-b border-neutral-200 mx-3" />
@@ -147,7 +147,7 @@ export const FeaturedProductSelector: React.FC<FeaturedProductSelectorProps> = (
                 <ProductLogo
                   src={p.logoUrl}
                   alt={p.name}
-                  containerClassName="h-5 w-5 rounded border border-neutral-200 bg-white shrink-0 overflow-hidden relative flex items-center justify-center"
+                  containerClassName="h-5 w-5 rounded border border-neutral-200 bg-surface shrink-0 overflow-hidden relative flex items-center justify-center"
                   iconClassName="h-3 w-3 text-black shrink-0"
                 />
                 <div className="min-w-0 flex-1">
@@ -156,7 +156,7 @@ export const FeaturedProductSelector: React.FC<FeaturedProductSelectorProps> = (
                 </div>
                 <span className="text-[10px] text-neutral-500 shrink-0">{p.category}</span>
                 {p.id === featuredId && (
-                  <Crown className="h-3 w-3 text-mint-500 shrink-0 fill-mint-500" />
+                  <Crown className="h-3 w-3 text-blue-gradient shrink-0 fill-mint-500" />
                 )}
               </button>
             ))}

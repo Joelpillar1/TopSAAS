@@ -34,7 +34,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto font-sans">
-      <div className="relative w-full max-w-2xl rounded-2xl border border-neutral-200 bg-white shadow-2xl p-5 sm:p-7 my-6 text-neutral-900 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[88vh]">
+      <div className="relative w-full max-w-2xl rounded-2xl border border-neutral-200 bg-surface shadow-2xl p-5 sm:p-7 my-6 text-neutral-900 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[88vh]">
         {/* Close Button */}
         <button
           type="button"
@@ -51,7 +51,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         {/* Header & Tabs */}
         <div className="pr-8 pb-4 border-b border-neutral-200 shrink-0 space-y-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-mint-600 border border-neutral-200 shadow-2xs">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-blue-gradient border border-neutral-200 shadow-2xs">
               {activeTab === 'privacy' ? <Lock className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
             </div>
             <div>
@@ -65,17 +65,17 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           </div>
 
           {/* Tab Switcher */}
-          <div className="flex items-center gap-1.5 rounded-xl bg-white p-1 border border-neutral-200">
+          <div className="flex items-center gap-1.5 rounded-xl bg-surface p-1 border border-neutral-200">
             <button
               type="button"
               onClick={() => handleTabChange('privacy')}
               className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'privacy'
-                  ? 'bg-neutral-950 text-white shadow-xs border border-neutral-950'
+                  ? 'bg-ink-950 text-white shadow-xs border border-neutral-950'
                   : 'text-neutral-500 hover:text-neutral-950'
               }`}
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-mint-600" />
+              <ShieldCheck className="h-3.5 w-3.5 text-blue-gradient" />
               <span>Privacy Policy</span>
             </button>
             <button
@@ -83,11 +83,11 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               onClick={() => handleTabChange('terms')}
               className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'terms'
-                  ? 'bg-neutral-950 text-white shadow-xs border border-neutral-950'
+                  ? 'bg-ink-950 text-white shadow-xs border border-neutral-950'
                   : 'text-neutral-500 hover:text-neutral-950'
               }`}
             >
-              <FileText className="h-3.5 w-3.5 text-mint-600" />
+              <FileText className="h-3.5 w-3.5 text-blue-gradient" />
               <span>Terms of Service</span>
             </button>
           </div>
@@ -135,7 +135,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   <li>Prevent automated bot spam, fraud, and score manipulation.</li>
                   <li>Deliver sponsored featured placements and public directory analytics.</li>
                 </ul>
-                <p className="font-semibold text-mint-600 pt-1">
+                <p className="font-semibold text-blue-gradient pt-1">
                   We will never sell, rent, or trade your personal information to third-party advertisers.
                 </p>
               </section>
@@ -227,7 +227,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         {/* Footer Close Action */}
         <div className="pt-4 border-t border-neutral-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5 text-[11px] text-neutral-500 font-medium">
-            <CheckCircle2 className="h-3.5 w-3.5 text-mint-600 shrink-0" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-blue-gradient shrink-0" />
             <span>TopSAAS Standards Compliant</span>
           </div>
           <button
@@ -236,7 +236,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               playSound('click', soundEnabled);
               onClose();
             }}
-            className="rounded-xl bg-neutral-950 px-5 py-2 text-xs font-black text-white shadow-2xs hover:bg-neutral-800 transition-all cursor-pointer"
+            className="rounded-xl bg-ink-950 px-5 py-2 text-xs font-black text-white shadow-2xs hover:bg-ink-800 transition-all cursor-pointer"
           >
             Close
           </button>

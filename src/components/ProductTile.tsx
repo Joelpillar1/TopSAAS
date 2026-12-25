@@ -55,7 +55,7 @@ export const ProductTile: React.FC<ProductTileProps> = ({
           handleOpen();
         }
       }}
-      className={`group relative overflow-hidden flex flex-col bg-white p-5 text-left transition-all duration-300 ease-out cursor-pointer hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500/60 rounded-xl border ${
+      className={`group relative overflow-hidden flex flex-col bg-surface p-5 text-left transition-all duration-300 ease-out cursor-pointer hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint-500/60 rounded-xl border ${
         isWinner
           ? 'border-mint-500/40 hover:border-mint-500 hover:bg-neutral-100 shadow-2xs hover:shadow-md'
           : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-100 shadow-2xs hover:shadow-md'
@@ -86,13 +86,13 @@ export const ProductTile: React.FC<ProductTileProps> = ({
       </div>
 
       {/* Title */}
-      <h3 className="mt-4 flex items-center gap-1.5 text-[15px] font-bold tracking-tight text-neutral-950 group-hover:text-mint-600 transition-colors duration-200">
+      <h3 className="mt-4 flex items-center gap-1.5 text-[15px] font-bold tracking-tight text-neutral-950 group-hover:text-blue-gradient transition-colors duration-200">
         <ProductNameLink
           product={product}
           soundEnabled={soundEnabled}
           campaign="product_tile"
           onTrackClick={onTrackClick}
-          className="truncate hover:underline hover:text-blue-600 transition-colors"
+          className="truncate hover:underline hover:text-blue-gradient transition-colors"
           fallbackClassName="truncate"
         />
         {(product.featured || product.isSponsored) ? (
@@ -114,7 +114,7 @@ export const ProductTile: React.FC<ProductTileProps> = ({
           </span>
         )}
         {product.offerDiscount && (
-          <span className="rounded bg-mint-50 border border-mint-200 px-1.5 py-px text-[9px] font-black text-mint-700 shrink-0">
+          <span className="rounded bg-mint-50 border border-mint-200 px-1.5 py-px text-[9px] font-black text-blue-gradient shrink-0">
             {product.offerDiscount}
           </span>
         )}
@@ -151,8 +151,8 @@ export const ProductTile: React.FC<ProductTileProps> = ({
             title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
             className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all cursor-pointer active:scale-95 ${
               upvoted
-                ? 'border-mint-500 bg-mint-500 text-white'
-                : 'border-neutral-200 bg-white text-neutral-700 hover:border-mint-500/60 hover:text-mint-600 hover:bg-mint-50'
+                ? 'border-mint-500 bg-blue-gradient text-white'
+                : 'border-neutral-200 bg-surface text-neutral-700 hover:border-mint-500/60 hover:text-blue-gradient hover:bg-mint-50'
             }`}
           >
             <ChevronUp className="h-3.5 w-3.5" />

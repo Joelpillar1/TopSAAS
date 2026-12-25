@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 interface SignInModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSignIn: () => void;
+  onSignIn: (subscribeToUpdates?: boolean) => void;
 }
 
 /* ------------------------------------------------------------------ *
@@ -350,7 +350,7 @@ const SignupLogoPlayground: React.FC = () => {
           onPointerMove={handlePointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
-          className="absolute left-0 top-0 flex cursor-grab items-center gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-2 py-1.5 shadow-[0_3px_10px_-2px_rgba(17,24,39,0.18)] will-change-transform"
+          className="absolute left-0 top-0 flex cursor-grab items-center gap-1.5 rounded-xl border border-neutral-200/90 bg-surface px-2 py-1.5 shadow-[0_3px_10px_-2px_rgba(17,24,39,0.18)] will-change-transform"
           style={{ opacity: 0, touchAction: 'none' }}
         >
           {chip.slug && !failedLogos[chip.id] ? (
@@ -390,6 +390,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
   onClose,
   onSignIn,
 }) => {
+  const [subscribeToUpdates, setSubscribeToUpdates] = React.useState(true);
   React.useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -410,7 +411,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="signin-modal-title"
-        className="relative w-full max-w-sm max-h-[92vh] overflow-x-hidden overflow-y-auto rounded-3xl border border-neutral-200 bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150 text-neutral-900"
+        className="relative w-full max-w-sm max-h-[92vh] overflow-x-hidden overflow-y-auto rounded-3xl border border-neutral-200 bg-surface shadow-2xl animate-in fade-in zoom-in-95 duration-150 text-neutral-900"
         onClick={(event) => event.stopPropagation()}
       >
         {/* ── Top: playful logo canvas ── */}
@@ -420,7 +421,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute right-3 top-3 z-50 rounded-xl bg-white/70 p-1.5 text-neutral-500 backdrop-blur-sm transition-colors hover:bg-white hover:text-neutral-950 cursor-pointer"
+            className="absolute right-3 top-3 z-50 rounded-xl bg-surface/70 p-1.5 text-neutral-500 backdrop-blur-sm transition-colors hover:bg-surface hover:text-neutral-950 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -438,7 +439,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
           <button
             type="button"
             data-ml-goal="signup_click"
-            onClick={onSignIn}
+            onClick={() => onSignIn(subscribeToUpdates)}
             className="btn-secondary w-full py-3 px-4 text-sm font-bold"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -449,6 +450,16 @@ export const SignInModal: React.FC<SignInModalProps> = ({
             </svg>
             Sign in with Google
           </button>
+
+          <label className="mt-3.5 flex items-center justify-center gap-2 text-left text-[11px] text-neutral-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={subscribeToUpdates}
+              onChange={(e) => setSubscribeToUpdates(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 cursor-pointer"
+            />
+            <span>Send me weekly top launches &amp; founder deals</span>
+          </label>
 
           <button
             type="button"

@@ -77,6 +77,8 @@ Deno.serve(async (req: Request) => {
       sponsorExpiring: 0,
       sponsorEnded: 0,
       weeklyDigests: 0,
+      launchLive: 0,
+      launchEndingSoon: 0,
     };
 
     // ── 1. Daily checks: abandoned drafts + sponsor expiry ──
@@ -263,6 +265,99 @@ Deno.serve(async (req: Request) => {
           },
         });
         if (ok) summary.weeklyDigests++;
+      }
+
+      // 2b. Launch Week Kickoff (products scheduled for the new currentWeekNumber)
+      const currentWeekProducts = directoryProducts.filter(
+        (p) => p.scheduled_launch_week != null && Number(p.scheduled_launch_week) === currentWeekNumber
+      );
+      for (const prod of currentWeekProducts) {
+        const to =
+          emailBySubId.get(prod.id) ||
+          (prod.submitted_by ? emailByUser.get(prod.submitted_by) : undefined) ||
+          prod.sponsor_contact_email;
+        if (!to) continue;
+
+        const ok = await triggerSendEmail(supabaseUrl, serviceKey, {
+          type: "launch_live",
+          to,
+          idempotencyKey: `launch_live:W${currentWeekNumber}:${prod.id}`,
+          data: {
+            productName: prod.name,
+            slug: prod.slug || prod.id,
+            weekNumber: currentWeekNumber,
+          },
+        });
+        if (ok) summary.launchLive++;
+      }
+    }
+
+    // ── 3. Final 24h push for active launches before week close ──
+    if (mode === "daily" || mode === "all") {
+      const currentWeekNumber = getCurrentWeekNumber(now);
+      const currentWeekStart = LAUNCH_EPOCH_START + (currentWeekNumber - 1) * WEEK_MS;
+      const currentWeekEnd = currentWeekStart + WEEK_MS;
+      const hoursLeft = Math.ceil((currentWeekEnd - now) / 3600000);
+
+      if (hoursLeft > 0 && hoursLeft <= 28) {
+        const { data: liveProducts } = await supabase
+          .from("products")
+          .select("id, name, slug, upvotes, submitted_by, sponsor_contact_email, is_sponsor_only, scheduled_launch_week, created_at")
+          .order("upvotes", { ascending: false });
+
+        const currentWeekDirectory = (liveProducts || [])
+          .filter((p) => !p.is_sponsor_only)
+          .filter((p) => {
+            if (p.scheduled_launch_week != null) {
+              return Number(p.scheduled_launch_week) === currentWeekNumber;
+            }
+            const t = Number(p.created_at);
+            return t >= currentWeekStart && t < currentWeekEnd;
+          })
+          .sort((a, b) => (b.upvotes || 0) - (a.upvotes || 0));
+
+        if (currentWeekDirectory.length > 0) {
+          const ownerIds = [...new Set(currentWeekDirectory.map((p) => p.submitted_by).filter(Boolean))];
+          const [{ data: ownerProfiles }, { data: ownerSubs }] = await Promise.all([
+            ownerIds.length > 0
+              ? supabase.from("profiles").select("id, email").in("id", ownerIds)
+              : Promise.resolve({ data: [] }),
+            supabase.from("submissions").select("id, backer_email"),
+          ]);
+
+          const emailByUser = new Map<string, string>();
+          for (const p of ownerProfiles || []) {
+            if (p.email) emailByUser.set(p.id, p.email);
+          }
+          const emailBySubId = new Map<string, string>();
+          for (const s of ownerSubs || []) {
+            if (s.backer_email) emailBySubId.set(`prod-${s.id}`, s.backer_email);
+          }
+
+          for (let idx = 0; idx < currentWeekDirectory.length; idx++) {
+            const prod = currentWeekDirectory[idx];
+            const to =
+              emailBySubId.get(prod.id) ||
+              (prod.submitted_by ? emailByUser.get(prod.submitted_by) : undefined) ||
+              prod.sponsor_contact_email;
+            if (!to) continue;
+
+            const ok = await triggerSendEmail(supabaseUrl, serviceKey, {
+              type: "launch_ending_soon",
+              to,
+              idempotencyKey: `launch_ending_soon:W${currentWeekNumber}:${prod.id}`,
+              data: {
+                productName: prod.name,
+                slug: prod.slug || prod.id,
+                weekNumber: currentWeekNumber,
+                rank: idx + 1,
+                upvotes: prod.upvotes || 0,
+                hoursLeft,
+              },
+            });
+            if (ok) summary.launchEndingSoon++;
+          }
+        }
       }
     }
 

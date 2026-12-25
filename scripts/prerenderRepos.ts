@@ -38,9 +38,11 @@ import {
   MRR_KEY_TAKEAWAYS,
   PRICING_FAQS,
   SUBMIT_STEPS,
+  DIRECTORY_SUBMISSION_FAQS,
 } from '../src/data/corePageContent';
 import { INITIAL_PRODUCTS } from '../src/data/initialProducts';
 import { BLOG_POSTS, getSortedBlogPosts, type BlogPost } from '../src/data/blogPosts';
+import { ALTERNATIVE_GUIDES } from '../src/data/alternatives';
 import {
   BENTO_PDF_META,
   BENTO_TOOLS,
@@ -54,13 +56,17 @@ import { LEGAL_EFFECTIVE, PRIVACY_SECTIONS, TERMS_SECTIONS, type LegalSection } 
 import { getProductSlug } from '../src/utils/slug';
 import { productFaqs } from '../src/utils/productFaqs';
 import {
+  alternativeSeo,
+  alternativesHubSeo,
   blogPostSeo,
   blogSeo,
   guidesSeo,
   guideSeo,
   homeSeo,
   ideasSeo,
+  llmsTxtGeneratorSeo,
   mrrSeo,
+  directorySubmissionSeo,
   pricingSeo,
   privacySeo,
   productSeo,
@@ -1423,6 +1429,67 @@ const buildMrrJsonLd = (): string =>
     ],
   });
 
+/* ── directory submission ── */
+
+const buildDirectorySubmissionBody = (): string => `
+      <div style="${pageStyle}">
+        <nav aria-label="Breadcrumb" style="${mutedStyle}margin-bottom:1.25rem">
+          <a href="/" style="${linkStyle}">Directory</a>
+          <span aria-hidden="true">/</span>
+          <span>Directory Submission</span>
+        </nav>
+        <main>
+          <h1 style="${h1Style}">Directory Submission Service</h1>
+          <p style="margin:0 0 1rem">Directory submission takes hours of forms and emails. We do it by hand. You pick a plan, send your product URL, and we list your product on 30 or 50 dofollow directories. Then we track every listing until it goes live.</p>
+          <h2 style="${h2Style}">What is directory submission?</h2>
+          <p style="margin:0 0 1rem">Directory submission is the work of adding your product to websites that collect tools for a specific audience: SaaS directories, startup lists, AI tool finders, and launch platforms. Each approved listing usually gives you a link to your site. A dofollow link passes ranking signal to your site, which can help it rank higher in search over time.</p>
+          <h2 style="${h2Style}">How it works</h2>
+          <ol style="margin:0 0 1rem;padding-left:1.25rem">
+            <li style="margin-bottom:.5rem"><strong>Pick a plan.</strong> 30 directories for $39, or 50 directories for $59. You pay once. There is no subscription.</li>
+            <li style="margin-bottom:.5rem"><strong>Send your product.</strong> Give us your product URL and your email. We take the name, tagline, and description from your site.</li>
+            <li style="margin-bottom:.5rem"><strong>We submit by hand.</strong> A real person fills every form and confirms every email. You get a screenshot for each submission.</li>
+            <li style="margin-bottom:.5rem"><strong>Watch it go live.</strong> We track every listing and email you when a directory approves your product.</li>
+          </ol>
+          <h2 style="${h2Style}">Pricing</h2>
+          <p style="margin:0 0 1rem">There are two plans. 30 directories cost $39. 50 directories cost $59. You pay once. There is no subscription. We submit to the best dofollow directories from our list of ${DIRECTORIES.filter((d) => d.link === 'dofollow').length}, sorted by domain rating.</p>
+          <h2 style="${h2Style}">Do it yourself, or hand it to us</h2>
+          <p style="margin:0 0 1rem">Doing it yourself takes most of a day: you write a tagline and description for each site, sign up and confirm each email, and check each site for weeks. With TopSAAS you send your URL once. We write each submission from your website, handle the signups and confirmations, send you a screenshot for every submission, and email you when a listing goes live.</p>
+          <h2 style="${h2Style}">Why trust us</h2>
+          <ul style="margin:0 0 1rem;padding-left:1.25rem">
+            <li>We run TopSAAS, a product directory. We review submissions every day, so we know what directories look for.</li>
+            <li>Every directory in your plan comes from our public list of ${DIRECTORIES.filter((d) => d.link === 'dofollow').length} dofollow directories, with domain rating, price, and link type for each one.</li>
+            <li>A person does every submission. No bots and no fake accounts.</li>
+            <li>We do not promise a listing. Each directory decides. If we cannot submit a directory you paid for, you get a credit for another one.</li>
+          </ul>
+          <h2 style="${h2Style}">Directory submission FAQ</h2>
+          ${faqList(DIRECTORY_SUBMISSION_FAQS)}
+          <p style="margin:1.5rem 0 0">Browse <a href="/product-directory" style="${linkStyle}">all product directories</a> or compare <a href="/pricing" style="${linkStyle}">TopSAAS launch plans</a>.</p>
+        </main>
+${staticFooter}
+      </div>
+    `;
+
+const buildDirectorySubmissionJsonLd = (): string =>
+  escapeJson({
+    '@context': 'https://schema.org',
+    '@graph': [...siteJsonLd(),
+      {
+        '@type': 'WebPage',
+        '@id': `${SITE_URL}/directory-submission#webpage`,
+        url: `${SITE_URL}/directory-submission`,
+        name: 'Directory Submission Service',
+        description:
+          'Hand-made directory submissions for SaaS products. We submit your product to 30 or 50 dofollow directories, track every listing, and email you when it goes live.',
+        inLanguage: 'en',
+      },
+      faqJsonLd(DIRECTORY_SUBMISSION_FAQS),
+      breadcrumbJsonLd([
+        ['Directory', `${SITE_URL}/`],
+        ['Directory Submission', `${SITE_URL}/directory-submission`],
+      ]),
+    ],
+  });
+
 /* ── submit ── */
 
 const buildSubmitBody = (): string => `
@@ -2202,6 +2269,70 @@ export function repoPrerenderPlugin(): Plugin {
         })
       );
 
+      const llmsTool = llmsTxtGeneratorSeo();
+      writePage(
+        distDir,
+        ['llms-txt-generator'],
+        renderPage(template, {
+          title: llmsTool.title,
+          description: llmsTool.description,
+          canonical: llmsTool.canonical,
+          body: `<div style="${pageStyle}">
+        <nav aria-label="Breadcrumb" style="${mutedStyle}margin-bottom:1.25rem">
+          <a href="/" style="${linkStyle}">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>llms.txt Generator</span>
+        </nav>
+        <main>
+          <h1 style="${h1Style}">Free llms.txt Generator &amp; Validator</h1>
+          <p style="color:#334155">Create and validate a spec-compliant /llms.txt Markdown file for your SaaS, API docs, or open-source project entirely in your browser.</p>
+          <h2 style="${h2Style}">What it checks</h2>
+          <ul style="padding-left:1.25rem">
+            <li>Single H1 title (<code># Site Name</code>)</li>
+            <li>Concise blockquote summary (<code>&gt; Summary</code>)</li>
+            <li>H2 sections (<code>## Section</code>) and absolute HTTPS Markdown links</li>
+            <li>Approximate token count and clean Markdown without raw HTML</li>
+          </ul>
+        </main>
+${staticFooter}
+      </div>`,
+          jsonLd: escapeJson({
+            '@context': 'https://schema.org',
+            '@graph': [
+              ...siteJsonLd(),
+              {
+                '@type': 'WebApplication',
+                name: 'TopSAAS llms.txt Generator & Validator',
+                url: llmsTool.canonical,
+                applicationCategory: 'DeveloperApplication',
+                operatingSystem: 'All',
+                description: llmsTool.description,
+                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+              },
+              breadcrumbJsonLd([
+                ['Home', `${SITE_URL}/`],
+                ['llms.txt Generator', llmsTool.canonical],
+              ]),
+            ],
+          }),
+          jsonLdId: 'llms-txt-generator-jsonld',
+        })
+      );
+
+      const directorySubmission = directorySubmissionSeo();
+      writePage(
+        distDir,
+        ['directory-submission'],
+        renderPage(template, {
+          title: directorySubmission.title,
+          description: directorySubmission.description,
+          canonical: directorySubmission.canonical,
+          body: buildDirectorySubmissionBody(),
+          jsonLd: buildDirectorySubmissionJsonLd(),
+          jsonLdId: 'directory-submission-jsonld',
+        })
+      );
+
       const submit = submitSeo();
       writePage(
         distDir,
@@ -2288,6 +2419,126 @@ export function repoPrerenderPlugin(): Plugin {
             body: buildBlogPostBody(post),
             jsonLd: buildBlogPostJsonLd(post),
             jsonLdId: `blogpost-${post.slug}-jsonld`,
+          })
+        );
+      }
+
+      // ── alternatives ──
+      const altHub = alternativesHubSeo();
+      writePage(
+        distDir,
+        ['alternatives'],
+        renderPage(template, {
+          title: altHub.title,
+          description: altHub.description,
+          canonical: altHub.canonical,
+          body: `<div style="${pageStyle}">
+        <nav aria-label="Breadcrumb" style="${mutedStyle}margin-bottom:1.25rem">
+          <a href="/" style="${linkStyle}">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>Alternatives</span>
+        </nav>
+        <main>
+          <h1 style="${h1Style}">All SaaS &amp; Launch Platform Alternatives</h1>
+          <p style="margin:0 0 1.25rem;color:#334155">Side-by-side comparisons of launch platforms, startup directories, SEO tools, and productivity software.</p>
+          <ul style="padding-left:1.25rem;margin:1.25rem 0">
+${ALTERNATIVE_GUIDES.map(
+  (g) =>
+    `            <li style="margin-bottom:.75rem"><a href="/alternatives/${escapeHtml(g.slug)}" style="${linkStyle}">${escapeHtml(g.footerLabel)}</a> — ${escapeHtml(g.tagline)}</li>`
+).join('\n')}
+          </ul>
+        </main>
+${staticFooter}
+      </div>`,
+          jsonLd: escapeJson({
+            '@context': 'https://schema.org',
+            '@graph': [
+              ...siteJsonLd(),
+              {
+                '@type': 'CollectionPage',
+                url: altHub.canonical,
+                name: altHub.title,
+                description: altHub.description,
+              },
+              breadcrumbJsonLd([
+                ['Home', `${SITE_URL}/`],
+                ['Alternatives', altHub.canonical],
+              ]),
+            ],
+          }),
+          jsonLdId: 'alternatives-hub-jsonld',
+        })
+      );
+
+      for (const guide of ALTERNATIVE_GUIDES) {
+        const seo = alternativeSeo(guide);
+        const rows = guide.entries
+          .map(
+            (e) =>
+              `            <li><strong>${escapeHtml(e.name)}</strong> (${escapeHtml(e.linkType)}${e.dr ? `, DR ${e.dr}` : ''}, ${escapeHtml(e.pricing)}) — ${escapeHtml(e.summary)}</li>`
+          )
+          .join('\n');
+        const faqHtml = guide.faqs
+          .map(
+            (f) =>
+              `            <dt style="font-weight:700;margin-top:1rem">${escapeHtml(f.q)}</dt>\n            <dd style="margin:.25rem 0 0;color:#334155">${escapeHtml(f.a)}</dd>`
+          )
+          .join('\n');
+        writePage(
+          distDir,
+          ['alternatives', guide.slug],
+          renderPage(template, {
+            title: seo.title,
+            description: seo.description,
+            canonical: seo.canonical,
+            body: `<div style="${pageStyle}">
+        <nav aria-label="Breadcrumb" style="${mutedStyle}margin-bottom:1.25rem">
+          <a href="/" style="${linkStyle}">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/alternatives" style="${linkStyle}">Alternatives</a>
+          <span aria-hidden="true">/</span>
+          <span>${escapeHtml(guide.footerLabel)}</span>
+        </nav>
+        <main>
+          <h1 style="${h1Style}">${escapeHtml(guide.title)}</h1>
+          <p style="color:#334155">${escapeHtml(guide.directAnswer)}</p>
+          <h2 style="${h2Style}">Top ${guide.entries.length} ${escapeHtml(guide.targetName)} Alternatives</h2>
+          <ol style="padding-left:1.25rem;margin:0 0 1.5rem">
+${rows}
+          </ol>
+          <h2 style="${h2Style}">Frequently Asked Questions</h2>
+          <dl>
+${faqHtml}
+          </dl>
+          <p style="margin:1.5rem 0 0"><a href="/alternatives" style="${linkStyle}">All alternatives</a></p>
+        </main>
+${staticFooter}
+      </div>`,
+            jsonLd: escapeJson({
+              '@context': 'https://schema.org',
+              '@graph': [
+                ...siteJsonLd(),
+                { '@type': 'WebPage', url: seo.canonical, name: seo.title, description: seo.description },
+                breadcrumbJsonLd([
+                  ['Home', `${SITE_URL}/`],
+                  ['Alternatives', `${SITE_URL}/alternatives`],
+                  [guide.footerLabel, seo.canonical],
+                ]),
+                ...(guide.faqs.length > 0
+                  ? [
+                      {
+                        '@type': 'FAQPage',
+                        mainEntity: guide.faqs.map((f) => ({
+                          '@type': 'Question',
+                          name: f.q,
+                          acceptedAnswer: { '@type': 'Answer', text: f.a },
+                        })),
+                      },
+                    ]
+                  : []),
+              ],
+            }),
+            jsonLdId: `alternatives-${guide.slug}-jsonld`,
           })
         );
       }
@@ -2473,11 +2724,19 @@ ${staticFooter}
         { loc: `${SITE_URL}/ideas`, changefreq: 'daily', priority: '0.9' },
         { loc: `${SITE_URL}/trending`, changefreq: 'daily', priority: '0.9' },
         { loc: `${SITE_URL}/mrr-calculator`, changefreq: 'monthly', priority: '0.7' },
+        { loc: `${SITE_URL}/llms-txt-generator`, changefreq: 'monthly', priority: '0.8' },
+        { loc: `${SITE_URL}/directory-submission`, changefreq: 'monthly', priority: '0.8' },
         { loc: `${SITE_URL}/opensource/bentopdf`, changefreq: 'weekly', priority: '0.9' },
         { loc: `${SITE_URL}/submit`, changefreq: 'monthly', priority: '0.7' },
         { loc: `${SITE_URL}/pricing`, changefreq: 'monthly', priority: '0.7' },
         { loc: `${SITE_URL}/privacy`, changefreq: 'monthly', priority: '0.3' },
         { loc: `${SITE_URL}/terms`, changefreq: 'monthly', priority: '0.3' },
+        { loc: `${SITE_URL}/alternatives`, changefreq: 'weekly', priority: '0.8' },
+        ...ALTERNATIVE_GUIDES.map((g) => ({
+          loc: `${SITE_URL}/alternatives/${g.slug}`,
+          changefreq: 'monthly' as const,
+          priority: '0.7',
+        })),
       ];
 
       const directoryPages: SitemapEntry[] = [

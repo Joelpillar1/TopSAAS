@@ -115,7 +115,7 @@ const InteractiveSparkline: React.FC<InteractiveSparklineProps> = ({
       {/* Floating Tooltip */}
       {activeIdx !== null && activePoint && (
         <div
-          className="pointer-events-none absolute -top-8 z-30 transform -translate-x-1/2 whitespace-nowrap rounded-md bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold text-white shadow-md font-mono"
+          className="pointer-events-none absolute -top-8 z-30 transform -translate-x-1/2 whitespace-nowrap rounded-md bg-ink-900 px-2 py-0.5 text-[10px] font-semibold text-white shadow-md font-mono"
           style={{
             left: `${Math.max(12, Math.min(88, (activePoint.x / width) * 100))}%`,
           }}
@@ -247,7 +247,7 @@ export const AiCrawlAnalyticsSection: React.FC = () => {
         );
       case 'baidu':
         return (
-          <div className="h-4 w-4 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[9px] leading-none">
+          <div className="h-4 w-4 rounded-full bg-blue-gradient text-white font-bold flex items-center justify-center text-[9px] leading-none">
             度
           </div>
         );
@@ -266,7 +266,7 @@ export const AiCrawlAnalyticsSection: React.FC = () => {
     return (
       <div
         key={key}
-        className={`group flex items-center gap-3 rounded-xl border bg-white px-3.5 py-2.5 transition-all shadow-2xs hover:shadow-sm shrink-0 select-none ${
+        className={`group flex items-center gap-3 rounded-xl border bg-surface px-3.5 py-2.5 transition-all shadow-2xs hover:shadow-sm shrink-0 select-none ${
           crawler.isBlueBorder
             ? 'border-blue-300 ring-1 ring-blue-100'
             : 'border-neutral-200/90 hover:border-neutral-300'
@@ -325,13 +325,13 @@ export const AiCrawlAnalyticsSection: React.FC = () => {
       aria-label="AI Crawler Analytics"
     >
       {/* ── Top Analytics Card (Interactive Area Charts) ── */}
-      <div className="w-full rounded-2xl border border-neutral-200/90 bg-white p-3.5 sm:p-4 shadow-2xs overflow-hidden">
+      <div className="w-full rounded-2xl border border-neutral-200/90 bg-surface p-3.5 sm:p-4 shadow-2xs overflow-hidden">
         {/* Card Header */}
         <div className="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-neutral-100">
           <div className="flex items-center gap-2 min-w-0">
             <span className="relative flex h-2 w-2 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-gradient opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-gradient" />
             </span>
             <span className="text-xs sm:text-sm font-bold text-neutral-900 tracking-tight whitespace-nowrap">
               AI Crawler Analytics
@@ -340,7 +340,7 @@ export const AiCrawlAnalyticsSection: React.FC = () => {
 
           <div className="flex items-center gap-1.5 shrink-0">
             {telemetry.isLive && (
-              <span className="inline-flex text-[9px] sm:text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 leading-none">
+              <span className="inline-flex text-[9px] sm:text-[10px] font-bold text-blue-gradient bg-blue-50 px-1.5 py-0.5 rounded border border-blue-100 leading-none">
                 Live
               </span>
             )}
@@ -363,7 +363,7 @@ export const AiCrawlAnalyticsSection: React.FC = () => {
                 <span className="text-2xl sm:text-3xl font-extrabold text-neutral-950 font-mono-num">
                   {hoveredTotal ? hoveredTotal.value.toLocaleString() : metrics.totalRequests.value}
                 </span>
-                <span className="inline-flex items-center text-xs font-semibold text-blue-600 font-mono-num">
+                <span className="inline-flex items-center text-xs font-semibold text-blue-gradient font-mono-num">
                   {hoveredTotal ? (
                     <span className="text-neutral-500 font-normal">at {hoveredTotal.label}</span>
                   ) : (
@@ -386,7 +386,7 @@ export const AiCrawlAnalyticsSection: React.FC = () => {
               />
             </div>
             {/* Blue baseline border */}
-            <div className="w-full h-0.5 bg-blue-500/80 rounded-full mt-0.5" />
+            <div className="w-full h-0.5 bg-blue-gradient opacity-80 rounded-full mt-0.5" />
           </div>
 
           {/* Column 2: Allowed requests */}
@@ -399,7 +399,7 @@ export const AiCrawlAnalyticsSection: React.FC = () => {
                 <span className="text-2xl sm:text-3xl font-extrabold text-neutral-950 font-mono-num">
                   {hoveredAllowed ? hoveredAllowed.value.toLocaleString() : metrics.allowedRequests.value}
                 </span>
-                <span className="inline-flex items-center text-xs font-semibold text-blue-600 font-mono-num">
+                <span className="inline-flex items-center text-xs font-semibold text-blue-gradient font-mono-num">
                   {hoveredAllowed ? (
                     <span className="text-neutral-500 font-normal">at {hoveredAllowed.label}</span>
                   ) : (
@@ -422,7 +422,7 @@ export const AiCrawlAnalyticsSection: React.FC = () => {
               />
             </div>
             {/* Blue baseline border */}
-            <div className="w-full h-0.5 bg-blue-500/80 rounded-full mt-0.5" />
+            <div className="w-full h-0.5 bg-blue-gradient opacity-80 rounded-full mt-0.5" />
           </div>
 
           {/* Column 3: Unsuccessful requests */}
