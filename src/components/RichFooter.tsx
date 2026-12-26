@@ -142,11 +142,11 @@ export const RichFooter: React.FC<RichFooterProps> = ({
       )}
 
 {/* Featured-on badge strip: sits right below Popular categories */}
-<section aria-label="Featured on" className="mt-6 w-full overflow-hidden border-y border-neutral-200/70 bg-neutral-50 py-4 sm:py-5">
+<section aria-label="Featured on" className="mt-6 w-full overflow-hidden border-y border-neutral-200/70 bg-neutral-50 py-3">
   <div className="relative w-full overflow-hidden">
     <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-12 sm:w-24 bg-gradient-to-r from-neutral-50 to-transparent z-10" />
     <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-12 sm:w-24 bg-gradient-to-l from-neutral-50 to-transparent z-10" />
-                  <div className="flex w-max items-center gap-5 animate-marquee-infinite py-1">
+                  <div className="flex w-max items-center gap-3 sm:gap-4 animate-marquee-infinite py-0.5">
                     {/* Set 1 */}
                     <a
                       href="https://www.topsaas.space/"
@@ -159,7 +159,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on TopSAAS"
                         width={624}
                         height={153}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                       />
                     </a>
@@ -174,7 +174,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on LaunchIt"
                         width={200}
                         height={54}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -190,7 +190,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Verified DR - Verified Domain Rating for topsaas.space"
                         width={220}
                         height={68}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -215,7 +215,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                           alt="Launch Llama Tools"
                           width={200}
                           height={52}
-                          className="h-12 w-auto"
+                          className="h-8 w-auto sm:h-9"
                           style={{ display: 'block', border: 0 }}
                           loading="lazy"
                           onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
@@ -252,7 +252,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         loading="lazy"
                         width={250}
                         height={60}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
                     </a>
@@ -267,7 +267,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on ShowMeBestAI"
                         width={220}
                         height={60}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -283,7 +283,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS on Findstack"
                         width={180}
                         height={56}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -299,7 +299,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Verified on directree"
                         width={200}
                         height={37}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -316,7 +316,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on ToolRoots"
                         width={181}
                         height={32}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -332,7 +332,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on Findly.tools"
                         width={175}
                         height={55}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -348,7 +348,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on FoundrList"
                         width={150}
                         height={48}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -364,7 +364,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS - Featured on CapyLaunch"
                         width={200}
                         height={48}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -380,7 +380,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Listed on GetBannerBid"
                         width={200}
                         height={54}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -397,7 +397,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Listed on AlterBase"
                         width={200}
                         height={50}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -414,12 +414,12 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on LarkLaunch"
                         width={180}
                         height={52}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
                     </a>
-                    <div className="inline-flex items-center shrink-0 transition-opacity hover:opacity-80 [&_img]:h-12 [&_img]:w-auto [&_img]:max-w-full">
+                    <div className="inline-flex items-center shrink-0 transition-opacity hover:opacity-80 [&_img]:h-8 sm:[&_img]:h-9 [&_img]:w-auto [&_img]:max-w-full">
                       <a href="https://daniellaunches.com" target="_blank">
                         <img src="https://daniellaunches.com/badge-light.svg" alt="Featured on DanielLaunches" width="220" height="48" />
                       </a>
@@ -435,7 +435,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on Twelve Tools"
                         width={148}
                         height={40}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -451,7 +451,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS - Featured on Startup Fame"
                         width={171}
                         height={54}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -467,7 +467,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Fazier badge"
                         width={182}
                         height={43}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -483,7 +483,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="ShowMySites Badge"
                         width={200}
                         height={60}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -499,7 +499,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on ToolPilot"
                         width={300}
                         height={83}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -515,7 +515,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Listed on Turbo0"
                         width={482}
                         height={161}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -532,7 +532,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on Aura++"
                         width={265}
                         height={58}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -548,7 +548,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on CodeHype"
                         width={180}
                         height={65}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         decoding="async"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
@@ -565,7 +565,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS on Nick Launches"
                         width={244}
                         height={56}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -581,7 +581,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on UsefulShelf"
                         width={248}
                         height={66}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -598,7 +598,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS - Featured on AI Agents Directory"
                         width={200}
                         height={50}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                       />
                     </a>
@@ -613,7 +613,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Launched on MarketingDB"
                         width={190}
                         height={44}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                       />
                     </a>
@@ -630,7 +630,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on TopSAAS"
                         width={624}
                         height={153}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                       />
                     </a>
@@ -645,7 +645,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on LaunchIt"
                         width={200}
                         height={54}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -661,7 +661,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Verified DR - Verified Domain Rating for topsaas.space"
                         width={220}
                         height={68}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -686,7 +686,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                           alt="Launch Llama Tools"
                           width={200}
                           height={52}
-                          className="h-12 w-auto"
+                          className="h-8 w-auto sm:h-9"
                           style={{ display: 'block', border: 0 }}
                           loading="lazy"
                           onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
@@ -723,7 +723,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         loading="lazy"
                         width={250}
                         height={60}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
                     </a>
@@ -738,7 +738,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on ShowMeBestAI"
                         width={220}
                         height={60}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -754,7 +754,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS on Findstack"
                         width={180}
                         height={56}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -770,7 +770,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Verified on directree"
                         width={200}
                         height={37}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -787,7 +787,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on ToolRoots"
                         width={181}
                         height={32}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -803,7 +803,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on Findly.tools"
                         width={175}
                         height={55}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -819,7 +819,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on FoundrList"
                         width={150}
                         height={48}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -835,7 +835,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS - Featured on CapyLaunch"
                         width={200}
                         height={48}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -851,7 +851,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Listed on GetBannerBid"
                         width={200}
                         height={54}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -868,7 +868,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Listed on AlterBase"
                         width={200}
                         height={50}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -885,12 +885,12 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on LarkLaunch"
                         width={180}
                         height={52}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
                     </a>
-                    <div className="inline-flex items-center shrink-0 transition-opacity hover:opacity-80 [&_img]:h-12 [&_img]:w-auto [&_img]:max-w-full">
+                    <div className="inline-flex items-center shrink-0 transition-opacity hover:opacity-80 [&_img]:h-8 sm:[&_img]:h-9 [&_img]:w-auto [&_img]:max-w-full">
                       <a href="https://daniellaunches.com" target="_blank">
                         <img src="https://daniellaunches.com/badge-light.svg" alt="Featured on DanielLaunches" width="220" height="48" />
                       </a>
@@ -906,7 +906,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on Twelve Tools"
                         width={148}
                         height={40}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -922,7 +922,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS - Featured on Startup Fame"
                         width={171}
                         height={54}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -938,7 +938,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Fazier badge"
                         width={182}
                         height={43}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -954,7 +954,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="ShowMySites Badge"
                         width={200}
                         height={60}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -970,7 +970,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on ToolPilot"
                         width={300}
                         height={83}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -986,7 +986,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Listed on Turbo0"
                         width={482}
                         height={161}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -1003,7 +1003,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on Aura++"
                         width={265}
                         height={58}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -1019,7 +1019,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on CodeHype"
                         width={180}
                         height={65}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         decoding="async"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
@@ -1036,7 +1036,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS on Nick Launches"
                         width={244}
                         height={56}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -1052,7 +1052,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Featured on UsefulShelf"
                         width={248}
                         height={66}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                         onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
                       />
@@ -1069,7 +1069,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="TopSAAS - Featured on AI Agents Directory"
                         width={200}
                         height={50}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                       />
                     </a>
@@ -1084,7 +1084,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         alt="Launched on MarketingDB"
                         width={190}
                         height={44}
-                        className="h-12 w-auto"
+                        className="h-8 w-auto sm:h-9"
                         loading="lazy"
                       />
                     </a>
