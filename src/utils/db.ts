@@ -53,6 +53,7 @@ export const mapDbSubmission = (row: Record<string, unknown>): WebsiteSubmission
   verified: Boolean(row.verified) || false,
   scheduledLaunchWeek: row.scheduled_launch_week != null ? Number(row.scheduled_launch_week) : (row.scheduledLaunchWeek != null ? Number(row.scheduledLaunchWeek) : undefined),
   scheduledLaunchDate: row.scheduled_launch_date != null ? Number(row.scheduled_launch_date) : (row.scheduledLaunchDate != null ? Number(row.scheduledLaunchDate) : undefined),
+  pendingPlan: (row.pending_plan as WebsiteSubmission['pendingPlan']) || 'free',
 });
 
 /** Map a WebsiteSubmission to Supabase insert/update format */
@@ -93,6 +94,7 @@ export const toDbSubmission = (sub: WebsiteSubmission) => {
     unique_selling_point: sub.uniqueSellingPoint || null,
     scheduled_launch_week: sub.scheduledLaunchWeek != null ? Number(sub.scheduledLaunchWeek) : null,
     scheduled_launch_date: sub.scheduledLaunchDate != null ? Number(sub.scheduledLaunchDate) : null,
+    pending_plan: sub.pendingPlan || 'free',
   };
 };
 
@@ -126,6 +128,7 @@ export const SUBMISSION_QUEUE_COLUMNS = [
   'verified',
   'scheduled_launch_week',
   'scheduled_launch_date',
+  'pending_plan',
 ].join(',');
 
 /** Fetch full submission details on-demand with caching (e.g. when reviewing in admin modal) */

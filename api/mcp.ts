@@ -32,6 +32,21 @@ const SERVER_VERSION = '2.0.0';
 const PRICING_MODELS = ['Free', 'Freemium', 'Paid', 'Open Source'] as const;
 const MAX_DESCRIPTION = 2000;
 const MAX_ACTIVE_LISTINGS_PER_HOUR = 5;
+// Launch weeks start Monday Nov 2, 2026 00:00 UTC (matches migration 050).
+const LAUNCH_EPOCH_MS = Date.UTC(2026, 10, 2);
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+function currentLaunchWeek(now = Date.now()): number {
+  return Math.max(1, Math.floor((now - LAUNCH_EPOCH_MS) / WEEK_MS) + 1);
+}
+
+function launchWeekStartMs(week: number): number {
+  return LAUNCH_EPOCH_MS + (Math.max(1, week) - 1) * WEEK_MS;
+}
+
+function weeklyCapForWeek(week: number): number {
+  return week < 6 ? 15 : 20;
+}
 
 const SERVER_INSTRUCTIONS = [
   'TopSAAS is a curated SaaS and AI product directory. Launching a product on TopSAAS is free.',
@@ -332,8 +347,20 @@ function describeListingRpcError(message: string): string {
   if (/invalid_category/i.test(message)) return 'Choose a category from the list.';
   if (/description_too_long/i.test(message)) return `Keep the description at ${MAX_DESCRIPTION} characters or fewer.`;
   if (/invalid_token/i.test(message)) return 'The TopSAAS sign-in expired. Reconnect the MCP server and try again.';
+  if (/launch_week_in_past/i.test(message)) {
+    return 'That launch week is already over. Choose the current week or later.';
+  }
+  if (/launch_week_full/i.test(message)) {
+    return 'That launch week is full. Choose another week or omit scheduled_launch_week to auto-assign the next open week.';
+  }
+  if (/founder_limit/i.test(message)) {
+    return 'Free launches are limited to 1 product per founder per week. Choose another week or omit scheduled_launch_week to auto-assign the next open week.';
+  }
+  if (/no_open_launch_week/i.test(message)) {
+    return 'No open launch week was found. Please try again later.';
+  }
   if (/mcp_submit_listing|mcp_my_submissions|does not exist/i.test(message)) {
-    return 'The MCP database update is not applied yet. Run migration 047 in Supabase.';
+    return 'The MCP database update is not applied yet. Run migration 051 in Supabase.';
   }
   return message;
 }
@@ -453,13 +480,28 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
           { name: 'pricing_model', limit: 'Free, Freemium, Paid, or Open Source' },
           { name: 'target_audience', limit: 'Up to 120 characters' },
           { name: 'founder_name', limit: 'Up to 60 characters', note: 'Public maker name. Defaults to the account name.' },
+          {
+            name: 'scheduled_launch_week',
+            limit: `Integer, current week ${currentLaunchWeek()} or later`,
+            note: 'Optional. If omitted, the earliest open week is assigned automatically.',
+          },
         ],
+        launch_schedule: {
+          current_week: currentLaunchWeek(),
+          weeks_start: 'Monday Nov 2, 2026 00:00 UTC is week 1.',
+          weekly_cap: '15 launches before week 6, 20 from week 6 onward.',
+          founder_limit: '1 free launch per founder per week.',
+          auto_assignment:
+            'When scheduled_launch_week is omitted, the earliest current/future week with room and no free launch from this founder is assigned.',
+        },
         rules: [
           'Launching on TopSAAS is free. There is no payment step.',
           'One listing per product URL. A product that is already listed or under review is not added again.',
           'The agent must show the preview and wait for the user\'s approval before calling submit_listing.',
           'The listing is tied to the connected TopSAAS account email.',
           'Each account can submit up to 5 listings per hour.',
+          'A launch week is required: either pass a current/future scheduled_launch_week or omit it to auto-assign the earliest open week.',
+          'Weekly capacity is 15 launches before week 6 and 20 from week 6 onward. Free launches are limited to 1 product per founder per week.',
           'The TopSAAS team decides whether to list a product. A listing is not guaranteed.',
         ],
         flow: [
@@ -486,6 +528,13 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
         pricing_model: z.string().max(30).optional().describe('Free, Freemium, Paid, or Open Source.'),
         target_audience: z.string().max(200).optional().describe('Who the product is for (up to 120 characters).'),
         founder_name: z.string().max(120).optional().describe('Public maker name (up to 60 characters).'),
+        scheduled_launch_week: z
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('Optional launch week number (current week or later). Omit to auto-assign the earliest open week.'),
       },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
@@ -506,6 +555,8 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
       const description = (args.description || '').trim();
       const targetAudience = (args.target_audience || '').trim();
       const founderName = (args.founder_name || '').trim();
+      const requestedWeek = args.scheduled_launch_week ?? null;
+      const nowWeek = currentLaunchWeek();
 
       const missing: string[] = [];
       if (!name) missing.push('name: product name (2 to 60 characters).');
@@ -525,6 +576,11 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
       }
       if (targetAudience.length > 120) missing.push('target_audience: must be 120 characters or fewer.');
       if (founderName.length > 60) missing.push('founder_name: must be 60 characters or fewer.');
+      if (requestedWeek !== null && requestedWeek < nowWeek) {
+        missing.push(
+          `scheduled_launch_week: week ${requestedWeek} is in the past. Use week ${nowWeek} or later, or omit it to auto-assign.`
+        );
+      }
 
       return okJson({
         saved: false,
@@ -538,6 +594,17 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
           pricing_model: pricing || pricingRaw || null,
           target_audience: targetAudience || null,
           founder_name: founderName || null,
+          scheduled_launch_week: requestedWeek,
+          scheduled_launch_date: requestedWeek ? launchWeekStartMs(requestedWeek) : null,
+          launch_assignment: requestedWeek
+            ? `Week ${requestedWeek} (cap ${weeklyCapForWeek(requestedWeek)})`
+            : 'Auto-assign the earliest open week on submit',
+        },
+        current_launch_week: nowWeek,
+        launch_rules: {
+          weekly_cap: '15 before week 6; 20 from week 6 onward',
+          founder_limit: '1 free launch per founder per week',
+          past_weeks_allowed: false,
         },
         scraped_from_site: site,
         missing,
@@ -563,6 +630,13 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
         pricing_model: z.string().max(30).optional().describe('Free, Freemium, Paid, or Open Source.'),
         target_audience: z.string().max(200).optional().describe('Who the product is for (up to 120 characters).'),
         founder_name: z.string().max(120).optional().describe('Public maker name (up to 60 characters).'),
+        scheduled_launch_week: z
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('Optional launch week number (current week or later). Omit to auto-assign the earliest open week.'),
         confirmed: z
           .boolean()
           .describe('Set to true only after the user saw the preview and approved the listing.'),
@@ -603,6 +677,12 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
       if (pricingRaw && !pricing) return toolError('pricing_model must be Free, Freemium, Paid, or Open Source.');
       if (targetAudience.length > 120) return toolError('Keep target_audience at 120 characters or fewer.');
       if (founderName.length > 60) return toolError('Keep founder_name at 60 characters or fewer.');
+      const requestedWeek = args.scheduled_launch_week ?? null;
+      if (requestedWeek !== null && requestedWeek < currentLaunchWeek()) {
+        return toolError(
+          `That launch week is already over. Choose week ${currentLaunchWeek()} or later, or omit scheduled_launch_week to auto-assign the earliest open week.`
+        );
+      }
 
       const host = new URL(url).hostname;
       const logoUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
@@ -621,12 +701,18 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
           p_target_audience: targetAudience || null,
           p_creator_name: founderName || null,
           p_logo_url: logoUrl,
+          p_scheduled_launch_week: requestedWeek,
         });
         if (error) {
           console.error('MCP submit_listing failed:', error.message);
           return toolError(describeListingRpcError(error.message));
         }
         const row = Array.isArray(data) ? data[0] : data;
+        const scheduledWeek =
+          row?.scheduled_launch_week != null ? Number(row.scheduled_launch_week) : requestedWeek;
+        const scheduledDate =
+          row?.scheduled_launch_date != null ? Number(row.scheduled_launch_date) : null;
+        const autoAssigned = requestedWeek === null && scheduledWeek !== null;
         return okJson({
           ok: true,
           listing_id: String(row?.id || listingId),
@@ -636,6 +722,14 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
           category,
           price: 'Free',
           submitted_at: row?.submitted_at ?? Date.now(),
+          scheduled_launch_week: scheduledWeek,
+          scheduled_launch_date: scheduledDate,
+          scheduled_launch_week_start: scheduledDate ? new Date(scheduledDate).toISOString() : null,
+          launch_assignment: autoAssigned
+            ? `Auto-assigned to launch week ${scheduledWeek} (the earliest open week).`
+            : scheduledWeek
+              ? `Scheduled for launch week ${scheduledWeek}.`
+              : null,
           account_url: `${origin}/profile`,
           message:
             'Sent to the TopSAAS review queue. The TopSAAS team checks every submission. The user gets an email when the listing goes live. No payment is needed.',
@@ -682,6 +776,10 @@ function createMcpServer(client: SupabaseClient | null, auth: AuthInfo, origin: 
           category: row.category || null,
           status: row.status,
           status_note: statusText[String(row.status)] || '',
+          scheduled_launch_week:
+            row.scheduled_launch_week != null ? Number(row.scheduled_launch_week) : null,
+          scheduled_launch_date:
+            row.scheduled_launch_date != null ? Number(row.scheduled_launch_date) : null,
           submitted_at: row.submitted_at != null ? Number(row.submitted_at) : null,
           reviewed_at: row.reviewed_at != null ? Number(row.reviewed_at) : null,
           rejection_reason: row.rejection_reason || null,

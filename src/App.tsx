@@ -157,6 +157,7 @@ const mapDbSubmission = (row: Record<string, unknown>): WebsiteSubmission => ({
   verified: Boolean(row.verified) || false,
   scheduledLaunchWeek: row.scheduled_launch_week != null ? Number(row.scheduled_launch_week) : (row.scheduledLaunchWeek != null ? Number(row.scheduledLaunchWeek) : undefined),
   scheduledLaunchDate: row.scheduled_launch_date != null ? Number(row.scheduled_launch_date) : (row.scheduledLaunchDate != null ? Number(row.scheduledLaunchDate) : undefined),
+  pendingPlan: (row.pending_plan as WebsiteSubmission['pendingPlan']) || 'free',
   relaunchWeeks: (row.relaunch_weeks as number[]) || (row.relaunchWeeks as number[]) || undefined,
   isRelaunched: Boolean(row.is_relaunched ?? row.isRelaunched) || undefined,
   lastRelaunchedAt: (row.last_relaunched_at as number) || (row.lastRelaunchedAt as number) || undefined,
@@ -204,6 +205,7 @@ const toDbSubmission = (sub: WebsiteSubmission) => {
     verified: sub.verified || false,
     scheduled_launch_week: sub.scheduledLaunchWeek != null ? Number(sub.scheduledLaunchWeek) : null,
     scheduled_launch_date: sub.scheduledLaunchDate != null ? Number(sub.scheduledLaunchDate) : null,
+    pending_plan: sub.pendingPlan || 'free',
     relaunch_weeks: sub.relaunchWeeks || null,
     is_relaunched: sub.isRelaunched || false,
     last_relaunched_at: sub.lastRelaunchedAt || null,
@@ -2244,6 +2246,7 @@ export default function App() {
       verified: false,
       scheduledLaunchWeek: details.scheduledLaunchWeek || undefined,
       scheduledLaunchDate: details.scheduledLaunchDate || undefined,
+      pendingPlan: details.pendingPlan || 'free',
       lastRelaunchedAt: details.autoRelaunch ? now : undefined,
     };
 

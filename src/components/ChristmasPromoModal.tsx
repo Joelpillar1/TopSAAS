@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Gift, X, Zap } from 'lucide-react';
 import { playSound } from '../utils/sound';
+import { CHRISTMAS_SALE_END_TIMESTAMP } from '../utils/verifiedLaunchPricing';
 
 interface ChristmasPromoModalProps {
   isOpen: boolean;
@@ -10,8 +11,8 @@ interface ChristmasPromoModalProps {
   soundEnabled: boolean;
 }
 
-// Christmas Promo ending on Christmas Day — Dec 25, 2026 23:59:59 UTC
-export const CHRISTMAS_SALE_END_TIMESTAMP = Date.UTC(2026, 11, 28, 23, 59, 59);
+// Christmas Promo ends on December 28, 2026 at 23:59:59 UTC (shared pricing deadline).
+export { CHRISTMAS_SALE_END_TIMESTAMP } from '../utils/verifiedLaunchPricing';
 
 export function getChristmasOfferDeadline(): number {
   return CHRISTMAS_SALE_END_TIMESTAMP;

@@ -11,6 +11,12 @@ import { applyPageSeo } from '../utils/pageSeo';
 import { pricingSeo } from '../utils/coreSeo';
 import { PRICING_FAQS } from '../data/corePageContent';
 import { fetchAiCrawlTelemetry, DEFAULT_AI_CRAWL_TELEMETRY } from '../utils/aiCrawlStats';
+import {
+  useChristmasPromoActive,
+  formatUsdPrice,
+  VERIFIED_LAUNCH_PROMO_PRICE_USD,
+  VERIFIED_LAUNCH_STANDARD_PRICE_USD,
+} from '../utils/verifiedLaunchPricing';
 import chatgptPng from '../assets/llms/chatgpt.png';
 import claudePng from '../assets/llms/claude.png';
 import geminiPng from '../assets/llms/gemini.png';
@@ -28,11 +34,11 @@ interface PricingPageProps {
 
 const faqs = PRICING_FAQS;
 
-const comparisonRows: Array<{
+const buildComparisonRows = (promoActive: boolean): Array<{
   feature: string;
   free: boolean | string;
   verified: boolean | string;
-}> = [
+}> => [
     { feature: 'Public directory listing', free: true, verified: true },
     { feature: 'Review & approval queue', free: '7–14 days', verified: 'Under 24 hours' },
     { feature: 'SEO backlink type', free: 'nofollow', verified: 'dofollow (permanent)' },
@@ -42,7 +48,7 @@ const comparisonRows: Array<{
     { feature: 'Category pinned placement', free: false, verified: 'Top 3 Pinned (7 Days)' },
     { feature: '1,000+ word story on /blog', free: false, verified: 'Included' },
     { feature: 'Included in /llms.txt (AI SEO)', free: false, verified: 'ChatGPT, Perplexity & more' },
-    { feature: 'Pricing model', free: '$0 Forever', verified: '$5.99 One-Time (Christmas Promo)' },
+    { feature: 'Pricing model', free: '$0 Forever', verified: promoActive ? '$5.99 One-Time (Christmas Promo)' : '$9 One-Time' },
   ];
 
 export const PricingPage: React.FC<PricingPageProps> = ({
@@ -60,6 +66,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({
   const [telemetry, setTelemetry] = useState(DEFAULT_AI_CRAWL_TELEMETRY);
   const DISCOVERY_TARGETS = ['Search Engine', 'LLMs', 'Humans'] as const;
   const [discoveryIdx, setDiscoveryIdx] = useState(0);
+  const promoActive = useChristmasPromoActive();
+  const verifiedPriceLabel = promoActive
+    ? formatUsdPrice(VERIFIED_LAUNCH_PROMO_PRICE_USD)
+    : formatUsdPrice(VERIFIED_LAUNCH_STANDARD_PRICE_USD);
+  const comparisonRows = buildComparisonRows(promoActive);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -85,17 +96,20 @@ export const PricingPage: React.FC<PricingPageProps> = ({
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: 'TopSAAS Verified Launch',
-        description: 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion.',
+        description: promoActive
+          ? 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. Christmas Promo price $5.99 one-time (standard price $9).'
+          : 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. $9 one-time.',
         offers: {
           '@type': 'Offer',
-          price: '9',
+          price: promoActive ? '5.99' : '9',
           priceCurrency: 'USD',
           availability: 'https://schema.org/InStock',
+          url: 'https://www.topsaas.space/pricing',
         },
       },
       jsonLdId: 'pricing-jsonld',
     });
-  }, []);
+  }, [promoActive]);
 
   const toggleFaq = (index: number) => {
     playSound('click', soundEnabled);
@@ -336,18 +350,22 @@ export const PricingPage: React.FC<PricingPageProps> = ({
               <div className="mt-4 mb-5">
                 <div className="flex items-baseline gap-2 whitespace-nowrap">
                   <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">
-                    $5.99
+                    {verifiedPriceLabel}
                   </span>
-                  <span className="text-base font-bold text-neutral-400 line-through font-sans">
-                    $15
-                  </span>
+                  {promoActive && (
+                    <span className="text-base font-bold text-neutral-400 line-through font-sans">
+                      $15
+                    </span>
+                  )}
                   <span className="text-xs text-neutral-500 font-medium font-sans">/one-time</span>
                 </div>
-                <div className="mt-1.5">
-                  <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                    Christmas Promo
-                  </span>
-                </div>
+                {promoActive && (
+                  <div className="mt-1.5">
+                    <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                      Christmas Promo
+                    </span>
+                  </div>
+                )}
               </div>
 
               <ul className="space-y-3 text-xs sm:text-[13px] text-neutral-700 font-medium mb-6">
@@ -443,7 +461,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                     <th className="p-3.5 text-left font-semibold w-1/2">Feature</th>
                     <th className="p-3.5 text-center font-semibold">Starter</th>
                     <th className="p-3.5 text-center font-semibold text-blue-gradient bg-mint-500/5 border-l border-neutral-200">
-                      Verified ($5.99)
+                      Verified ({verifiedPriceLabel})
                     </th>
                   </tr>
                 </thead>

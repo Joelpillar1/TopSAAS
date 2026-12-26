@@ -7,6 +7,7 @@ import { mapDbProduct, mapDbSubmission } from '../utils/db';
 import { getWebsiteFavicon } from '../utils/logo';
 import { playSound } from '../utils/sound';
 import { redirectToCheckout } from '../utils/whop';
+import { useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 import { ProductLogo } from './ProductLogo';
 import { VerifiedBadge } from './VerifiedBadge';
 
@@ -39,6 +40,7 @@ export const VerifiedLaunchModal: React.FC<VerifiedLaunchModalProps> = ({
   soundEnabled,
   onOpenSubmit,
 }) => {
+  const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
   const [options, setOptions] = useState<LaunchOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -248,7 +250,7 @@ export const VerifiedLaunchModal: React.FC<VerifiedLaunchModalProps> = ({
               Choose a startup to launch verified
             </h2>
             <p className="mt-1 text-xs text-neutral-500">
-              Pick one of your listed startups and fast-track it for $5.99 (one-time).
+              Pick one of your listed startups and fast-track it for {verifiedPriceLabel} (one-time).
             </p>
           </div>
         </div>
@@ -383,7 +385,7 @@ export const VerifiedLaunchModal: React.FC<VerifiedLaunchModalProps> = ({
                 <>
                   <span>
                     {hasUnverified && selected
-                      ? `Checkout — $5.99 for ${selected.name}`
+                      ? `Checkout — ${verifiedPriceLabel} for ${selected.name}`
                       : 'All startups verified'}
                   </span>
                   {hasUnverified && selected && <ArrowRight className="h-4 w-4 stroke-[2.5]" />}

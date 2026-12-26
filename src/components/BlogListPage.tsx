@@ -8,12 +8,14 @@ import { applyPageSeo } from '../utils/pageSeo';
 import { blogSeo } from '../utils/coreSeo';
 import { navigateTo } from '../utils/nav';
 import { playSound } from '../utils/sound';
+import { useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 
 interface BlogListPageProps {
   soundEnabled?: boolean;
 }
 
 export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false }) => {
+  const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
   const sortedPosts = getSortedBlogPosts();
 
   // Page SEO & Schema.org JSON-LD (GEO / AEO optimized)
@@ -192,7 +194,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
                 }}
                 className="rounded-xl border border-neutral-700 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
-                View Launch Plans ($5.99 Verified)
+                View Launch Plans ({verifiedPriceLabel} Verified)
               </button>
             </div>
           </div>

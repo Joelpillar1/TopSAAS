@@ -16,6 +16,7 @@ import { VerifiedBadge } from './VerifiedBadge';
 import { BorderBeam } from './BorderBeam';
 import { applyPageSeo } from '../utils/pageSeo';
 import { submitSeo } from '../utils/coreSeo';
+import { useChristmasPromoActive, useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 import { ProductLogo } from './ProductLogo';
 import { fetchLiveWeeklyLaunchCounts, loadProducts, isProductUpvoted, isSponsorOnlyProduct } from '../utils/db';
 import { supabase } from '../utils/supabase';
@@ -304,6 +305,9 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
   onUpvote,
   userUpvotes = new Set<string>(),
 }) => {
+  const promoActive = useChristmasPromoActive();
+  const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
+
   useEffect(() => {
     return applyPageSeo({
       ...submitSeo(),
@@ -1077,7 +1081,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         );
         if (dupSub || dupProd) {
           setBanner(
-            `This website (${check.value}) is already listed or in review on TopSAAS. Upgrade to Verified Launch ($5.99) or Auto Weekly Relaunch if you want to promote it again.`
+            `This website (${check.value}) is already listed or in review on TopSAAS. Upgrade to Verified Launch (${verifiedPriceLabel}) or Auto Weekly Relaunch if you want to promote it again.`
           );
           playSound('error', soundEnabled);
           setIsSubmitting(false);
@@ -1162,7 +1166,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
             scheduledLaunchDate: nextInfo.start,
           }));
           setBanner(
-            `Free launches are limited to 1 product per founder per week (you already have a free launch in Week ${targetWeek}). We moved your free slot to Week ${nextFounderWeek}, or choose Verified Launch ($5.99) to launch multiple products in the same week.`
+            `Free launches are limited to 1 product per founder per week (you already have a free launch in Week ${targetWeek}). We moved your free slot to Week ${nextFounderWeek}, or choose Verified Launch (${verifiedPriceLabel}) to launch multiple products in the same week.`
           );
           playSound('error', soundEnabled);
           setIsSubmitting(false);
@@ -1217,6 +1221,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         autoRelaunchPaid: (isRelaunch && isPaid) || undefined,
         scheduledLaunchWeek: form.scheduledLaunchWeek,
         scheduledLaunchDate: form.scheduledLaunchDate,
+        pendingPlan: submissionPlan === 'paid_19' ? 'verified' : isRelaunch ? 'relaunch' : 'free',
       });
 
       if (!newId) {
@@ -1329,13 +1334,13 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
             </p>
           </div>
 
-          {/* ── 2. The Premium $9 Verified Launch Upsell Card ── */}
+          {/* ── 2. The Premium Verified Launch Upsell Card ── */}
           <div className="relative rounded-3xl border border-blue-600 pricing-gradient-card bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-surface p-5 sm:p-6 shadow-xl shadow-blue-500/10 ring-2 ring-blue-600">
             {/* Overlapping Top Badge */}
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-600 bg-blue-gradient px-3.5 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-blue-600/25">
                 <Sparkles className="h-3 w-3 fill-white/20" />
-                <span>Christmas Promo · $5.99 Fast-Track Offer</span>
+                <span>{promoActive ? 'Christmas Promo · $5.99 Fast-Track Offer' : 'Verified Launch · Fast-Track Offer'}</span>
               </span>
             </div>
 
@@ -1355,11 +1360,13 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
               <div className="text-right shrink-0">
                 <div className="flex items-baseline gap-1.5 justify-end">
-                  <span className="text-sm sm:text-base font-bold text-neutral-400 line-through font-sans">$15</span>
-                  <span className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight font-sans">$5.99</span>
+                  {promoActive && (
+                    <span className="text-sm sm:text-base font-bold text-neutral-400 line-through font-sans">$15</span>
+                  )}
+                  <span className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight font-sans">{verifiedPriceLabel}</span>
                   <span className="text-[11px] font-bold text-neutral-500 font-sans">one-time</span>
                 </div>
-                <p className="text-[10px] font-bold text-emerald-700">Christmas Promo · Lifetime listing</p>
+                <p className="text-[10px] font-bold text-emerald-700">{promoActive ? 'Christmas Promo · Lifetime listing' : 'Lifetime listing'}</p>
               </div>
             </div>
 
@@ -1453,7 +1460,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   </>
                 ) : (
                   <>
-                    <span>Upgrade {launched.name} to Verified — $5.99</span>
+                    <span>Upgrade {launched.name} to Verified — {verifiedPriceLabel}</span>
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </>
                 )}
@@ -2779,15 +2786,19 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
                       <div className="my-1.5">
                         <div className="flex items-baseline gap-2 whitespace-nowrap">
-                          <span className="text-lg sm:text-xl font-bold text-neutral-400 line-through font-sans">$15</span>
-                          <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">$5.99</span>
+                          {promoActive && (
+                            <span className="text-lg sm:text-xl font-bold text-neutral-400 line-through font-sans">$15</span>
+                          )}
+                          <span className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight font-sans">{verifiedPriceLabel}</span>
                           <span className="text-[11px] sm:text-xs font-semibold text-neutral-500 font-sans">/Product (One-time)</span>
                         </div>
-                        <div className="mt-1.5">
-                          <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                            Christmas Promo
-                          </span>
-                        </div>
+                        {promoActive && (
+                          <div className="mt-1.5">
+                            <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                              Christmas Promo
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="pt-2 mb-4 space-y-2.5">
@@ -2849,7 +2860,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       }}
                       className="btn-primary w-full rounded-2xl py-3 px-4 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <span>{submissionPlan === 'paid_19' ? 'Selected ✓' : 'Get Verified Launch — $5.99 →'}</span>
+                      <span>{submissionPlan === 'paid_19' ? 'Selected ✓' : `Get Verified Launch — ${verifiedPriceLabel} →`}</span>
                     </button>
                   </div>
                 </div>
@@ -2975,7 +2986,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   ) : (
                     <>
                       <span>⚡</span>
-                      <span>Launch Now - $5.99</span>
+                      <span>Launch Now - {verifiedPriceLabel}</span>
                     </>
                   )}
                 </button>
@@ -3378,7 +3389,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                     ) : (
                       <>
                         <span>🚀</span>
-                        <span>Launch Now - $5.99</span>
+                        <span>Launch Now - $5</span>
                       </>
                     )}
                   </button>

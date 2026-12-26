@@ -6,6 +6,7 @@ import { WEEK_MS, getWeekByNumber, getWeekByOffset } from '../utils/weeks';
 import { getProductSlug } from '../utils/slug';
 import { navigateTo } from '../utils/nav';
 import { playSound } from '../utils/sound';
+import { useChristmasPromoActive, useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 
 export interface ComingSoonLaunchViewProps {
   id: string;
@@ -74,6 +75,9 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
   onOpenDetails,
   compact = false,
 }) => {
+  const promoActive = useChristmasPromoActive();
+  const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
+
   const targetTimestamp = useMemo(() => {
     if (scheduledLaunchDate && Number(scheduledLaunchDate) > 0) {
       return Number(scheduledLaunchDate);
@@ -252,7 +256,11 @@ export const ComingSoonLaunchView: React.FC<ComingSoonLaunchViewProps> = ({
                 Want to launch today?
               </p>
               <p className="text-[11px] sm:text-xs text-neutral-500 mt-0.5">
-                Upgrade {name} for <span className="line-through text-neutral-400">$15</span> <strong>$5.99</strong> and skip the waiting period.
+                Upgrade {name} for{' '}
+                {promoActive && (
+                  <span className="line-through text-neutral-400">$15</span>
+                )}{' '}
+                <strong>{verifiedPriceLabel}</strong> and skip the waiting period.
               </p>
             </div>
             <button

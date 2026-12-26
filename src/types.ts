@@ -296,6 +296,7 @@ export interface SubmitProductDetails {
   autoRelaunchPaidAt?: number;
   scheduledLaunchWeek?: number;
   scheduledLaunchDate?: number;
+  pendingPlan?: 'free' | 'verified' | 'relaunch';
 }
 
 export interface WebsiteSubmission {
@@ -342,6 +343,7 @@ export interface WebsiteSubmission {
   autoRelaunchOrderId?: string;
   scheduledLaunchWeek?: number;
   scheduledLaunchDate?: number;
+  pendingPlan?: 'free' | 'verified' | 'relaunch';
   submissionStatus?: 'under_review' | 'approved' | 'rejected';
   relaunchWeeks?: number[];
   isRelaunched?: boolean;

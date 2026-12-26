@@ -145,7 +145,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
     });
   }, [products]);
 
-  const rawCommunityCount = Math.max(400, totalProducts);
+  const rawCommunityCount = Math.max(500, totalProducts);
   const roundedCount = `${Math.floor(rawCommunityCount / 10) * 10}+`;
 
   return (

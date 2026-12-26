@@ -3102,7 +3102,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                                     {weekInfo.label} · {formatShortDate(weekInfo.start)}
                                   </span>
                                 ) : (
-                                  <span>{formatShortDate(sub.submittedAt)}</span>
+                                  <span className="font-medium text-amber-600">No week set</span>
                                 )}
                               </td>
                             )}

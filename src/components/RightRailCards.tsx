@@ -11,6 +11,7 @@ import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
 import { BorderBeam } from './BorderBeam';
 import { ProductNameLink } from './ProductNameLink';
+import { useChristmasPromoActive, useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 
 export interface LastWeekTopThreeCardProps {
   products: Product[];
@@ -256,6 +257,9 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
   soundEnabled,
   onGoToMyLaunches,
 }) => {
+  const promoActive = useChristmasPromoActive();
+  const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
+
   return (
     <BorderBeam
       size="md"
@@ -287,8 +291,10 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
         <div className="mt-2 rounded-2xl border border-neutral-200/90 bg-surface p-2 2xl:p-2.5 shadow-2xs">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-xl 2xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight">$5.99</span>
-              <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through">$15</span>
+              <span className="text-xl 2xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight">{verifiedPriceLabel}</span>
+              {promoActive && (
+                <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through">$15</span>
+              )}
             </div>
             <span className="text-[10.5px] font-bold text-neutral-500">One-time · Lifetime</span>
           </div>
@@ -337,7 +343,7 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
           }}
           className="btn-primary w-full mt-3 py-2 2xl:py-2.5 px-4 text-xs font-black rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
         >
-          <span>Launch Verified — $5.99</span>
+          <span>Launch Verified — {verifiedPriceLabel}</span>
           <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />
         </button>
       </div>

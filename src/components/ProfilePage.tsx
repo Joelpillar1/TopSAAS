@@ -57,6 +57,7 @@ import { EmbedBadgeModal } from './EmbedBadgeModal';
 import { ComingSoonLaunchView } from './ComingSoonLaunchView';
 import { navigateTo } from '../utils/nav';
 import { redirectToCheckout } from '../utils/whop';
+import { useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 import { RichTextEditor } from './RichTextEditor';
 import { prepareRichText } from '../utils/richText';
 import { uploadScreenshotToStorage } from '../utils/storage';
@@ -156,6 +157,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   initialTab,
   tabRequest,
 }) => {
+  const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
   const [products, setProducts] = useState<Product[]>([]);
   const [submissions, setSubmissions] = useState<WebsiteSubmission[]>([]);
   const [drafts, setDrafts] = useState<LaunchDraft[]>(() => getUserDrafts(user.id));
@@ -1777,7 +1779,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 disabled={upgradingProductId === product.id}
                                 className="shrink-0 rounded-lg bg-ink-950 hover:bg-ink-800 px-3 py-1.5 text-xs font-bold text-white transition-colors cursor-pointer disabled:opacity-60"
                               >
-                                {upgradingProductId === product.id ? 'Redirecting…' : 'Upgrade ($5.99)'}
+                                {upgradingProductId === product.id ? 'Redirecting…' : `Upgrade (${verifiedPriceLabel})`}
                               </button>
                             </div>
                           )}

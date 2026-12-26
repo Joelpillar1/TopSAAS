@@ -4,6 +4,7 @@ import type { BlogPost } from '../data/blogPosts';
 import type { AlternativeGuide } from '../data/alternatives';
 import { getProductSlug } from './slug';
 import { stripMarkup } from './plainCopy';
+import { isChristmasPromoActive } from './verifiedLaunchPricing';
 
 /**
  * Head metadata for the hand-built SPA routes. Both the React pages and the
@@ -85,7 +86,9 @@ export const submitSeo = (): SeoCopy =>
 export const pricingSeo = (): SeoCopy =>
   copy(
     'Pricing & Launch Plans | TopSAAS',
-    'Explore TopSAAS launch plans: free submission or the $9 Verified Launch with a dofollow backlink, verified badge, and AI search inclusion.',
+    isChristmasPromoActive()
+      ? 'Explore TopSAAS launch plans: free submission or the $5.99 Verified Launch (Christmas Promo) with a dofollow backlink, verified badge, and AI search inclusion.'
+      : 'Explore TopSAAS launch plans: free submission or the $9 Verified Launch with a dofollow backlink, verified badge, and AI search inclusion.',
     `${SITE_URL}/pricing`
   );
 

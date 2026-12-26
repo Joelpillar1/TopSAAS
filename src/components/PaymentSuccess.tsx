@@ -13,6 +13,7 @@ import { playSound } from '../utils/sound';
 import { setGlobalFeaturedProduct, insertProductDirect, createSponsor, loadProductById, setSaaSIdeasFeaturedProduct, recordPaidOrder, classifyPlanCategory } from '../utils/db';
 import { SponsorDraft } from '../types';
 import { supabase } from '../utils/supabase';
+import { getVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 
 interface PaymentSuccessProps {
   onBackToDirectory: () => void;
@@ -288,7 +289,7 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
       return {
         kind: 'one_off',
         name: 'Verified Launch',
-        price: '$5.99',
+        price: getVerifiedLaunchPriceLabel(),
         cadence: 'One-time · Lifetime listing',
         badgeLabel: 'Verified Launch · Fast-Track',
         title: 'Verified Launch Confirmed!',
