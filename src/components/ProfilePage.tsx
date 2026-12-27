@@ -1584,13 +1584,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {products.map((product) => {
-                  const launchedDate = product.createdAt
-                    ? new Date(product.createdAt).toLocaleDateString('en-US', {
+                  const isScheduled =
+                    product.scheduledLaunchDate != null && Number(product.scheduledLaunchDate) > Date.now();
+                  const displayDate = isScheduled
+                    ? new Date(Number(product.scheduledLaunchDate)).toLocaleDateString('en-US', {
                       month: 'short',
                       day: 'numeric',
                       year: 'numeric',
                     })
-                    : 'Recently';
+                    : product.createdAt
+                      ? new Date(product.createdAt).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })
+                      : 'Recently';
                   return (
                     <div
                       key={product.id}
@@ -1630,18 +1638,25 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                               </div>
                               <div className="flex items-center gap-1.5 text-[11px] font-medium text-neutral-500 mt-0.5">
                                 <Calendar className="h-3 w-3 text-neutral-400 shrink-0" />
-                                <span>Launched {launchedDate}</span>
+                                <span>{isScheduled ? `Launches ${displayDate}` : `Launched ${displayDate}`}</span>
                               </div>
                             </div>
                           </div>
 
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-emerald-50/80 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 shrink-0 shadow-2xs">
-                            <span className="relative flex h-1.5 w-1.5">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                          {isScheduled ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/80 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 shrink-0 shadow-2xs">
+                              <Clock className="h-3 w-3 text-amber-500 shrink-0" />
+                              <span>Scheduled</span>
                             </span>
-                            <span>Live</span>
-                          </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-emerald-50/80 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 shrink-0 shadow-2xs">
+                              <span className="relative flex h-1.5 w-1.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                              </span>
+                              <span>Live</span>
+                            </span>
+                          )}
                         </div>
 
                         {/* Live Performance Scorecard */}
@@ -1774,7 +1789,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                           }}
                           className="inline-flex items-center gap-1 text-[11px] font-bold text-neutral-600 hover:text-blue-gradient transition-colors cursor-pointer"
                         >
-                          <span>View live listing</span>
+                          <span>{isScheduled ? 'View launch countdown' : 'View live listing'}</span>
                           <ArrowRight className="h-3 w-3" />
                         </button>
 

@@ -4,6 +4,8 @@ import {
   BadgeCheck,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
   Globe,
   Linkedin,
   Loader2,
@@ -583,10 +585,13 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     return { label: bucket.detailLabel, events: bucket.events };
   }, [selectedKey, eventsByDay, buckets]);
 
+  const [showAllToday, setShowAllToday] = useState(false);
+
   const changeView = (next: ActivityView) => {
     setView(next);
     setSelectedKey(null);
     setHovered(null);
+    setShowAllToday(false);
   };
 
   const renderBucketCard = (bucket: ActivityBucket) => {
@@ -890,7 +895,47 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         {view === 'day' && (
           <div className="mt-3 rounded-xl border border-neutral-200 bg-[#F6F7F9] p-3">
             {todayEvents.length > 0 ? (
-              <div className="flex flex-wrap gap-2">{todayEvents.map(renderEventChip)}</div>
+              <>
+                {/* Desktop / tablet: show all chips */}
+                <div className="hidden sm:flex flex-wrap gap-2">{todayEvents.map(renderEventChip)}</div>
+
+                {/* Mobile: truncate after 5 items with bottom fade + expand button */}
+                <div className="sm:hidden">
+                  {todayEvents.length > 5 && !showAllToday ? (
+                    <div className="relative">
+                      <div className="flex flex-wrap gap-2 pb-7">
+                        {todayEvents.slice(0, 5).map(renderEventChip)}
+                      </div>
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-center bg-gradient-to-t from-[#F6F7F9] via-[#F6F7F9]/90 to-transparent pt-10 pb-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setShowAllToday(true)}
+                          className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-[11px] font-bold text-neutral-800 shadow-xs hover:border-neutral-300 hover:bg-neutral-50 transition-colors cursor-pointer"
+                        >
+                          <span>Show {todayEvents.length - 5} more</span>
+                          <ChevronDown className="h-3.5 w-3.5 text-neutral-500" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap gap-2">{todayEvents.map(renderEventChip)}</div>
+                      {todayEvents.length > 5 && (
+                        <div className="mt-3 flex justify-center">
+                          <button
+                            type="button"
+                            onClick={() => setShowAllToday(false)}
+                            className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-[11px] font-bold text-neutral-700 shadow-xs hover:border-neutral-300 hover:bg-neutral-50 transition-colors cursor-pointer"
+                          >
+                            <span>Show less</span>
+                            <ChevronUp className="h-3.5 w-3.5 text-neutral-500" />
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </>
             ) : (
               <p className="text-xs font-medium text-neutral-500">
                 No activity yet today. Upvotes, comments, and launches will show here.
