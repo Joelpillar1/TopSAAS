@@ -94,7 +94,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
       .slice(0, 12);
   }, [products]);
 
-  const footerClassName = ['mt-10 xl:-mx-5 xl:px-5 border-t border-neutral-200 bg-surface overflow-hidden', extraClasses]
+  const footerClassName = ['mt-10 -mx-4 px-4 sm:mx-0 sm:px-0 xl:-mx-5 xl:px-5 border-t border-neutral-200 bg-surface overflow-hidden', extraClasses]
     .filter(Boolean)
     .join(' ');
 

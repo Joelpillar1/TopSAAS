@@ -441,19 +441,38 @@ function buildEmailContent(
 
     case "launch_live": {
       const weekNum = Number(data.weekNumber || 1);
+      const scheduledTs = data.scheduledLaunchDate != null ? Number(data.scheduledLaunchDate) : NaN;
+      const dateSuffix =
+        Number.isFinite(scheduledTs) && scheduledTs > 0
+          ? ` (scheduled for <strong>${escapeHtml(
+              new Date(scheduledTs).toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+                timeZone: "UTC",
+              })
+            )}</strong>)`
+          : "";
       return {
         subject: `🚀 ${productName} is live in Week ${weekNum} on TopSAAS!`,
         html: wrapLayout({
-          preheader: `${productName} is officially live in this week's TopSAAS launch round.`,
+          preheader: `${productName} is officially live in Week ${weekNum} on TopSAAS.`,
           badge: `Week ${weekNum} Live`,
           tone: "green",
-          heading: `${productName} is live on Week ${weekNum}!`,
-          bodyHtml: `<p style="margin:0 0 12px;">Your scheduled launch round for <strong>${escapeHtml(productName)}</strong> is now open on TopSAAS.</p>
-            <p style="margin:0;">Share your listing with your audience and early supporters today—upvotes during Week ${weekNum} count toward the weekly leaderboard and Top 3 spotlight.</p>`,
+          heading: `${productName} is now live on TopSAAS!`,
+          bodyHtml: `<p style="margin:0 0 12px;">Great news — <strong>${escapeHtml(productName)}</strong> is officially live on TopSAAS for <strong>Week ${weekNum}</strong>${dateSuffix}.</p>
+            <div style="margin:14px 0;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+              <p style="margin:0 0 8px;font-weight:700;color:#0f172a;font-size:13px;">Make the most of launch day:</p>
+              <ul style="margin:0;padding-left:18px;color:#334155;font-size:13px;line-height:1.6;">
+                <li>Share your launch link with your users, newsletter, and socials</li>
+                <li>Upvotes during Week ${weekNum} count toward the weekly leaderboard and Top 3 spotlight</li>
+                <li>Reply to comments on your listing to boost engagement</li>
+              </ul>
+            </div>`,
           ctaLabel: "View Live Launch",
           ctaUrl: productUrl,
         }),
-        text: `${productName} is now live in Week ${weekNum} on TopSAAS!\n\nShare your listing to climb this week's leaderboard: ${productUrl}`,
+        text: `${productName} is now live in Week ${weekNum} on TopSAAS!\n\nShare your listing with your users and supporters to climb this week's leaderboard: ${productUrl}`,
       };
     }
 

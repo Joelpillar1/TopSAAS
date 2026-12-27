@@ -412,7 +412,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
         )}
 
         {/* Global Frame for the Entire Blog Body */}
-        <div className="mt-8 rounded-2xl xl:rounded-none border border-neutral-200/90 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 xl:-mx-5 shadow-xs xl:shadow-none space-y-10">
+        <div className="mt-8 w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto rounded-none sm:rounded-2xl xl:rounded-none border-y sm:border border-neutral-200/90 xl:border-x-0 bg-surface px-4 py-6 sm:p-10 xl:px-6 xl:-mx-5 shadow-none sm:shadow-xs xl:shadow-none space-y-10">
           {/* AEO / AI Overview Direct Answer (Unframed, no icon) */}
           {post.directAnswer && (
             <div className="space-y-2">

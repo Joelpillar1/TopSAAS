@@ -266,29 +266,72 @@ Deno.serve(async (req: Request) => {
         });
         if (ok) summary.weeklyDigests++;
       }
+    }
 
-      // 2b. Launch Week Kickoff (products scheduled for the new currentWeekNumber)
-      const currentWeekProducts = directoryProducts.filter(
-        (p) => p.scheduled_launch_week != null && Number(p.scheduled_launch_week) === currentWeekNumber
-      );
-      for (const prod of currentWeekProducts) {
-        const to =
-          emailBySubId.get(prod.id) ||
-          (prod.submitted_by ? emailByUser.get(prod.submitted_by) : undefined) ||
-          prod.sponsor_contact_email;
-        if (!to) continue;
+    // ── 2b. Launch Live Notifications (scheduled date reached or current launch week kickoff) ──
+    {
+      const currentWeekNumber = getCurrentWeekNumber(now);
+      const { data: scheduledProducts } = await supabase
+        .from("products")
+        .select("id, name, slug, submitted_by, sponsor_contact_email, is_sponsor_only, scheduled_launch_week, scheduled_launch_date");
 
-        const ok = await triggerSendEmail(supabaseUrl, serviceKey, {
-          type: "launch_live",
-          to,
-          idempotencyKey: `launch_live:W${currentWeekNumber}:${prod.id}`,
-          data: {
-            productName: prod.name,
-            slug: prod.slug || prod.id,
-            weekNumber: currentWeekNumber,
-          },
+      const newlyLiveProducts = (scheduledProducts || [])
+        .filter((p) => !p.is_sponsor_only)
+        .filter((p) => {
+          if (p.scheduled_launch_date != null) {
+            const launchTs = Number(p.scheduled_launch_date);
+            // Notify once the scheduled timestamp has passed (within the last 48h window)
+            return Number.isFinite(launchTs) && launchTs <= now && now - launchTs <= 48 * 3600_000;
+          }
+          if (p.scheduled_launch_week != null) {
+            return Number(p.scheduled_launch_week) === currentWeekNumber;
+          }
+          return false;
         });
-        if (ok) summary.launchLive++;
+
+      if (newlyLiveProducts.length > 0) {
+        const ownerIds = [...new Set(newlyLiveProducts.map((p) => p.submitted_by).filter(Boolean))];
+        const [{ data: ownerProfiles }, { data: ownerSubs }] = await Promise.all([
+          ownerIds.length > 0
+            ? supabase.from("profiles").select("id, email").in("id", ownerIds)
+            : Promise.resolve({ data: [] }),
+          supabase.from("submissions").select("id, backer_email"),
+        ]);
+
+        const emailByUser = new Map<string, string>();
+        for (const p of ownerProfiles || []) {
+          if (p.email) emailByUser.set(p.id, p.email);
+        }
+        const emailBySubId = new Map<string, string>();
+        for (const s of ownerSubs || []) {
+          if (s.backer_email) emailBySubId.set(`prod-${s.id}`, s.backer_email);
+        }
+
+        for (const prod of newlyLiveProducts) {
+          const to =
+            emailBySubId.get(prod.id) ||
+            (prod.submitted_by ? emailByUser.get(prod.submitted_by) : undefined) ||
+            prod.sponsor_contact_email;
+          if (!to) continue;
+
+          const weekNum =
+            prod.scheduled_launch_week != null
+              ? Number(prod.scheduled_launch_week)
+              : currentWeekNumber;
+
+          const ok = await triggerSendEmail(supabaseUrl, serviceKey, {
+            type: "launch_live",
+            to,
+            idempotencyKey: `launch_live:W${weekNum}:${prod.id}`,
+            data: {
+              productName: prod.name,
+              slug: prod.slug || prod.id,
+              weekNumber: weekNum,
+              scheduledLaunchDate: prod.scheduled_launch_date ?? undefined,
+            },
+          });
+          if (ok) summary.launchLive++;
+        }
       }
     }
 

@@ -1496,7 +1496,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                   </button>
                 </div>
 
-                <div className="xl:-mx-5 divide-y divide-neutral-200/70 border-y border-neutral-200/90">
+                <div className="-mx-4 sm:mx-0 xl:-mx-5 divide-y divide-neutral-200/70 border-y border-neutral-200/90">
                   {relatedProducts.map((rel, idx) => (
                     <ProductRow
                       key={rel.id}

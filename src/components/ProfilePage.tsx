@@ -1343,7 +1343,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         />
 
         {/* Underline Profile Tabs (matching ProductPage) */}
-        <nav aria-label="Profile sections" className="border-b border-neutral-200 xl:-mx-5 xl:px-6">
+        <nav aria-label="Profile sections" className="border-b border-neutral-200 -mx-4 px-4 sm:mx-0 sm:px-0 xl:-mx-5 xl:px-6">
           <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
             {[
               { key: 'overview' as const, label: 'My Profile', count: 0 },

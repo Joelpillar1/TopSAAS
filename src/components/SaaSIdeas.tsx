@@ -428,7 +428,7 @@ export const SaaSIdeas: React.FC<SaaSIdeasProps> = ({
       {/* ── Main Repos Directory Frame (Matches Homepage Directory Listing Frame) ── */}
       <section
         id="repos-directory-section"
-        className="w-full xl:w-auto xl:-mx-5 xl:px-5 rounded-3xl xl:rounded-none border border-neutral-200/90 xl:border-x-0 bg-surface p-4 sm:p-6 shadow-xs xl:shadow-none space-y-4"
+        className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto xl:-mx-5 xl:px-5 rounded-none sm:rounded-3xl xl:rounded-none border-y sm:border border-neutral-200/90 xl:border-x-0 bg-surface p-4 sm:p-6 shadow-none sm:shadow-xs xl:shadow-none space-y-4"
       >
         {/* Header row: title + subtitle */}
         <div className="flex items-center justify-between pb-3 border-b border-neutral-100">

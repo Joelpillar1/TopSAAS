@@ -24,7 +24,7 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
   };
 
   return (
-    <div className="w-full xl:w-auto xl:-mx-5 rounded-3xl xl:rounded-none border border-neutral-200/80 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 shadow-sm xl:shadow-none font-sans">
+    <div className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto xl:-mx-5 rounded-none sm:rounded-3xl xl:rounded-none border-y sm:border border-neutral-200/80 xl:border-x-0 bg-surface px-4 py-6 sm:p-10 xl:px-6 shadow-none sm:shadow-sm xl:shadow-none font-sans">
       {/* ── Section Header ── */}
       <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-neutral-950 tracking-tight">

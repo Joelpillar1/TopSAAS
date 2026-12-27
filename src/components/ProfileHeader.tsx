@@ -723,7 +723,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   return (
     <div className="space-y-4">
       {/* Clean profile card */}
-      <section className="overflow-hidden rounded-2xl xl:rounded-none border border-neutral-200 xl:border-x-0 bg-surface shadow-xs xl:shadow-none xl:w-auto xl:-mx-5 xl:px-5">
+      <section className="overflow-hidden w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto rounded-none sm:rounded-2xl xl:rounded-none border-y sm:border border-neutral-200 xl:border-x-0 bg-surface shadow-none sm:shadow-xs xl:shadow-none xl:-mx-5 xl:px-5">
         <div className="p-4 sm:p-6">
           {/* Avatar + Identity + Actions */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -850,7 +850,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       </section>
 
       {/* Activity calendar, GitHub-style */}
-      <section className="rounded-2xl xl:rounded-none border border-neutral-200 xl:border-x-0 bg-surface p-4 sm:p-5 xl:px-6 shadow-xs xl:shadow-none xl:w-auto xl:-mx-5">
+      <section className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto rounded-none sm:rounded-2xl xl:rounded-none border-y sm:border border-neutral-200 xl:border-x-0 bg-surface p-4 sm:p-5 xl:px-6 shadow-none sm:shadow-xs xl:shadow-none xl:-mx-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-neutral-950">

@@ -1072,7 +1072,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
         {/* TAB 1: OVERVIEW */}
         <div hidden={activeTab !== 'overview'} className="animate-fadeIn">
-          <div className="xl:w-auto xl:-mx-5 rounded-2xl xl:rounded-none border border-neutral-200/90 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 shadow-xs xl:shadow-none space-y-10">
+          <div className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto xl:-mx-5 rounded-none sm:rounded-2xl xl:rounded-none border-y sm:border border-neutral-200/90 xl:border-x-0 bg-surface px-4 py-6 sm:p-10 xl:px-6 shadow-none sm:shadow-xs xl:shadow-none space-y-10">
             {/* The Opportunity Overview (TL;DR) */}
             <section className="space-y-3">
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950">
@@ -1578,7 +1578,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
         {/* TAB 3: LICENSE */}
         <div hidden={activeTab !== 'license'} className="animate-fadeIn">
-          <div className="xl:w-auto xl:-mx-5 rounded-2xl xl:rounded-none border border-neutral-200/90 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 shadow-xs xl:shadow-none space-y-8">
+          <div className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto xl:-mx-5 rounded-none sm:rounded-2xl xl:rounded-none border-y sm:border border-neutral-200/90 xl:border-x-0 bg-surface px-4 py-6 sm:p-10 xl:px-6 shadow-none sm:shadow-xs xl:shadow-none space-y-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-100 pb-4">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950">
@@ -1935,7 +1935,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
         )}
         {/* Similar Open Source Projects (Shown on all tabs) */}
         {relatedRepos.length > 0 && (
-          <section className="xl:-mx-5 xl:px-5 space-y-4 pt-10 border-t border-neutral-200/80 mt-12">
+          <section className="-mx-4 px-4 sm:mx-0 sm:px-0 xl:-mx-5 xl:px-5 space-y-4 pt-10 border-t border-neutral-200/80 mt-12">
             <div className="flex items-baseline justify-between border-b border-neutral-100 pb-2">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950">

@@ -136,7 +136,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
           })();
         const monthlyVisitsLabel = telemetry.monthlyVisits?.value || '15k+';
         return (
-          <div className="w-full xl:w-auto xl:-mx-5 rounded-3xl xl:rounded-none border border-neutral-200/90 xl:border-x-0 bg-surface overflow-hidden shadow-xs xl:shadow-none">
+          <div className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto xl:-mx-5 rounded-none sm:rounded-3xl xl:rounded-none border-y sm:border border-neutral-200/90 xl:border-x-0 bg-surface overflow-hidden shadow-none sm:shadow-xs xl:shadow-none">
             <div className="relative px-4 sm:px-8 py-8 sm:py-10 text-center pricing-hero-card bg-gradient-to-b from-blue-50/70 via-slate-50/40 to-surface">
               {/* Subtle dot pattern */}
               <div
@@ -200,7 +200,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
       {/* ══════════════════════════════════════════════════════════
           1. LAUNCH PLANS (Starter Free vs $9 Verified Launch)
          ══════════════════════════════════════════════════════════ */}
-      <div className="w-full xl:w-auto xl:-mx-5 rounded-3xl xl:rounded-none border border-neutral-200/80 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 shadow-sm xl:shadow-none relative">
+      <div className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto xl:-mx-5 rounded-none sm:rounded-3xl xl:rounded-none border-y sm:border border-neutral-200/80 xl:border-x-0 bg-surface px-4 py-6 sm:p-10 xl:px-6 shadow-none sm:shadow-sm xl:shadow-none relative">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-950 tracking-tight">
@@ -497,7 +497,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
       {/* ══════════════════════════════════════════════════════════
           2. STANDALONE FEATURED SPOTLIGHT (In-Feed Top Placement)
          ══════════════════════════════════════════════════════════ */}
-      <div className="w-full xl:w-auto xl:-mx-5 rounded-3xl xl:rounded-none border border-neutral-200/80 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 shadow-sm xl:shadow-none relative">
+      <div className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto xl:-mx-5 rounded-none sm:rounded-3xl xl:rounded-none border-y sm:border border-neutral-200/80 xl:border-x-0 bg-surface px-4 py-6 sm:p-10 xl:px-6 shadow-none sm:shadow-sm xl:shadow-none relative">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-neutral-950 tracking-tight">
@@ -691,7 +691,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
       />
 
       {/* ── What the verified badge means ── */}
-      <div className="xl:w-auto xl:-mx-5 rounded-3xl xl:rounded-none border border-neutral-200/80 xl:border-x-0 bg-surface p-6 sm:p-8 xl:px-6 shadow-sm xl:shadow-none space-y-4">
+      <div className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto xl:-mx-5 rounded-none sm:rounded-3xl xl:rounded-none border-y sm:border border-neutral-200/80 xl:border-x-0 bg-surface px-4 py-6 sm:p-8 xl:px-6 shadow-none sm:shadow-sm xl:shadow-none space-y-4">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mint-500/10 border border-mint-500/30">
             <ShieldCheck className="h-5 w-5 text-blue-gradient" />

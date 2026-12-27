@@ -514,44 +514,29 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
     });
 
     const nowMs = Date.now();
-    const ONE_LANCER_SPOTLIGHT_END_MS = Date.UTC(2027, 0, 3, 23, 59, 59, 999);
-    const isOneLancerSpotlightActive = nowMs <= ONE_LANCER_SPOTLIGHT_END_MS;
-    const isOneLancerProduct = (p: Product): boolean =>
-      p.id.toLowerCase().includes('prod-sub-1798362239084-1-onelnc') ||
-      p.name.trim().toLowerCase() === 'one lancer';
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+    const getProductRecencyMs = (p: Product): number =>
+      Math.max(p.lastRelaunchedAt ?? 0, p.scheduledLaunchDate ?? 0, p.createdAt ?? 0);
 
     const currentWeek = getWeekInfo(nowMs);
     const currentWeekLaunches = unvotedLive.filter(
       (p) =>
         isProductInLaunchRound(p, currentWeek) ||
-        (isOneLancerSpotlightActive && isOneLancerProduct(p))
+        (Boolean(p.verified) && nowMs - getProductRecencyMs(p) <= SEVEN_DAYS_MS)
     );
 
     const isCurrent = currentWeekLaunches.length > 0;
     const candidates = isCurrent ? currentWeekLaunches : unvotedLive;
 
-    const spotlightRankForCurrentWeek = (p: Product): number => {
-      const key = `${p.id} ${p.name}`.toLowerCase();
-      // One Lancer (Verified Launch) — pinned at the very top of /submit for 7 days (through Jan 3, 2027)
-      if (isOneLancerSpotlightActive && isOneLancerProduct(p)) return -1;
-      // Yardlight (Verified Launch) — keep at the top of the /submit upvote prompt
-      if (key.includes('prod-sub-1797242696498-1-y509ea') || p.name.trim().toLowerCase() === 'yardlight') return 0;
-      // For Week 7, showcase Interval at the very top of the /submit upvote prompt
-      if (currentWeek.weekNumber === 7) {
-        if (key.includes('prod-sub-1797390121576-1-6yjzcs') || p.name.trim().toLowerCase() === 'interval') return 0;
-      }
-      // For Week 6, showcase nixm and MailCheap at the top
-      if (currentWeek.weekNumber === 6) {
-        if (key.includes('prod-sub-1796602965794-1-4z38ng') || p.name.trim().toLowerCase() === 'nixm') return 0;
-        if (key.includes('prod-sub-1796573505378-1-bela4c') || p.name.trim().toLowerCase() === 'mailcheap') return 1;
-      }
-      if (p.verified) return 1;
-      return 2;
-    };
-
     const sorted = candidates.sort((a, b) => {
-      const spotDiff = spotlightRankForCurrentWeek(a) - spotlightRankForCurrentWeek(b);
-      if (spotDiff !== 0) return spotDiff;
+      // Verified startups always appear at the top, with the newest verified startup first
+      const aVerified = Boolean(a.verified);
+      const bVerified = Boolean(b.verified);
+      if (aVerified !== bVerified) return aVerified ? -1 : 1;
+      if (aVerified && bVerified) {
+        const recencyDiff = getProductRecencyMs(b) - getProductRecencyMs(a);
+        if (recencyDiff !== 0) return recencyDiff;
+      }
       const rankA = a.rank ?? 9999;
       const rankB = b.rank ?? 9999;
       if (rankA !== rankB) return rankA - rankB;

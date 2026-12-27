@@ -594,4 +594,40 @@ export default {
     }
     return applySecurityAndSeoHeaders(assetRes, pathname);
   },
+
+  async scheduled(
+    controller: { cron: string; scheduledTime: number },
+    env: Env,
+    ctx: WorkerExecutionContext
+  ): Promise<void> {
+    const supabaseUrl =
+      env.SUPABASE_URL || env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || '';
+    const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || '';
+    if (!supabaseUrl || !serviceKey) {
+      console.warn('Scheduled email-digest skipped: Supabase URL or service role key missing');
+      return;
+    }
+
+    const scheduledDate = new Date(controller.scheduledTime || Date.now());
+    const isMondayDigestHour =
+      scheduledDate.getUTCDay() === 1 && scheduledDate.getUTCHours() === 8;
+    const mode = isMondayDigestHour ? 'all' : 'daily';
+
+    ctx.waitUntil(
+      fetch(`${supabaseUrl.replace(/\/$/, '')}/functions/v1/email-digest`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ mode }),
+      }).then((res) => {
+        if (!res.ok) {
+          console.warn(`Scheduled email-digest failed with status ${res.status}`);
+        }
+      }).catch((err) => {
+        console.warn('Scheduled email-digest error:', err);
+      })
+    );
+  },
 };
