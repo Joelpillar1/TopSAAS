@@ -1988,6 +1988,26 @@ export default function App() {
     const willBeUpvoted = !currentlyUpvoted;
     const delta = willBeUpvoted ? 1 : -1;
 
+    if (willBeUpvoted) {
+      const oldUpvotes = Math.max(0, product.upvotes ?? 0);
+      const newUpvotes = oldUpvotes + 1;
+      const upvoteMilestones = [500, 250, 200, 150, 100, 75, 50, 25, 20, 15, 10, 5, 1];
+      const hitMilestone = upvoteMilestones.find((m) => newUpvotes >= m && oldUpvotes < m);
+      if (hitMilestone != null) {
+        void sendEmailNotification({
+          type: 'milestone',
+          idempotencyKey: `milestone:upvotes:${canonicalId}:${hitMilestone}`,
+          data: {
+            productId: canonicalId,
+            productName: product.name,
+            slug: getProductSlug(product),
+            milestoneType: 'upvotes',
+            value: hitMilestone,
+          },
+        });
+      }
+    }
+
     // 1. Instant optimistic update for userUpvotes state (persisted immediately)
     updateUserUpvotes((prev) => {
       const next = new Set(prev);

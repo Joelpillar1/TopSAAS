@@ -79,6 +79,7 @@ Deno.serve(async (req: Request) => {
       weeklyDigests: 0,
       launchLive: 0,
       launchEndingSoon: 0,
+      upvoteMilestones: 0,
     };
 
     // ── 1. Daily checks: abandoned drafts + sponsor expiry ──
@@ -400,6 +401,64 @@ Deno.serve(async (req: Request) => {
             });
             if (ok) summary.launchEndingSoon++;
           }
+        }
+      }
+
+      // 3b. Upvote milestone emails for active/recent launches (safety net matching NotificationBell milestones)
+      const upvoteMilestones = [500, 250, 200, 150, 100, 75, 50, 25, 20, 15, 10, 5, 1];
+      const recentWindowStart = currentWeekStart - WEEK_MS;
+      const { data: recentProducts } = await supabase
+        .from("products")
+        .select("id, name, slug, upvotes, submitted_by, sponsor_contact_email, is_sponsor_only, scheduled_launch_week, created_at");
+
+      const eligibleForMilestones = (recentProducts || [])
+        .filter((p) => !p.is_sponsor_only && (p.upvotes || 0) >= 1)
+        .filter((p) => {
+          if (p.scheduled_launch_week != null) {
+            return Number(p.scheduled_launch_week) >= Math.max(1, currentWeekNumber - 1);
+          }
+          return Number(p.created_at || 0) >= recentWindowStart;
+        });
+
+      if (eligibleForMilestones.length > 0) {
+        const ownerIds = [...new Set(eligibleForMilestones.map((p) => p.submitted_by).filter(Boolean))];
+        const [{ data: ownerProfiles }, { data: ownerSubs }] = await Promise.all([
+          ownerIds.length > 0
+            ? supabase.from("profiles").select("id, email").in("id", ownerIds)
+            : Promise.resolve({ data: [] }),
+          supabase.from("submissions").select("id, backer_email"),
+        ]);
+
+        const emailByUser = new Map<string, string>();
+        for (const p of ownerProfiles || []) {
+          if (p.email) emailByUser.set(p.id, p.email);
+        }
+        const emailBySubId = new Map<string, string>();
+        for (const s of ownerSubs || []) {
+          if (s.backer_email) emailBySubId.set(`prod-${s.id}`, s.backer_email);
+        }
+
+        for (const prod of eligibleForMilestones) {
+          const hit = upvoteMilestones.find((m) => (prod.upvotes || 0) >= m);
+          if (!hit) continue;
+          const to =
+            emailBySubId.get(prod.id) ||
+            (prod.submitted_by ? emailByUser.get(prod.submitted_by) : undefined) ||
+            prod.sponsor_contact_email;
+          if (!to) continue;
+
+          const ok = await triggerSendEmail(supabaseUrl, serviceKey, {
+            type: "milestone",
+            to,
+            idempotencyKey: `milestone:upvotes:${prod.id}:${hit}`,
+            data: {
+              productName: prod.name,
+              slug: prod.slug || prod.id,
+              milestoneType: "upvotes",
+              value: hit,
+            },
+          });
+          if (ok) summary.upvoteMilestones++;
         }
       }
     }

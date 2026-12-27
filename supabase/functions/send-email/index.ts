@@ -907,9 +907,63 @@ Deno.serve(async (req: Request) => {
     }
 
     const payload = (await req.json()) as SendEmailPayload;
-    const { type, to, data = {}, idempotencyKey } = payload;
+    const { type, data = {}, idempotencyKey } = payload;
+    let to = typeof payload.to === "string" ? payload.to.trim() : "";
 
-    if (!type || !to || typeof to !== "string" || !to.includes("@")) {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const supabase =
+      supabaseUrl && supabaseServiceKey
+        ? createClient(supabaseUrl, supabaseServiceKey)
+        : null;
+
+    // Resolve product owner's email server-side when omitted (e.g. client-triggered upvote milestone)
+    if ((!to || !to.includes("@")) && supabase && typeof data.productId === "string" && data.productId.trim()) {
+      const pid = data.productId.trim();
+      const bareId = pid.replace(/^prod-/, "");
+      const [{ data: prodRow }, { data: subRow }] = await Promise.all([
+        supabase
+          .from("products")
+          .select("id, submitted_by, sponsor_contact_email")
+          .or(`id.eq.${pid},id.eq.prod-${bareId}`)
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from("submissions")
+          .select("id, backer_email, submitted_by")
+          .eq("id", bareId)
+          .limit(1)
+          .maybeSingle(),
+      ]);
+
+      let ownerEmail =
+        (subRow?.backer_email && String(subRow.backer_email).trim()) ||
+        (prodRow?.sponsor_contact_email && String(prodRow.sponsor_contact_email).trim()) ||
+        "";
+
+      const ownerUserId = prodRow?.submitted_by || subRow?.submitted_by;
+      if (!ownerEmail && ownerUserId) {
+        const { data: profileRow } = await supabase
+          .from("profiles")
+          .select("email")
+          .eq("id", ownerUserId)
+          .maybeSingle();
+        if (profileRow?.email) ownerEmail = String(profileRow.email).trim();
+      }
+
+      if (!ownerEmail || !ownerEmail.includes("@")) {
+        return new Response(
+          JSON.stringify({ ok: true, skipped: true, reason: "no_owner_email" }),
+          {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+      to = ownerEmail;
+    }
+
+    if (!type || !to || !to.includes("@")) {
       return new Response(
         JSON.stringify({ error: "Valid 'type' and 'to' email are required" }),
         {
@@ -918,13 +972,6 @@ Deno.serve(async (req: Request) => {
         }
       );
     }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-    const supabase =
-      supabaseUrl && supabaseServiceKey
-        ? createClient(supabaseUrl, supabaseServiceKey)
-        : null;
 
     // Deduplicate via email_logs when an idempotencyKey is provided
     if (supabase && idempotencyKey) {

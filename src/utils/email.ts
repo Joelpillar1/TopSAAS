@@ -33,11 +33,12 @@ export async function sendEmailNotification({
   idempotencyKey,
 }: SendEmailNotificationParams): Promise<void> {
   const recipient = typeof to === 'string' ? to.trim() : '';
-  if (!recipient || !recipient.includes('@')) return;
+  const hasProductTarget = typeof data.productId === 'string' && data.productId.trim().length > 0;
+  if ((!recipient || !recipient.includes('@')) && !hasProductTarget) return;
 
   try {
     const { error } = await supabase.functions.invoke('send-email', {
-      body: { type, to: recipient, data, idempotencyKey },
+      body: { type, ...(recipient ? { to: recipient } : {}), data, idempotencyKey },
     });
     if (error) {
       console.warn(`Email notification (${type}) skipped:`, error.message);
