@@ -206,9 +206,6 @@ const toDbSubmission = (sub: WebsiteSubmission) => {
     scheduled_launch_week: sub.scheduledLaunchWeek != null ? Number(sub.scheduledLaunchWeek) : null,
     scheduled_launch_date: sub.scheduledLaunchDate != null ? Number(sub.scheduledLaunchDate) : null,
     pending_plan: sub.pendingPlan || 'free',
-    relaunch_weeks: sub.relaunchWeeks || null,
-    is_relaunched: sub.isRelaunched || false,
-    last_relaunched_at: sub.lastRelaunchedAt || null,
   };
 };
 
@@ -2313,10 +2310,16 @@ export default function App() {
         if (payload.offer_details) minimal.offer_details = payload.offer_details;
         if (payload.scheduled_launch_week) minimal.scheduled_launch_week = payload.scheduled_launch_week;
         if (payload.scheduled_launch_date) minimal.scheduled_launch_date = payload.scheduled_launch_date;
-        await supabase.from('submissions').insert(minimal);
+        if (payload.pending_plan) minimal.pending_plan = payload.pending_plan;
+        const { error: fallbackErr } = await supabase.from('submissions').insert(minimal);
+        if (fallbackErr) {
+          console.error('Fallback Supabase submission insert failed:', fallbackErr.message || fallbackErr);
+          throw fallbackErr;
+        }
       }
     } catch (err) {
-      console.warn('Error syncing submission to remote DB (stored locally):', err);
+      console.error('Error syncing submission to remote DB:', err);
+      throw err;
     }
 
     // The founder name/photo edited on the Submit page should become the
