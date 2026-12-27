@@ -262,6 +262,47 @@ function buildEmailContent(
 
     case "submission_approved": {
       const isVerified = Boolean(data.isVerified);
+      const scheduledWeekRaw = data.scheduledLaunchWeek;
+      const scheduledDateRaw = data.scheduledLaunchDate;
+      const scheduledDateMs = scheduledDateRaw ? Number(scheduledDateRaw) : 0;
+      const isScheduledFuture = Number.isFinite(scheduledDateMs) && scheduledDateMs > Date.now();
+
+      if (isScheduledFuture) {
+        const weekLabel = scheduledWeekRaw ? `Week ${scheduledWeekRaw}` : "its scheduled launch week";
+        const startDate = new Date(scheduledDateMs);
+        const endDate = new Date(scheduledDateMs + 7 * 86400000 - 1);
+        const fmt = (d: Date) =>
+          d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+        const dateRange = `${fmt(startDate)} – ${fmt(endDate)}, ${endDate.getUTCFullYear()}`;
+
+        return {
+          subject: `${productName} is approved for ${weekLabel} on TopSAAS!`,
+          html: wrapLayout({
+            preheader: `${productName} has been approved and is scheduled to launch for ${weekLabel} (${dateRange}).`,
+            badge: isVerified ? "Verified · Scheduled" : "Approved · Scheduled",
+            tone: "green",
+            heading: `${productName} is approved & scheduled!`,
+            bodyHtml: `<p style="margin:0 0 12px;">Great news, <strong>${escapeHtml(productName)}</strong> has been approved by our team and is scheduled to go live on TopSAAS for <strong>${escapeHtml(weekLabel)}</strong> (<strong>${escapeHtml(dateRange)}</strong>).</p>
+              <div style="margin:14px 0;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:13.5px;color:#334155;">
+                <p style="margin:0 0 6px;font-weight:700;color:#0f172a;">What happens next:</p>
+                <ul style="margin:0;padding-left:18px;">
+                  <li style="margin:0 0 4px;">Your product will automatically go live on the leaderboard when <strong>${escapeHtml(weekLabel)}</strong> opens.</li>
+                  <li style="margin:0 0 4px;">You can view your live launch countdown anytime using the button below.</li>
+                  ${
+                    isVerified
+                      ? `<li style="margin:0;">Your <strong>Verified Mint Badge</strong>, permanent DoFollow backlink, category Top 3 pin (7 days), and /llms.txt indexing are lined up for launch.</li>`
+                      : `<li style="margin:0;">Want to launch faster, unlock a permanent DoFollow backlink, or pin Top 3 in your category? You can upgrade to <strong>Verified Launch</strong> anytime before launch day.</li>`
+                  }
+                </ul>
+              </div>
+              <p style="margin:0;">We will notify you again the moment ${escapeHtml(productName)} goes live.</p>`,
+            ctaLabel: "View Launch Countdown",
+            ctaUrl: productUrl,
+          }),
+          text: `Great news! ${productName} has been approved by our team and is scheduled to go live on TopSAAS for ${weekLabel} (${dateRange}).\n\nView your launch countdown: ${productUrl}`,
+        };
+      }
+
       return {
         subject: `${productName} is now live on TopSAAS!`,
         html: wrapLayout({
@@ -269,7 +310,7 @@ function buildEmailContent(
           badge: isVerified ? "Verified Live" : "Approved",
           tone: "green",
           heading: `${productName} is live on TopSAAS!`,
-          bodyHtml: `<p style="margin:0 0 12px;">Great news — <strong>${escapeHtml(productName)}</strong> has been approved and is now live in the TopSAAS directory.</p>
+          bodyHtml: `<p style="margin:0 0 12px;">Great news, <strong>${escapeHtml(productName)}</strong> has been approved and is now live in the TopSAAS directory.</p>
             <p style="margin:0 0 12px;">Share your listing with your community to start climbing the weekly leaderboard with upvotes and visits.</p>
             ${
               isVerified

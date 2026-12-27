@@ -132,6 +132,35 @@ const ProductLogoSquare: React.FC<{
   );
 };
 
+const ACTIVITY_CACHE_TTL_MS = 5 * 60 * 1000;
+const ACTIVITY_CACHE_PREFIX = 'topsaas_profile_activity_v1:';
+const activityMemoryCache = new Map<string, { fetchedAt: number; events: ActivityEvent[] }>();
+
+function readActivityCache(userId?: string): { fetchedAt: number; events: ActivityEvent[] } | null {
+  if (!userId) return null;
+  const mem = activityMemoryCache.get(userId);
+  if (mem) return mem;
+  try {
+    const raw = localStorage.getItem(`${ACTIVITY_CACHE_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { fetchedAt?: number; events?: ActivityEvent[] };
+    if (typeof parsed?.fetchedAt === 'number' && Array.isArray(parsed?.events)) {
+      const entry = { fetchedAt: parsed.fetchedAt, events: parsed.events };
+      activityMemoryCache.set(userId, entry);
+      return entry;
+    }
+  } catch {}
+  return null;
+}
+
+function writeActivityCache(userId: string, events: ActivityEvent[]) {
+  const entry = { fetchedAt: Date.now(), events };
+  activityMemoryCache.set(userId, entry);
+  try {
+    localStorage.setItem(`${ACTIVITY_CACHE_PREFIX}${userId}`, JSON.stringify(entry));
+  } catch {}
+}
+
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   displayName,
   username,
@@ -150,8 +179,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   onOpenSubmit,
 }) => {
   const [copied, setCopied] = useState(false);
-  const [interactionEvents, setInteractionEvents] = useState<ActivityEvent[]>([]);
-  const [activityLoading, setActivityLoading] = useState(true);
+  const [interactionEvents, setInteractionEvents] = useState<ActivityEvent[]>(() => readActivityCache(userId)?.events ?? []);
+  const [activityLoading, setActivityLoading] = useState(() => !readActivityCache(userId));
   const [hovered, setHovered] = useState<{ key: string; x: number; y: number } | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [view, setView] = useState<ActivityView>('day');
@@ -168,6 +197,10 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
   const totalUpvotes = products.reduce((sum, p) => sum + (p.upvotes ?? 0), 0);
   const totalClicks = products.reduce((sum, p) => sum + (p.clicks ?? 0), 0);
+  const bestRank = products.reduce((min, p) => {
+    const r = p.rank ?? 9999;
+    return r > 0 && r < min ? r : min;
+  }, 9999);
 
   // Resolve product info (name, logo, link) from directory data and the user's launches.
   const productIndex = useMemo(() => {
@@ -188,17 +221,31 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     return map;
   }, [allProducts, products]);
 
-  // Load dated interactions (upvotes + comments) for this user in the last year.
+  const productIndexRef = useRef(productIndex);
+  productIndexRef.current = productIndex;
+
+  // Load dated interactions (upvotes + comments) for this user in the last year, cached for 5m.
   useEffect(() => {
     let active = true;
     if (!userId) {
       setActivityLoading(false);
       return;
     }
+
+    const cached = readActivityCache(userId);
+    if (cached) {
+      setInteractionEvents(cached.events);
+      setActivityLoading(false);
+      if (Date.now() - cached.fetchedAt < ACTIVITY_CACHE_TTL_MS) {
+        return;
+      }
+    } else {
+      setActivityLoading(true);
+    }
+
     const since = new Date(startTs).toISOString();
 
     const load = async () => {
-      setActivityLoading(true);
       try {
         const [upvotesRes, commentsRes] = await Promise.all([
           supabase
@@ -231,11 +278,13 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           }
         }
 
+        const idx = productIndexRef.current;
+
         // Fetch any referenced products that are not in the loaded directory list.
         const missing = new Set<string>();
         for (const row of rows) {
           const pid = String(row.product_id);
-          if (!productIndex.has(pid)) {
+          if (!idx.has(pid)) {
             missing.add(pid);
             const bare = pid.replace(/^prod-/, '');
             missing.add(bare);
@@ -274,7 +323,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               ? row.created_at
               : new Date(String(row.created_at)).getTime();
           if (!Number.isFinite(ts) || ts <= 0) continue;
-          const info = productIndex.get(pid) || fetched.get(pid);
+          const info = idx.get(pid) || fetched.get(pid);
           events.push({
             id: `${row.kind}-${pid}-${ts}`,
             ts,
@@ -285,9 +334,10 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           });
         }
 
+        writeActivityCache(userId, events);
         if (active) setInteractionEvents(events);
       } catch {
-        if (active) setInteractionEvents([]);
+        if (active && !cached) setInteractionEvents([]);
       } finally {
         if (active) setActivityLoading(false);
       }
@@ -297,7 +347,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
     return () => {
       active = false;
     };
-  }, [userId, userEmail, productIndex]);
+  }, [userId, userEmail]);
 
   // Own launches and relaunches are dated activity too.
   const allEvents = useMemo(() => {
@@ -668,7 +718,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   return (
     <div className="space-y-4">
       {/* Clean profile card */}
-      <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-xs">
+      <section className="overflow-hidden rounded-2xl xl:rounded-none border border-neutral-200 xl:border-x-0 bg-surface shadow-xs xl:shadow-none xl:w-auto xl:-mx-5 xl:px-5">
         <div className="p-4 sm:p-6">
           {/* Avatar + Identity + Actions */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -782,12 +832,20 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               </strong>{' '}
               Clicks
             </span>
+            {bestRank > 0 && bestRank < 9999 && (
+              <span>
+                <strong className="font-bold text-neutral-950 font-mono-num">
+                  #{bestRank}
+                </strong>{' '}
+                Best Rank
+              </span>
+            )}
           </div>
         </div>
       </section>
 
       {/* Activity calendar, GitHub-style */}
-      <section className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-xs">
+      <section className="rounded-2xl xl:rounded-none border border-neutral-200 xl:border-x-0 bg-surface p-4 sm:p-5 xl:px-6 shadow-xs xl:shadow-none xl:w-auto xl:-mx-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-neutral-950">

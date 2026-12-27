@@ -755,7 +755,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
   return (
     <div className="w-full bg-surface text-neutral-900 flex flex-col font-sans">
       {/* Main Single-Column Document Container */}
-      <main className="mx-auto w-full max-w-4xl px-4 pt-3 sm:pt-5 pb-8 sm:px-6 space-y-6 flex-1">
+      <main className="mx-auto w-full max-w-4xl xl:max-w-none px-4 pt-3 sm:pt-5 pb-8 sm:px-6 xl:px-0 space-y-6 flex-1">
         {/* Unified Breadcrumb + Action Row */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-neutral-500 flex-wrap min-w-0">
@@ -1024,7 +1024,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
         <div ref={tabsRef} className="h-0" aria-hidden="true" />
 
         {/* ── Sub-Navigation Tabs (Clean App Theme - non-sticky on mobile for clean scrolling) ── */}
-        <div className="relative xl:sticky xl:top-0 z-20 bg-surface/95 backdrop-blur-md border-b border-neutral-200 -mx-4 px-4 sm:-mx-6 sm:px-6">
+        <div className="relative xl:sticky xl:top-0 z-20 bg-surface/95 backdrop-blur-md border-b border-neutral-200 -mx-4 px-4 sm:-mx-6 sm:px-6 xl:-mx-5 xl:px-5">
           <nav className="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar" aria-label="Sections">
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
@@ -1072,7 +1072,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
         {/* TAB 1: OVERVIEW */}
         <div hidden={activeTab !== 'overview'} className="animate-fadeIn">
-          <div className="rounded-2xl border border-neutral-200/90 bg-surface p-6 sm:p-10 shadow-xs space-y-10">
+          <div className="xl:w-auto xl:-mx-5 rounded-2xl xl:rounded-none border border-neutral-200/90 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 shadow-xs xl:shadow-none space-y-10">
             {/* The Opportunity Overview (TL;DR) */}
             <section className="space-y-3">
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950">
@@ -1578,7 +1578,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
 
         {/* TAB 3: LICENSE */}
         <div hidden={activeTab !== 'license'} className="animate-fadeIn">
-          <div className="rounded-2xl border border-neutral-200/90 bg-surface p-6 sm:p-10 shadow-xs space-y-8">
+          <div className="xl:w-auto xl:-mx-5 rounded-2xl xl:rounded-none border border-neutral-200/90 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 shadow-xs xl:shadow-none space-y-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-100 pb-4">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950">
@@ -1935,7 +1935,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
         )}
         {/* Similar Open Source Projects (Shown on all tabs) */}
         {relatedRepos.length > 0 && (
-          <section className="space-y-4 pt-10 border-t border-neutral-200/80 mt-12">
+          <section className="xl:-mx-5 xl:px-5 space-y-4 pt-10 border-t border-neutral-200/80 mt-12">
             <div className="flex items-baseline justify-between border-b border-neutral-100 pb-2">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950">

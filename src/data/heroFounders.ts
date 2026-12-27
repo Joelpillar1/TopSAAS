@@ -31,13 +31,6 @@ export interface HeroFounderEntry {
  */
 export const HERO_FOUNDERS: HeroFounderEntry[] = [
   {
-    founderName: 'Mac Lou (MailCheap Founder)',
-    productId: 'prod-sub-1796573505378-1-bela4c',
-    productName: 'MailCheap',
-    slug: 'mailcheap',
-    avatarUrl: macLouImg,
-  },
-  {
     founderName: 'Shyam',
     productId: 'prod-sub-1795793633569-1-3jmpuo',
     productName: 'Videotion',
@@ -148,5 +141,12 @@ export const HERO_FOUNDERS: HeroFounderEntry[] = [
     productName: 'AlchemistAI Marketplace',
     slug: 'alchemistai-marketplace',
     avatarUrl: rodneyGomezImg,
+  },
+  {
+    founderName: 'Mac Lou (MailCheap Founder)',
+    productId: 'prod-sub-1796573505378-1-bela4c',
+    productName: 'MailCheap',
+    slug: 'mailcheap',
+    avatarUrl: macLouImg,
   },
 ];

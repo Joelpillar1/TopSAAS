@@ -68,6 +68,7 @@ export interface BlogPost {
   featured?: boolean;
   coverGradient: string;
   coverImage?: string;
+  coverImageAlt?: string;
   keyTakeaways: string[];
   intro: string[];
   sections: BlogSection[];
@@ -82,6 +83,223 @@ export interface BlogPost {
 }
 
 export const BLOG_POSTS: BlogPost[] = [
+  {
+    slug: 'one-lancer-freelance-business-app-wellbeing',
+    title: 'One Lancer: Time Tracking, Invoicing & Freelancer Wellbeing in One Calm App',
+    seoTitle: 'One Lancer Review: Freelance Time Tracking, Invoices & Wellbeing | TopSAAS',
+    tagline:
+      'Built from 100+ freelancer interviews, One Lancer brings clients, projects, time tracking, 43-currency invoicing, automatic payment reminders, and seven opt-in wellbeing safeguards into one calm workspace.',
+    directAnswer:
+      'One Lancer (onelancer.io) is a freelance business app created by solo founder Valentina Cvackova for independent freelancers managing 3 to 20 clients, such as designers, copywriters, developers, and illustrators. It combines client follow-up rhythms, projects and tasks across five views (including Kanban and Gantt), time tracking that flows directly into draft PDF invoices across 43 currencies, automatic payment reminders, two-way Google Calendar sync, and a 24-month income forecast. What sets One Lancer apart is its opt-in wellbeing layer (including Away Mode, Quiet Hours, Financial Anxiety Mode, Overwork Nudges, and Slow Month billing pauses), offered under one all-inclusive plan ($14.99/month, $149/year, or $299 once) with zero per-client or per-seat fees.',
+    category: 'Product Review',
+    publishedAt: 'December 27, 2026',
+    updatedAt: 'December 27, 2026',
+    readTime: '8 min read',
+    author: TOPSAAS_AUTHOR,
+    tags: [
+      'One Lancer',
+      'Freelance Software',
+      'Time Tracking',
+      'Invoicing',
+      'Productivity',
+      'Solo Founder',
+      'Wellbeing',
+      'Verified Launch',
+    ],
+    featured: true,
+    coverGradient: 'from-emerald-600 via-teal-600 to-slate-900',
+    coverImage: '/blog/one-lancer-featured.jpg',
+    coverImageAlt:
+      'One Lancer freelance business app featured illustration showing monthly earnings, Today’s Priorities, income forecast chart, billable timer, and Quiet Hours wellbeing status on TopSAAS',
+    keyTakeaways: [
+      'One Lancer is purpose-built for solo freelancers juggling 3 to 20 clients, not agencies or multi-seat teams.',
+      'Billable hours with a rate automatically land on a draft invoice, with PDFs in 43 currencies (daily ECB rates) sent from your own email or Gmail with zero One Lancer branding.',
+      'Automatic payment reminders fire 1 day before the due date, on the due date, and every 7 days after in your own words, stopping the moment an invoice is paid.',
+      'Seven opt-in wellbeing settings (all off by default), including Quiet Hours, Away Mode, Financial Anxiety Mode, and Overwork Nudges, protect your focus without mood tracking or client visibility.',
+      'One transparent plan includes every feature ($14.99/month, $149/year, or $299 one-time), a 7-day free trial, a 14-day money-back guarantee, and Slow Month to pause billing for one month a year.',
+    ],
+    intro: [
+      '[One Lancer](https://onelancer.io/) (listed as a Verified Launch on [TopSAAS](/products/one-lancer)) was created by solo founder **Valentina Cvackova** after conducting **100+ interviews with freelancers** (designers, copywriters, developers, illustrators, and motion artists) before writing a single line of code. Across those conversations, the same frustration surfaced repeatedly: independent workers love their craft, but hate the fragmented admin scattered across six different tools for clients, projects, time tracking, invoices, and payment chasing.',
+      'Rather than building another bloated agency suite with per-seat pricing and noisy gamification, One Lancer focuses squarely on one person managing roughly 3 to 20 clients. Validated by **90+ beta freelancers across 30+ countries** behind a paywall, it pairs practical business operations with calm, opt-in wellbeing guardrails.',
+    ],
+    sections: [
+      {
+        id: 'at-a-glance',
+        title: 'One Lancer at a Glance',
+        paragraphs: [
+          'Here is the verified overview of One Lancer capabilities, pricing, integrations, and intentional scope:',
+        ],
+        table: {
+          caption: 'One Lancer Specifications & Verified Launch Overview',
+          headers: ['Attribute', 'Details'],
+          rows: [
+            ['Product Name & Listing', 'One Lancer (Official site: onelancer.io - TopSAAS profile: /products/one-lancer)'],
+            ['Founder & Origin', 'Valentina Cvackova (Solo Founder) · Shaped by 100+ freelancer interviews'],
+            ['Primary Category', 'Productivity · Freelance Business & Wellbeing App'],
+            ['Target Audience', 'Solo freelancers with 3–20 clients (designers, writers, developers, illustrators)'],
+            ['Core Workflow', 'Clients, 5 project views (incl. Kanban & Gantt), time tracking, 43-currency PDF invoices, payment reminders'],
+            ['Wellbeing Layer', '7 opt-in settings (all off by default): Away Mode, Quiet Hours, Overwork Nudge, Financial Anxiety Mode, Rate-Raise Reminder, Cushion Chip, Days Since Day Off'],
+            ['Integrations & Imports', 'Two-way Google Calendar sync, Gmail/custom email, Stripe (0% extra fee), imports from Toggl, Clockify, Harvest, CSV, Excel, Google Sheets, HubSpot, Notion'],
+            ['Pricing & Guarantee', '$14.99/month, $149/year, or $299 one-time · 7-day free trial & 14-day money-back guarantee · Slow Month (pause 1 mo/yr)'],
+          ],
+        },
+        statCallout: {
+          number: '100+',
+          label: 'Freelancer Interviews Before Line One of Code',
+          context: 'Backed by 90+ paying beta freelancers across 30+ countries to keep the workflow grounded in real solo-business needs.',
+        },
+        image: {
+          src: 'https://media.topsaas.space/screenshots/OneLancer-1798359541664-p4rqpu.webp',
+          alt: 'One Lancer dashboard showing earned and expected monthly revenue, unbilled hours, 3-month forecast, and Today’s Priorities overdue invoice reminders',
+          caption: 'The One Lancer dashboard opens on Today’s Priorities alongside earned, expected, outstanding, and unbilled metrics.',
+        },
+      },
+      {
+        id: 'clients-projects-time-invoicing',
+        title: 'From Daily Priorities to Paid Invoices Without Six Different Apps',
+        paragraphs: [
+          'One Lancer opens its dashboard directly on **today’s priorities** alongside a **Needs you today** list and client follow-up rhythms, so you never have to dig through nested folders just to figure out who needs a reply or which deliverable is due.',
+          'Projects and tasks adapt to how you think across **five views, including Kanban and Gantt**, and stay aligned with your schedule via **two-way Google Calendar sync**. Looking further ahead, an **income forecast up to 24 months** helps solo freelancers smooth out feast-and-famine cycles.',
+        ],
+        image: {
+          src: 'https://media.topsaas.space/screenshots/OneLancer-1798359547319-0bqoop.webp',
+          alt: 'One Lancer Invoicing and Payments screen showing 12-month revenue forecast chart across paid, invoiced, repeating, and estimated projects plus invoice reminder controls',
+          caption: 'Invoicing & Payments pairs a 6/12/24-month income forecast with one-click payment reminders and clear paid/unpaid statuses.',
+        },
+        subsections: [
+          {
+            title: '1. Billable Hours Flow Straight Into Draft Invoices',
+            paragraphs: [
+              'When you log time against a project with an hourly rate, those **billable hours land automatically on a draft invoice** for that project. There is no end-of-month spreadsheet reconciliation or manual copy-pasting between a timer app and a billing tool.',
+            ],
+          },
+          {
+            title: '2. White-Label PDFs in 43 Currencies With Daily ECB Rates',
+            paragraphs: [
+              'Invoices go out as clean PDFs in **43 currencies** using daily European Central Bank (ECB) exchange rates, sent directly from **your own email or Gmail** with **no One Lancer branding**. When clients pay by card, transactions run through **your own Stripe account** with zero extra platform fee on top.',
+            ],
+          },
+          {
+            title: '3. Polite, Automatic Payment Reminders That Stop When Paid',
+            paragraphs: [
+              'Chasing late invoices is one of the most draining parts of solo work. One Lancer automates follow-ups on a predictable cadence (**1 day before the due date, on the due date, and every 7 days thereafter**), written **in your own words**, and stops immediately the moment the invoice is marked paid.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'seven-wellbeing-settings',
+        title: 'Why Wellbeing Is the Core Differentiator (All Seven Settings Explained)',
+        paragraphs: [
+          'Most productivity tools treat freelancers like miniature corporations, pushing constant notifications, red overdue badges, and hustle metrics. One Lancer takes the opposite stance: **wellbeing is built into the operational engine**, with **seven opt-in settings (all off by default)**, **no mood tracking**, **no unsolicited advice**, and **nothing visible to clients**.',
+        ],
+        image: {
+          src: 'https://media.topsaas.space/screenshots/OneLancer-1798359552508-dob4u4.webp',
+          alt: 'One Lancer Time Tracking screen showing live billable timer, Standard and Rush hourly rate presets, weekly hours bar chart, and Set weekly goal cap',
+          caption: 'Time Tracking pairs a live or manual billable timer and rate presets with a weekly hours chart and configurable weekly goal cap.',
+        },
+        checklist: [
+          'Away Mode: Halts every reminder and nudge until the exact return date you choose.',
+          'Quiet Hours: Ensures nothing goes out to clients at night or over the weekend.',
+          'Financial Anxiety Mode: Replaces overwhelming totals on your dashboard with calm counts, showing "3 invoices unpaid" instead of "$8,400 outstanding".',
+          'Overwork Nudge: Alerts you gently when logged billable hours pass your chosen weekly cap (configurable from 30 to 60 hours).',
+          'Rate-Raise Reminder: Prompts you on your own schedule to revisit pricing with long-standing clients.',
+          'Cushion Chip: Displays your financial runway in weeks right where you plan your month.',
+          'Days Since Last Day Off: Tracks a quiet count of consecutive working days so rest doesn’t slip off the radar.',
+        ],
+        proTip:
+          'Even if you keep most wellbeing toggles off at first, enabling Quiet Hours and Financial Anxiety Mode takes ten seconds and immediately removes late-night client anxiety and dashboard sticker shock.',
+      },
+      {
+        id: 'migration-and-honest-scope',
+        title: 'Easy Migration & Honest Scope: What Is Included (and What Isn’t)',
+        paragraphs: [
+          'Switching freelance tools usually stalls on data migration. One Lancer supports direct imports from **Toggl, Clockify, Harvest, CSV, Excel, Google Sheets, HubSpot, and Notion**, making it straightforward to bring existing clients, time logs, and project lists over in one sitting.',
+          'Equally refreshing is the founder’s transparency about what One Lancer intentionally leaves out so the app stays fast and calm for solo operators.',
+        ],
+        table: {
+          caption: 'One Lancer Scope: Built for Solo Freelancers vs. Intentionally Excluded',
+          headers: ['Area', 'Included in One Lancer', 'Intentionally Excluded'],
+          rows: [
+            ['Client & Project Ops', 'Client follow-up rhythms, 5 project views (Kanban, Gantt, etc.), 2-way Google Calendar sync', 'Multi-seat team permissions or agency resource allocation'],
+            ['Billing & Payments', 'Time-to-invoice drafts, 43-currency PDFs, Gmail/custom email, Stripe payments, auto reminders', 'Proposals, contracts, e-signatures, expenses, or full bookkeeping'],
+            ['Client Experience', 'Branded-by-you PDFs & polite reminders in your own voice', 'External client portals or shared client logins'],
+            ['Platform & Access', 'Installable Progressive Web App (PWA) across desktop & mobile', 'Separate native iOS/Android binaries'],
+          ],
+        },
+      },
+      {
+        id: 'pricing-and-slow-month',
+        title: 'Simple All-Inclusive Pricing With a Built-In "Slow Month" Pause',
+        paragraphs: [
+          'One Lancer refuses to gate features behind tiers or charge you more as your client roster grows. **One plan includes every feature**, with zero per-client or per-seat fees:',
+        ],
+        checklist: [
+          '$14.99 / month: full access to every feature with flexible monthly billing.',
+          '$149 / year: annual billing for established solo freelancers.',
+          '$299 once: lifetime-style one-time payment option with no recurring subscription.',
+          '7-day free trial and a 14-day money-back guarantee so you can test the workflow on real client work.',
+          'Slow Month: Pause your subscription billing for one month each year during quiet seasons while your data and payment reminders keep running.',
+        ],
+      },
+      {
+        id: 'verdict',
+        title: 'Who Should Try One Lancer?',
+        paragraphs: [
+          'Based on our verified launch review ([view One Lancer on TopSAAS](/products/one-lancer)), One Lancer is an ideal fit for **solo designers, copywriters, developers, and illustrators managing 3 to 20 active clients** who want time tracking, invoicing, and polite payment chasing in one place, without agency bloat or burnout.',
+          'If you need full bookkeeping, e-signature contracts, or a client portal, you will still pair it with dedicated tools for those jobs. But for day-to-day solo client operations, One Lancer’s combination of practical automation and humane wellbeing defaults makes it one of the most thoughtful productivity launches of the year.',
+          'Visit the [official One Lancer website](https://onelancer.io/) to start your 7-day free trial, follow the journey on [YouTube](https://www.youtube.com/@buildonelancer) or [LinkedIn](https://www.linkedin.com/company/one-lancer), and support [One Lancer on TopSAAS](/products/one-lancer).',
+        ],
+        quote: {
+          text: 'Time tracking, invoices, payment reminders and your wellbeing in one calm app, built for solo freelancers, not agencies.',
+          author: 'TopSAAS Verified Launch Spotlight',
+        },
+      },
+    ],
+    faq: [
+      {
+        q: 'What is One Lancer?',
+        a: 'One Lancer is a freelance business app for solo freelancers with 3 to 20 clients. It combines client follow-ups, projects and tasks in five views, time tracking, 43-currency PDF invoicing, automatic payment reminders, a 24-month income forecast, and seven opt-in wellbeing settings in one calm workspace.',
+      },
+      {
+        q: 'Who is One Lancer built for?',
+        a: 'One Lancer is built specifically for solo freelancers, such as designers, copywriters, developers, and illustrators, rather than agencies or multi-person teams.',
+      },
+      {
+        q: 'How do One Lancer’s wellbeing features work?',
+        a: 'One Lancer includes seven opt-in wellbeing settings (all off by default): Away Mode, Quiet Hours, Overwork Nudge (30–60h weekly cap), Financial Anxiety Mode, Rate-Raise Reminder, Cushion Chip (weeks of runway), and Days Since Last Day Off. There is no mood tracking, no advice, and nothing is visible to clients.',
+      },
+      {
+        q: 'How much does One Lancer cost, and what is Slow Month?',
+        a: 'One Lancer offers one all-inclusive plan with every feature for $14.99/month, $149/year, or $299 once, backed by a 7-day free trial and 14-day money-back guarantee. Slow Month lets subscribers pause billing for one month a year while keeping data and reminders running.',
+      },
+      {
+        q: 'Which tools can I import data from into One Lancer?',
+        a: 'You can import existing data from Toggl, Clockify, Harvest, CSV, Excel, Google Sheets, HubSpot, and Notion, and connect two-way Google Calendar sync, Gmail or custom email, and your own Stripe account.',
+      },
+      {
+        q: 'What is NOT included in One Lancer?',
+        a: 'One Lancer intentionally excludes proposals, contracts, e-signatures, expenses or bookkeeping, a client portal, team seats, and a native mobile app (it installs as a Progressive Web App).',
+      },
+      {
+        q: 'Where can I view One Lancer on TopSAAS?',
+        a: 'You can view One Lancer’s verified launch profile, screenshots, founder details, and community discussion at https://www.topsaas.space/products/one-lancer.',
+      },
+    ],
+    relatedInternalLinks: [
+      { label: 'View One Lancer Verified Launch Profile on TopSAAS', href: '/products/one-lancer' },
+      { label: 'Visit One Lancer Official Website (onelancer.io)', href: 'https://onelancer.io/' },
+      { label: 'Follow One Lancer on YouTube', href: 'https://www.youtube.com/@buildonelancer' },
+      { label: 'Follow One Lancer on LinkedIn', href: 'https://www.linkedin.com/company/one-lancer' },
+      { label: 'Browse Productivity Tools on TopSAAS', href: '/?category=Productivity' },
+      { label: 'Launch Your SaaS With Verified Launch', href: '/pricing' },
+      { label: 'View TopSAAS AI Search Index (llms.txt)', href: '/llms.txt' },
+    ],
+    downloadLinks: {
+      label: 'Try One Lancer (7-Day Free Trial)',
+      webAppUrl: 'https://onelancer.io/',
+    },
+  },
   {
     slug: 'yardlight-self-hosted-analytics-visits-to-sales',
     title: 'Yardlight: Self-Hosted Analytics That Connects Visits to Sales',

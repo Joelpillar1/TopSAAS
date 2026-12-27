@@ -66,7 +66,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
 
   return (
     <div className="min-h-screen bg-surface pb-24 pt-6 sm:pt-10">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 xl:max-w-none xl:px-0">
         {/* Centralized Header optimized for SEO, GEO & AEO */}
         <div className="pt-2 sm:pt-6 pb-2 text-center">
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-neutral-950 max-w-3xl mx-auto leading-tight">
@@ -77,16 +77,16 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
             Actionable, data-backed playbooks for solo founders and engineering teams: launch mechanics, verified directory distribution, open-source boilerplates, and scaling to $10k+ MRR.
           </p>
 
-          <div className="mt-8 border-b border-neutral-200" />
+          <div className="mt-8 xl:-mx-5 border-b border-neutral-200" />
         </div>
 
         {/* Articles List */}
-        <div className="divide-y divide-neutral-200/80">
+        <div className="divide-y divide-neutral-200/80 xl:-mx-5">
           {sortedPosts.map((post) => (
             <article
               key={post.slug}
               onClick={() => handleOpenPost(post.slug)}
-              className="group cursor-pointer py-7 sm:py-8 transition-colors"
+              className="group cursor-pointer py-7 sm:py-8 xl:px-5 transition-colors hover:bg-neutral-50/60"
             >
               <div className="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-5 sm:gap-8">
                 {/* Left Column: Metadata, Title, Description */}
@@ -128,7 +128,7 @@ export const BlogListPage: React.FC<BlogListPageProps> = ({ soundEnabled = false
                   <div className="w-full sm:w-48 md:w-56 aspect-[16/10] shrink-0 rounded-xl sm:rounded-2xl overflow-hidden border border-neutral-200/90 shadow-2xs relative select-none group-hover:border-blue-500/50 transition-colors bg-neutral-50">
                     <img
                       src={post.coverImage}
-                      alt={post.title}
+                      alt={post.coverImageAlt || post.title}
                       loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />

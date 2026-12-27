@@ -460,27 +460,9 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-3.5 sm:px-6 pt-5 pb-16">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="text-[11px] font-semibold text-neutral-500">
-        <a
-          href="/"
-          onClick={(e) => {
-            e.preventDefault();
-            navigateTo('/');
-          }}
-          className="transition-colors hover:text-neutral-950"
-        >
-          Home
-        </a>
-        <span className="px-1.5 text-neutral-300">/</span>
-        <span aria-current="page" className="text-neutral-700">
-          MRR Calculator
-        </span>
-      </nav>
-
+    <div className="mx-auto w-full max-w-6xl xl:max-w-none px-3.5 sm:px-6 xl:px-0 pt-5 pb-16">
       {/* Hero */}
-      <header className="mx-auto mt-6 max-w-3xl text-center">
+      <header className="mx-auto mt-2 max-w-3xl text-center">
         <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200/70 bg-blue-50/40 p-1 pr-3.5 text-xs shadow-2xs">
           <span className="rounded-full bg-blue-gradient px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
             Calculator
@@ -521,100 +503,95 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
       {/* Calculator */}
       <section id="calculator" aria-labelledby="mrr-inputs-heading" className="mt-8 scroll-mt-24">
         <div className="grid items-stretch gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-blue-700 bg-blue-gradient text-white p-4 shadow-sm sm:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h2 id="mrr-inputs-heading" className="text-sm font-black text-white">
+          <div className="flex flex-col justify-between rounded-2xl border border-blue-700 bg-blue-gradient text-white p-5 shadow-sm sm:p-6">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="mrr-inputs-heading" className="text-sm font-black text-white whitespace-nowrap">
                   Your numbers
                 </h2>
-                <p className="mt-0.5 max-w-md text-[11px] font-medium text-blue-100">
-                  Use your blended monthly average across every plan.
-                </p>
-              </div>
 
-              <div className="flex items-center gap-2">
-                <label htmlFor="mrr-currency" className="sr-only">
-                  Currency
-                </label>
-                <select
-                  id="mrr-currency"
-                  value={currency}
-                  onChange={(e) => setConfig((prev) => ({ ...prev, currency: e.target.value }))}
-                  className="rounded-lg border border-white/25 bg-surface px-2.5 py-1.5 text-[11px] font-bold text-neutral-800 outline-none transition-colors focus:border-white focus:ring-2 focus:ring-white/30"
-                >
-                  {CURRENCIES.map((option) => (
-                    <option key={option.code} value={option.code}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={clearValues}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-white/25 cursor-pointer"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Clear
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-5">
-              <div>
-                <label htmlFor="mrr-avg" className="block text-sm font-bold text-white">
-                  Average MRR per customer
-                </label>
-                <p className="mt-0.5 text-[11px] font-medium text-blue-100">
-                  How much recurring revenue do you get from a customer in a month, on average?
-                </p>
-                <div className="relative mt-2">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-neutral-400">
-                    {currencyMeta.symbol}
-                  </span>
-                  <input
-                    id="mrr-avg"
-                    type="text"
-                    inputMode="decimal"
-                    value={avgRevenue}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      if (/^\d*(\.\d{0,2})?$/.test(next)) {
-                        setConfig((prev) => ({ ...prev, avgRevenue: next }));
-                      }
-                    }}
-                    placeholder="99"
-                    className={`${inputClass} pl-9 border-white/20 bg-surface text-neutral-950 focus:border-white focus:ring-white/30`}
-                  />
+                <div className="flex items-center gap-2 shrink-0">
+                  <label htmlFor="mrr-currency" className="sr-only">
+                    Currency
+                  </label>
+                  <select
+                    id="mrr-currency"
+                    value={currency}
+                    onChange={(e) => setConfig((prev) => ({ ...prev, currency: e.target.value }))}
+                    className="rounded-lg border border-white/25 bg-surface px-2.5 py-1.5 text-[11px] font-bold text-neutral-800 outline-none transition-colors focus:border-white focus:ring-2 focus:ring-white/30"
+                  >
+                    {CURRENCIES.map((option) => (
+                      <option key={option.code} value={option.code}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={clearValues}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-white/25 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Clear
+                  </button>
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="mrr-customers" className="block text-sm font-bold text-white">
-                  Number of customers
-                </label>
-                <p className="mt-0.5 text-[11px] font-medium text-blue-100">
-                  How many active paying customers do you have right now?
-                </p>
-                <input
-                  id="mrr-customers"
-                  type="text"
-                  inputMode="numeric"
-                  value={customerInput}
-                  onChange={(e) => {
-                    const next = e.target.value;
-                    if (/^\d*$/.test(next)) {
-                      setConfig((prev) => ({ ...prev, customers: next }));
-                    }
-                  }}
-                  placeholder="20"
-                  className={`${inputClass} mt-2 border-white/20 bg-surface text-neutral-950 focus:border-white focus:ring-white/30`}
-                />
+              <div className="mt-5 space-y-4">
+                <div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <label htmlFor="mrr-avg" className="block text-sm font-bold text-white">
+                      Avg. MRR per customer
+                    </label>
+                    <span className="text-[11px] font-medium text-blue-100/90">
+                      Annual plans ÷ 12
+                    </span>
+                  </div>
+                  <div className="relative mt-1.5">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-neutral-400">
+                      {currencyMeta.symbol}
+                    </span>
+                    <input
+                      id="mrr-avg"
+                      type="text"
+                      inputMode="decimal"
+                      value={avgRevenue}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        if (/^\d*(\.\d{0,2})?$/.test(next)) {
+                          setConfig((prev) => ({ ...prev, avgRevenue: next }));
+                        }
+                      }}
+                      placeholder="99"
+                      className={`${inputClass} pl-9 border-white/20 bg-surface text-neutral-950 focus:border-white focus:ring-white/30`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="mrr-customers" className="block text-sm font-bold text-white">
+                    Paying customers
+                  </label>
+                  <input
+                    id="mrr-customers"
+                    type="text"
+                    inputMode="numeric"
+                    value={customerInput}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      if (/^\d*$/.test(next)) {
+                        setConfig((prev) => ({ ...prev, customers: next }));
+                      }
+                    }}
+                    placeholder="20"
+                    className={`${inputClass} mt-1.5 border-white/20 bg-surface text-neutral-950 focus:border-white focus:ring-white/30`}
+                  />
+                </div>
               </div>
             </div>
 
-            <p className="mt-4 text-[11px] font-medium leading-relaxed text-blue-100/90">
-              Only recurring subscription revenue counts. For annual plans, use the yearly price
-              divided by 12, and exclude one-time fees, trials, and free users.
+            <p className="mt-5 text-[11px] font-medium text-blue-100/90">
+              Excludes trials, free users &amp; one-time fees.
             </p>
           </div>
 
@@ -625,39 +602,42 @@ export const MrrCalculatorPage: React.FC<MrrCalculatorPageProps> = ({ soundEnabl
           >
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">
               <Wallet className="h-4 w-4 text-blue-gradient" />
-              Your MRR is
+              MRR
             </div>
-            <p
-              aria-live="polite"
-              className="mt-2 text-4xl font-black tracking-tight tabular-nums text-neutral-950 sm:text-5xl"
-            >
-              {formatMoney(mrr)}
-            </p>
-            <p className="mt-1 text-[11px] font-semibold text-neutral-500">per month</p>
+            <div className="mt-1.5 flex items-baseline gap-1.5">
+              <p
+                aria-live="polite"
+                className="text-4xl font-black tracking-tight tabular-nums text-neutral-950 sm:text-5xl"
+              >
+                {formatMoney(mrr)}
+              </p>
+              <span className="text-xs font-semibold text-neutral-500">/mo</span>
+            </div>
 
-            <div className="mt-6 border-t border-neutral-200 pt-5">
+            <div className="mt-5 border-t border-neutral-200 pt-5">
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">
                 <CalendarDays className="h-4 w-4 text-blue-gradient" />
-                Your annualized ARR is
+                Annualized ARR
               </div>
-              <p className="mt-2 text-3xl font-black tracking-tight tabular-nums text-neutral-950 sm:text-4xl">
-                {formatMoney(arr)}
-              </p>
-              <p className="mt-1 text-[11px] font-semibold text-neutral-500">per year</p>
+              <div className="mt-1.5 flex items-baseline gap-1.5">
+                <p className="text-3xl font-black tracking-tight tabular-nums text-neutral-950 sm:text-4xl">
+                  {formatMoney(arr)}
+                </p>
+                <span className="text-xs font-semibold text-neutral-500">/yr</span>
+              </div>
             </div>
 
-            <div className="mt-auto pt-6">
-              <div className="rounded-xl border border-neutral-200 bg-surface px-3 py-2.5 text-[11px] font-semibold text-neutral-500">
-                {customerCount.toLocaleString()} active customer
-                {customerCount === 1 ? '' : 's'} × {formatMoney(averageRevenue)}/mo ={' '}
-                {formatMoney(mrr)} MRR
+            <div className="mt-auto pt-5">
+              <div className="rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-[11px] font-semibold text-neutral-600 tabular-nums">
+                {customerCount.toLocaleString()} × {formatMoney(averageRevenue)}/mo ={' '}
+                <span className="font-bold text-neutral-950">{formatMoney(mrr)}</span> MRR
               </div>
             </div>
           </aside>
         </div>
 
         <p className="mt-3 text-center text-[11px] font-medium text-neutral-400">
-          Your inputs stay in this browser. Nothing is sent to a server.
+          Calculated locally in your browser.
         </p>
       </section>
 

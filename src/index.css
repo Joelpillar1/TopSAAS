@@ -99,6 +99,13 @@
     scrollbar-gutter: stable;
   }
 
+  /* Subtle ~90% desktop scale so 3-column rails and feed breathe like the reference layout */
+  @media (min-width: 1280px) {
+    html {
+      font-size: 14.5px;
+    }
+  }
+
   html, body {
     background-color: var(--color-neutral-50);
   }

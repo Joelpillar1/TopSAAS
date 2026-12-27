@@ -30,6 +30,7 @@ interface HeroSponsorRailsProps {
   onNavigateToDirectory?: () => void;
   /** Opens the profile's My Launches tab where a product can be chosen for Verified Launch. */
   onGoToMyLaunches?: () => void;
+  unverifiedStartup?: { name: string; logoUrl?: string; url?: string } | null;
   onSeeListing?: () => void;
   onNavigateToBlog?: () => void;
   onOpenPricing?: () => void;
@@ -340,6 +341,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
   onOpenFeaturedSpotModal,
   onNavigateToDirectory,
   onGoToMyLaunches,
+  unverifiedStartup,
   onSeeListing,
   onNavigateToBlog,
   onOpenPricing,
@@ -493,6 +495,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
               soundEnabled={soundEnabled}
               onGoToMyLaunches={onGoToMyLaunches}
               onOpenPricing={onOpenPricing}
+              unverifiedStartup={unverifiedStartup}
             />
           </div>
         </aside>

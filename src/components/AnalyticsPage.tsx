@@ -25,7 +25,7 @@ import {
 } from './AnalyticsCharts';
 import { playSound } from '../utils/sound';
 import { getWeekByNumber, getWeekInfo, formatWeekDateRange } from '../utils/weeks';
-import { fetchClickEvents, fetchUpvoteEvents } from '../utils/db';
+import { fetchClickEvents, fetchUpvoteEvents, isSponsorOnlyProduct } from '../utils/db';
 import type { ClickEvent, UpvoteEvent } from '../utils/db';
 
 interface AnalyticsPageProps {
@@ -152,11 +152,17 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const [clickEvents, setClickEvents] = useState<ClickEvent[]>([]);
   const [upvoteEvents, setUpvoteEvents] = useState<UpvoteEvent[]>([]);
 
-  // Dated click and upvote rows give the chart real counts (last 60 days).
+  const ownedProductIdsKey = useMemo(
+    () => ownedProducts.map((p) => p.id).sort().join(','),
+    [ownedProducts]
+  );
+
+  // Dated click and upvote rows give the chart real counts (last 60 days, cached 5m & scoped to owned products).
   useEffect(() => {
-    if (!user) return;
+    if (!user || ownedProducts.length === 0) return;
     let alive = true;
-    Promise.all([fetchClickEvents(), fetchUpvoteEvents()])
+    const ids = ownedProducts.map((p) => p.id);
+    Promise.all([fetchClickEvents(ids), fetchUpvoteEvents(ids)])
       .then(([clickRows, upvoteRows]) => {
         if (!alive) return;
         setClickEvents(clickRows);
@@ -166,7 +172,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     return () => {
       alive = false;
     };
-  }, [user]);
+  }, [user, ownedProductIdsKey]);
 
   const selectedProduct = useMemo(
     () => ownedProducts.find((p) => p.id === selectedProductId) || ownedProducts[0] || null,
@@ -185,19 +191,22 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const productStats = useMemo(() => {
     const product = selectedProduct;
     if (!product) return null;
+    const pid = normalizeId(product.id);
     const upvotes = product.upvotes ?? 0;
     const clicks = product.clicks ?? 0;
-    const comments = commentCounts[product.id] ?? 0;
+    const comments =
+      commentCounts[product.id] ??
+      commentCounts[pid] ??
+      commentCounts[`prod-${pid}`] ??
+      0;
 
-    const sorted = [...allProducts].sort(
-      (a, b) => (b.upvotes ?? 0) - (a.upvotes ?? 0) || (b.clicks ?? 0) - (a.clicks ?? 0)
-    );
+    const sorted = [...allProducts]
+      .filter((p) => !isSponsorOnlyProduct(p))
+      .sort((a, b) => (b.upvotes ?? 0) - (a.upvotes ?? 0) || (b.clicks ?? 0) - (a.clicks ?? 0));
     const rank = sorted.findIndex((p) => p.id === product.id) + 1 || product.rank || 1;
     const launchWeek = product.scheduledLaunchWeek
       ? getWeekByNumber(product.scheduledLaunchWeek)
       : getWeekInfo(product.createdAt);
-
-    const pid = normalizeId(product.id);
     const myClicks = clickEvents
       .filter((e) => normalizeId(e.productId) === pid)
       .map((e) => e.createdAt);

@@ -513,15 +513,28 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
       return true;
     });
 
-    const currentWeek = getWeekInfo(Date.now());
-    const currentWeekLaunches = unvotedLive.filter((p) => isProductInLaunchRound(p, currentWeek));
+    const nowMs = Date.now();
+    const ONE_LANCER_SPOTLIGHT_END_MS = Date.UTC(2027, 0, 3, 23, 59, 59, 999);
+    const isOneLancerSpotlightActive = nowMs <= ONE_LANCER_SPOTLIGHT_END_MS;
+    const isOneLancerProduct = (p: Product): boolean =>
+      p.id.toLowerCase().includes('prod-sub-1798362239084-1-onelnc') ||
+      p.name.trim().toLowerCase() === 'one lancer';
+
+    const currentWeek = getWeekInfo(nowMs);
+    const currentWeekLaunches = unvotedLive.filter(
+      (p) =>
+        isProductInLaunchRound(p, currentWeek) ||
+        (isOneLancerSpotlightActive && isOneLancerProduct(p))
+    );
 
     const isCurrent = currentWeekLaunches.length > 0;
     const candidates = isCurrent ? currentWeekLaunches : unvotedLive;
 
     const spotlightRankForCurrentWeek = (p: Product): number => {
       const key = `${p.id} ${p.name}`.toLowerCase();
-      // Yardlight (Verified Launch) — keep at the very top of the /submit upvote prompt
+      // One Lancer (Verified Launch) — pinned at the very top of /submit for 7 days (through Jan 3, 2027)
+      if (isOneLancerSpotlightActive && isOneLancerProduct(p)) return -1;
+      // Yardlight (Verified Launch) — keep at the top of the /submit upvote prompt
       if (key.includes('prod-sub-1797242696498-1-y509ea') || p.name.trim().toLowerCase() === 'yardlight') return 0;
       // For Week 7, showcase Interval at the very top of the /submit upvote prompt
       if (currentWeek.weekNumber === 7) {
@@ -1346,16 +1359,27 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
             {/* Header: Title & Pricing */}
             <div className="flex items-start justify-between gap-3 pt-1 pb-3.5 border-b border-blue-100/80">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="text-lg sm:text-xl font-black text-neutral-950 tracking-tight">
-                    Verified Launch
-                  </h2>
-                  <VerifiedBadge className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+              <div className="flex items-start gap-2.5 min-w-0">
+                {form.name.trim() && (
+                  <ProductLogo
+                    src={form.logoDataUrl || (form.url.trim() ? getWebsiteFavicon(autoFormatUrl(form.url)) : '')}
+                    alt={form.name.trim()}
+                    width={36}
+                    height={36}
+                    containerClassName="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-blue-200/80 bg-surface shadow-2xs mt-0.5"
+                  />
+                )}
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="text-lg sm:text-xl font-black text-neutral-950 tracking-tight truncate">
+                      {form.name.trim() ? `Launch ${form.name.trim()} verified` : 'Verified Launch'}
+                    </h2>
+                    <VerifiedBadge className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-neutral-600">
+                    Skip the free backlog, unlock permanent SEO &amp; launch live in &lt; 24h.
+                  </p>
                 </div>
-                <p className="text-[11px] sm:text-xs text-neutral-600">
-                  Skip the free backlog, unlock permanent SEO &amp; launch live in &lt; 24h.
-                </p>
               </div>
 
               <div className="text-right shrink-0">
@@ -2769,8 +2793,19 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
                     <div>
                       <div className="flex items-center justify-between gap-2 pt-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <h4 className="text-lg sm:text-2xl font-black text-neutral-950 tracking-tight whitespace-nowrap">Verified Launch</h4>
+                        <div className="flex items-center gap-2 min-w-0">
+                          {form.name.trim() && (
+                            <ProductLogo
+                              src={form.logoDataUrl || (form.url.trim() ? getWebsiteFavicon(autoFormatUrl(form.url)) : '')}
+                              alt={form.name.trim()}
+                              width={28}
+                              height={28}
+                              containerClassName="relative h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-blue-200/80 bg-surface shadow-2xs"
+                            />
+                          )}
+                          <h4 className="text-lg sm:text-2xl font-black text-neutral-950 tracking-tight truncate">
+                            {form.name.trim() ? `Launch ${form.name.trim()} verified` : 'Verified Launch'}
+                          </h4>
                           <VerifiedBadge className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
                         </div>
                         {submissionPlan === 'paid_19' && (

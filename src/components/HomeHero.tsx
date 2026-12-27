@@ -180,16 +180,16 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
       />
       <div className="relative z-10 mx-auto flex max-w-2xl sm:max-w-4xl flex-col items-center text-center">
         {/* Headline: 2 lines on desktop, cleanly stacked on mobile */}
-        <h1 className="text-[26px] min-[390px]:text-[30px] sm:text-5xl font-black leading-[1.12] sm:leading-[1.1] tracking-tight text-neutral-950">
+        <h1 className="max-w-full text-[26px] min-[390px]:text-[30px] sm:text-[32px] xl:text-[31px] 2xl:text-[40px] font-black leading-[1.12] sm:leading-[1.12] tracking-tight text-neutral-950">
           <span className="block">Get Your SaaS</span>
-          <span className="block sm:whitespace-nowrap">
+          <span className="block sm:inline-flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-2">
             <span className="block sm:inline">Recommended by</span>{' '}
             <span
               key={activeEngine.name}
-              className="hero-rotate-in mt-1 sm:mt-0 inline-flex items-center justify-center gap-2 sm:gap-2.5 align-baseline"
+              className="hero-rotate-in mt-1 sm:mt-0 inline-flex items-center justify-center gap-2 align-baseline"
             >
               {activeEngine.renderIcon(
-                'hero-logo-pop h-6 w-6 sm:h-9 sm:w-9 shrink-0 self-center'
+                'hero-logo-pop h-6 w-6 sm:h-7 sm:w-7 xl:h-7 xl:w-7 2xl:h-8 2xl:w-8 shrink-0 self-center'
               )}
               <span className="hero-blue-shimmer">{activeEngine.name}.</span>
             </span>
@@ -259,7 +259,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                 }}
                 className={cn(
                   'relative block h-8 w-8 sm:h-10 sm:w-10 rounded-full ring-2 ring-white bg-neutral-100 overflow-hidden shrink-0 shadow-2xs transition-transform duration-150 hover:z-20 hover:scale-110 cursor-pointer focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-blue-600',
-                  idx >= 11 && 'hidden sm:block'
+                  idx >= 10 && idx < displayAvatars.length - 1 && 'hidden sm:block'
                 )}
               >
                 <img

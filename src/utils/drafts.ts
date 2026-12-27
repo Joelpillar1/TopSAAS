@@ -320,7 +320,7 @@ export function clearActiveDraft(): void {
 }
 
 /** Delete a draft both locally and from Supabase database */
-export function deleteLaunchDraft(draftId: string, userId?: string): void {
+export async function deleteLaunchDraft(draftId: string, userId?: string): Promise<void> {
   if (typeof window === 'undefined') return;
 
   // 1. Check if it matches active draft
@@ -328,7 +328,8 @@ export function deleteLaunchDraft(draftId: string, userId?: string): void {
     const rawActive = localStorage.getItem(DRAFT_KEY);
     if (rawActive) {
       const parsed = JSON.parse(rawActive);
-      if (parsed.id === draftId || draftId === 'draft_active') {
+      const activeId = parsed.id || (userId ? `draft_${userId}_launch` : 'draft_active');
+      if (parsed.id === draftId || activeId === draftId || draftId === 'draft_active') {
         localStorage.removeItem(DRAFT_KEY);
         localStorage.removeItem(STEP_KEY);
       }
@@ -337,10 +338,13 @@ export function deleteLaunchDraft(draftId: string, userId?: string): void {
     /* ignore */
   }
 
-  // 2. Remove from local user list
+  // 2. Remove only this draft from local user list & DB cache
   if (userId) {
     if (cachedDbDrafts && cachedDbDrafts.userId === userId) {
-      cachedDbDrafts = null;
+      cachedDbDrafts = {
+        ...cachedDbDrafts,
+        drafts: cachedDbDrafts.drafts.filter((d) => d.id !== draftId),
+      };
     }
     if (dbSyncTimeout) {
       clearTimeout(dbSyncTimeout);
@@ -348,25 +352,29 @@ export function deleteLaunchDraft(draftId: string, userId?: string): void {
     }
     try {
       const userKey = `${USER_DRAFTS_PREFIX}${userId}`;
-      const existing = getUserDrafts(userId);
-      const filtered = existing.filter((d) => d.id !== draftId && (draftId !== 'draft_active' || d.id !== 'draft_active'));
-      localStorage.setItem(userKey, JSON.stringify(filtered));
+      const rawUserList = localStorage.getItem(userKey);
+      if (rawUserList) {
+        const parsed = JSON.parse(rawUserList);
+        if (Array.isArray(parsed)) {
+          const filtered = parsed.filter((d) => d && d.id !== draftId);
+          localStorage.setItem(userKey, JSON.stringify(filtered));
+        }
+      }
     } catch {
       /* ignore */
     }
 
-    // 3. Delete from Supabase user_drafts table
-    Promise.resolve(
-      supabase
+    // 3. Delete only this draft from Supabase user_drafts table
+    try {
+      const { error } = await supabase
         .from('user_drafts')
         .delete()
         .eq('id', draftId)
-        .eq('user_id', userId)
-    )
-      .then(({ error }) => {
-        if (error) console.warn('Supabase draft delete warning:', error.message);
-      })
-      .catch(() => {});
+        .eq('user_id', userId);
+      if (error) console.warn('Supabase draft delete warning:', error.message);
+    } catch {
+      /* ignore */
+    }
   }
 }
 

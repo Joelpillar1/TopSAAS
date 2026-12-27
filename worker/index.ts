@@ -585,8 +585,13 @@ export default {
       return applySecurityAndSeoHeaders(assetRes, pathname);
     }
 
-    // 5. Static assets & prerendered pages (drop-trailing-slash + 404.html)
+    // 5. Static assets & prerendered pages (fallback to SPA index.html for dynamic /products/:slug routes)
     const assetRes = await env.ASSETS.fetch(request);
+    if (assetRes.status === 404 && (pathname.startsWith('/products/') || pathname.startsWith('/product/'))) {
+      const rootReq = new Request(new URL('/', url.origin), request);
+      const spaRes = await env.ASSETS.fetch(rootReq);
+      return applySecurityAndSeoHeaders(spaRes, pathname);
+    }
     return applySecurityAndSeoHeaders(assetRes, pathname);
   },
 };

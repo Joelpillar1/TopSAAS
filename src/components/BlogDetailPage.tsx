@@ -282,7 +282,7 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
 
   return (
     <article className="w-full pb-16 pt-2 sm:pt-4 text-justify hyphens-auto">
-      <div className="w-full max-w-4xl mx-auto px-4 sm:px-6">
+      <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 xl:max-w-none xl:px-0">
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="pb-4 flex items-center gap-1.5 text-xs text-neutral-500 flex-wrap">
           <a
@@ -405,14 +405,14 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
           <div className="mt-8 rounded-2xl border border-neutral-200/90 overflow-hidden shadow-xs bg-surface">
             <img
               src={post.coverImage}
-              alt={post.title}
+              alt={post.coverImageAlt || post.title}
               className="w-full aspect-[16/9] object-cover"
             />
           </div>
         )}
 
         {/* Global Frame for the Entire Blog Body */}
-        <div className="mt-8 rounded-2xl border border-neutral-200/90 bg-surface p-6 sm:p-10 shadow-xs space-y-10">
+        <div className="mt-8 rounded-2xl xl:rounded-none border border-neutral-200/90 xl:border-x-0 bg-surface p-6 sm:p-10 xl:px-6 xl:-mx-5 shadow-xs xl:shadow-none space-y-10">
           {/* AEO / AI Overview Direct Answer (Unframed, no icon) */}
           {post.directAnswer && (
             <div className="space-y-2">

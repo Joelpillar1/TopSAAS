@@ -71,7 +71,7 @@ export const BestOfSection: React.FC<BestOfSectionProps> = ({
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs"
+      className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto overflow-hidden rounded-none sm:rounded-3xl xl:rounded-none border-y sm:border border-neutral-200/90 xl:border-x-0 bg-surface px-3 py-4 sm:p-6 xl:px-5 xl:-mx-5 shadow-none sm:shadow-xs xl:shadow-none"
     >
       <div className="mb-4 pb-3 border-b border-neutral-100">
         <h2
@@ -132,7 +132,7 @@ export const BestOfSection: React.FC<BestOfSectionProps> = ({
           </p>
         </div>
       ) : (
-        <div className="-mx-4 -mb-4 divide-y divide-neutral-200/70 sm:-mx-6 sm:-mb-6 [&>*:last-child]:rounded-b-[31px]">
+        <div className="-mx-3 -mb-4 divide-y divide-neutral-200/70 border-t border-neutral-200/90 sm:-mx-6 sm:-mb-6 xl:-mx-5 [&>*:last-child]:rounded-b-none sm:[&>*:last-child]:rounded-b-[31px] xl:[&>*:last-child]:rounded-b-none">
           {filteredProducts.map((product, index) => (
             <ProductRow
               key={product.id}

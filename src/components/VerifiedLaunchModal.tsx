@@ -239,18 +239,37 @@ export const VerifiedLaunchModal: React.FC<VerifiedLaunchModalProps> = ({
           </button>
 
           <div className="relative z-10 pr-8">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-700">
-              <Rocket className="h-3 w-3" />
-              Verified Launch
-            </span>
+            <div className="flex items-center gap-2">
+              {selected && !selected.verified && (
+                <ProductLogo
+                  src={
+                    selected.logoUrl ||
+                    (selected.url ? getWebsiteFavicon(selected.url) : '') ||
+                    ''
+                  }
+                  alt={selected.name}
+                  width={28}
+                  height={28}
+                  containerClassName="relative h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-surface shadow-2xs"
+                />
+              )}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-700">
+                <Rocket className="h-3 w-3" />
+                Verified Launch
+              </span>
+            </div>
             <h2
               id="verified-launch-modal-title"
               className="mt-2 text-xl font-black tracking-tight text-neutral-950"
             >
-              Choose a startup to launch verified
+              {selected && !selected.verified
+                ? `Launch ${selected.name} verified`
+                : 'Choose a startup to launch verified'}
             </h2>
             <p className="mt-1 text-xs text-neutral-500">
-              Pick one of your listed startups and fast-track it for {verifiedPriceLabel} (one-time).
+              {selected && !selected.verified
+                ? `Fast-track ${selected.name} or pick another unverified startup for ${verifiedPriceLabel} (one-time).`
+                : `Pick one of your listed startups and fast-track it for ${verifiedPriceLabel} (one-time).`}
             </p>
           </div>
         </div>

@@ -165,149 +165,117 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         <CardShimmer delay={rank === 1 ? 1 : rank === 2 ? 2 : rank === 3 ? 3 : 'sponsor'} />
       )}
 
-      {/* ─── MOBILE VIEW (< sm): Stacked layout with 100% full-width tagline ─── */}
-      <div className="flex sm:hidden flex-col w-full gap-2">
-        {/* Top bar: Rank + Logo + Name + Upvote */}
-        <div className="flex items-center justify-between gap-2 min-w-0 w-full">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            {/* Rank medal / number */}
-            {rank !== undefined && rank > 0 && (
-              <div className="flex shrink-0 items-center justify-center">
-                {showRankMedals && (rank === 1 || rank === 2 || rank === 3) ? (
-                  <RankMedal rank={rank as 1 | 2 | 3} className="h-7 w-7" variant="coin" />
-                ) : (
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/90 font-mono-num text-[11px] font-black text-neutral-500 shadow-2xs transition-colors group-hover:border-neutral-300 group-hover:bg-surface group-hover:text-neutral-800">
-                    {rank}
-                  </div>
-                )}
-              </div>
+      {/* ─── MOBILE VIEW (< sm): Horizontal Rank + Logo + Info + Upvote layout ─── */}
+      <div className="flex sm:hidden items-center gap-2.5 w-full min-w-0">
+        {/* Rank medal / number */}
+        {rank !== undefined && rank > 0 && (
+          <div className="flex w-6 shrink-0 items-center justify-center">
+            {showRankMedals && (rank === 1 || rank === 2 || rank === 3) ? (
+              <RankMedal rank={rank as 1 | 2 | 3} className="h-6 w-6" variant="coin" />
+            ) : (
+              <span className="font-mono-num text-xs font-semibold text-neutral-500">
+                {rank}
+              </span>
             )}
+          </div>
+        )}
 
-            {/* Logo */}
-            <div className="relative flex h-10 w-10 shrink-0">
-              <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-surface shadow-2xs transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs">
-                <ProductLogo
-                  src={product.logoUrl}
-                  alt={product.name}
-                  containerClassName="flex h-full w-full items-center justify-center bg-transparent relative"
-                  iconClassName="h-4 w-4 text-neutral-400 shrink-0"
-                />
-              </div>
-              {showChristmasCap && (
-                <ChristmasCap className="z-20 -top-[28%] -left-[22%] h-[72%] w-[86%]" />
-              )}
-            </div>
+        {/* Logo */}
+        <div className="relative flex h-12 w-12 shrink-0">
+          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-neutral-100 bg-surface shadow-2xs transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs">
+            <ProductLogo
+              src={product.logoUrl}
+              alt={product.name}
+              containerClassName="flex h-full w-full items-center justify-center bg-transparent relative"
+              iconClassName="h-5 w-5 text-neutral-400 shrink-0"
+            />
+          </div>
+          {showChristmasCap && (
+            <ChristmasCap className="z-20 -top-[28%] -left-[22%] h-[72%] w-[86%]" />
+          )}
+        </div>
 
-            {/* Product Name & Badges */}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="truncate text-sm font-bold tracking-tight text-neutral-950 group-hover:text-blue-gradient transition-colors">
-                  <ProductNameLink
-                    product={product}
-                    soundEnabled={soundEnabled}
-                    campaign="product_row"
-                    onTrackClick={onTrackClick}
-                    fallbackHref={fallbackHref}
-                    onFallbackClick={handleOpen}
-                    className="hover:underline hover:text-blue-gradient transition-colors"
+        {/* Center Info: Name + Tagline + Metadata */}
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h3 className="truncate text-[14.5px] font-bold tracking-tight text-neutral-950 group-hover:text-blue-gradient transition-colors">
+              <ProductNameLink
+                product={product}
+                soundEnabled={soundEnabled}
+                campaign="product_row"
+                onTrackClick={onTrackClick}
+                fallbackHref={fallbackHref}
+                onFallbackClick={handleOpen}
+                className="hover:underline hover:text-blue-gradient transition-colors"
+              />
+            </h3>
+            {isGoldBadge ? (
+              <VerifiedBadge variant="gold" className="h-3.5 w-3.5 shrink-0" title={goldBadgeTitle} />
+            ) : (
+              showVerified && product.verified && (
+                <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />
+              )
+            )}
+            {(product.autoRelaunch || product.isRelaunched) && !product.isSponsored && (
+              <Rocket
+                className="h-3 w-3 text-neutral-400 shrink-0"
+                aria-label="Relaunched tool in this weekly round"
+              />
+            )}
+            {product.offerDiscount && (
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 px-1.5 py-0.5 text-[9px] font-black text-white shadow-xs select-none">
+                <Flame className="h-2 w-2 fill-white stroke-white shrink-0" />
+                <span>{product.offerDiscount}</span>
+              </span>
+            )}
+          </div>
+
+          <p className="text-[12.5px] font-normal leading-snug text-neutral-600 line-clamp-2">
+            {product.tagline}
+          </p>
+
+          <div className="flex items-center gap-2 text-[11px] text-neutral-500 pt-0.5 min-w-0">
+            {primaryCategory && (
+              <span className="inline-flex items-center gap-1 text-neutral-500 font-medium min-w-0">
+                <Tag className="h-3 w-3 text-neutral-400 shrink-0" />
+                <span className="truncate max-w-[105px]">{primaryCategory}</span>
+              </span>
+            )}
+            {founderName && (
+              <span className="inline-flex items-center gap-1 min-w-0 text-neutral-500 font-medium">
+                {product.creatorAvatar ? (
+                  <img
+                    src={product.creatorAvatar}
+                    alt={founderName}
+                    className="h-3.5 w-3.5 shrink-0 rounded-full object-cover border border-neutral-200"
                   />
-                </h3>
-                {isGoldBadge ? (
-                  <VerifiedBadge variant="gold" className="h-3.5 w-3.5 shrink-0" title={goldBadgeTitle} />
                 ) : (
-                  showVerified && product.verified && (
-                    <VerifiedBadge className="h-3.5 w-3.5 shrink-0" title="Verified Startup" />
-                  )
-                )}
-
-                {(product.autoRelaunch || product.isRelaunched) && !product.isSponsored && (
-                  <span
-                    className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-medium text-neutral-400 select-none"
-                    title="Relaunched tool in this weekly round"
-                  >
-                    <Rocket className="h-2.5 w-2.5 text-neutral-400/80 shrink-0" />
-                    <span>Relaunched</span>
+                  <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[7.5px] font-bold text-neutral-600">
+                    {founderInitial}
                   </span>
                 )}
-
-                {product.offerDiscount && (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 px-1.5 py-0.5 text-[9px] font-black text-white shadow-xs select-none">
-                    <Flame className="h-2 w-2 fill-white stroke-white shrink-0" />
-                    <span>{product.offerDiscount}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Visit Link + Upvote Button (Mobile Top-Right) */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {outboundHref && (
-              <a
-                href={outboundHref}
-                target="_blank"
-                rel="noopener"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  playSound('click', soundEnabled);
-                  trackOutboundClick(product.id, product.url, product.name, onTrackClick);
-                }}
-                onKeyDown={(e) => e.stopPropagation()}
-                title={`Visit ${product.name}`}
-                aria-label={`Visit ${product.name}`}
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
-              >
-                <ExternalLink className="h-4 w-4" />
-              </a>
-            )}
-            {onUpvote && (
-              <button
-                type="button"
-                onClick={handleUpvote}
-                title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
-                className={`flex flex-col items-center justify-center rounded-xl border py-1 w-10 shrink-0 transition-all cursor-pointer active:scale-95 ${
-                  upvoted
-                    ? 'border-mint-500 bg-blue-gradient text-white shadow-2xs'
-                    : 'border-neutral-200 bg-surface text-neutral-800 hover:border-neutral-400 shadow-2xs'
-                }`}
-              >
-                <ChevronUp className={`h-3.5 w-3.5 ${upvoted ? 'text-white' : 'text-neutral-900 fill-neutral-900'}`} />
-                <span className="text-[11px] font-black font-mono-num leading-tight">{product.upvotes ?? 0}</span>
-              </button>
+                <span className="truncate max-w-[90px]">{founderName}</span>
+              </span>
             )}
           </div>
         </div>
 
-        {/* Full-width Tagline on Mobile (2 lines max, never truncated to 2-3 words) */}
-        <p className="text-[12px] font-medium leading-relaxed text-neutral-600 line-clamp-2 pt-0.5">
-          {product.tagline}
-        </p>
-
-        {/* Bottom Metadata: Category + Founder */}
-        <div className="flex items-center gap-2.5 text-xs text-neutral-500 pt-0.5 min-w-0">
-          {primaryCategory && (
-            <span className="inline-flex shrink-0 items-center gap-1 text-neutral-600 font-medium text-[11.5px]">
-              <Tag className="h-3 w-3 text-neutral-400 shrink-0" />
-              <span className="truncate max-w-[120px]">{primaryCategory}</span>
-            </span>
-          )}
-          {founderName && (
-            <span className="inline-flex items-center gap-1.5 min-w-0 text-neutral-600 font-medium text-[11.5px]">
-              {product.creatorAvatar ? (
-                <img
-                  src={product.creatorAvatar}
-                  alt={founderName}
-                  className="h-4 w-4 shrink-0 rounded-full object-cover border border-neutral-200"
-                />
-              ) : (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[8px] font-bold text-neutral-600">
-                  {founderInitial}
-                </span>
-              )}
-              <span className="truncate max-w-[120px]">{founderName}</span>
-            </span>
-          )}
-        </div>
+        {/* Right: Standalone Upvote Card */}
+        {onUpvote && (
+          <button
+            type="button"
+            onClick={handleUpvote}
+            title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
+            className={`flex flex-col items-center justify-center rounded-xl border py-2 w-11 shrink-0 transition-all cursor-pointer active:scale-95 ${
+              upvoted
+                ? 'border-mint-500 bg-blue-gradient text-white shadow-2xs'
+                : 'border-neutral-200 bg-surface text-neutral-800 hover:border-neutral-400 shadow-2xs'
+            }`}
+          >
+            <ChevronUp className={`h-3.5 w-3.5 ${upvoted ? 'text-white' : 'text-neutral-900 fill-neutral-900'}`} />
+            <span className="text-[11.5px] font-black font-mono-num leading-tight">{product.upvotes ?? 0}</span>
+          </button>
+        )}
       </div>
 
       {/* ─── DESKTOP VIEW (sm:): Clean horizontal 1-row layout ─── */}

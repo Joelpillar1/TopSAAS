@@ -989,40 +989,82 @@ function parseEventTime(value: string | number | null | undefined): number {
   return new Date(raw).getTime() || 0;
 }
 
-/** Read dated rows from an event table, newest window only, page by page. */
+const EVENT_CACHE_TTL_MS = 5 * 60 * 1000;
+const eventRowsMemoryCache = new Map<string, { fetchedAt: number; rows: { productId: string; createdAt: number }[] }>();
+
+function expandEventProductIds(productIds?: string[]): string[] | null {
+  if (!productIds || productIds.length === 0) return null;
+  const set = new Set<string>();
+  for (const raw of productIds) {
+    if (!raw) continue;
+    const bare = raw.replace(/^prod-/, '');
+    set.add(raw);
+    set.add(bare);
+    set.add(`prod-${bare}`);
+  }
+  return set.size > 0 ? Array.from(set) : null;
+}
+
+/** Read dated rows from an event table, newest window only, cached for 5 minutes. */
 async function fetchEventRows(
-  table: 'upvotes' | 'click_events'
+  table: 'upvotes' | 'click_events',
+  productIds?: string[],
+  forceFresh = false
 ): Promise<{ productId: string; createdAt: number }[]> {
+  const expandedIds = expandEventProductIds(productIds);
+  const scopeKey = expandedIds ? [...expandedIds].sort().join(',') : 'all';
+  const cacheKey = `events_${table}_${scopeKey}`;
+
+  if (!forceFresh) {
+    const mem = eventRowsMemoryCache.get(cacheKey);
+    if (mem && Date.now() - mem.fetchedAt < EVENT_CACHE_TTL_MS) {
+      return mem.rows;
+    }
+    const persisted = getCached<{ productId: string; createdAt: number }[]>(cacheKey, EVENT_CACHE_TTL_MS);
+    if (persisted) {
+      eventRowsMemoryCache.set(cacheKey, { fetchedAt: Date.now(), rows: persisted });
+      return persisted;
+    }
+  }
+
   const since = new Date(Date.now() - EVENT_WINDOW_DAYS * 86400000).toISOString();
   const rows: { product_id?: string; created_at?: string | number }[] = [];
   const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
+    let query = supabase
       .from(table)
       .select('product_id, created_at')
       .gte('created_at', since)
       .order('created_at', { ascending: true })
       .range(from, from + PAGE - 1);
+    if (expandedIds) {
+      query = query.in('product_id', expandedIds);
+    }
+    const { data, error } = await query;
     if (error || !data || data.length === 0) break;
     rows.push(...(data as { product_id?: string; created_at?: string | number }[]));
     if (data.length < PAGE) break;
   }
-  return rows
+  const parsed = rows
     .filter((row) => row.product_id)
     .map((row) => ({
       productId: String(row.product_id),
       createdAt: parseEventTime(row.created_at),
     }))
     .filter((row) => row.createdAt > 0);
+
+  eventRowsMemoryCache.set(cacheKey, { fetchedAt: Date.now(), rows: parsed });
+  setCached(cacheKey, parsed);
+  return parsed;
 }
 
 /**
- * Raw upvote rows with their timestamps, so the admin analytics view can group
+ * Raw upvote rows with their timestamps, so analytics views can group
  * real upvotes over time instead of estimating.
  */
-export async function fetchUpvoteEvents(): Promise<UpvoteEvent[]> {
+export async function fetchUpvoteEvents(productIds?: string[], forceFresh = false): Promise<UpvoteEvent[]> {
   try {
-    return await fetchEventRows('upvotes');
+    return await fetchEventRows('upvotes', productIds, forceFresh);
   } catch {
     return [];
   }
@@ -1032,9 +1074,9 @@ export async function fetchUpvoteEvents(): Promise<UpvoteEvent[]> {
  * Raw outbound click rows with their timestamps. The table is created by
  * migration 042; before it runs the query fails and the chart shows no clicks.
  */
-export async function fetchClickEvents(): Promise<ClickEvent[]> {
+export async function fetchClickEvents(productIds?: string[], forceFresh = false): Promise<ClickEvent[]> {
   try {
-    return await fetchEventRows('click_events');
+    return await fetchEventRows('click_events', productIds, forceFresh);
   } catch {
     return [];
   }

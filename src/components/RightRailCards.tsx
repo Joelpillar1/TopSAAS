@@ -11,6 +11,8 @@ import { RankMedal } from './RankMedal';
 import { VerifiedBadge } from './VerifiedBadge';
 import { BorderBeam } from './BorderBeam';
 import { ProductNameLink } from './ProductNameLink';
+import { ProductLogo } from './ProductLogo';
+import { getWebsiteFavicon } from '../utils/logo';
 import { useChristmasPromoActive, useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 
 export interface LastWeekTopThreeCardProps {
@@ -244,6 +246,7 @@ export interface LaunchProductRailCardProps {
   /** Opens the user's profile on the My Launches tab so they can pick a product to verify. */
   onGoToMyLaunches?: () => void;
   onOpenPricing?: () => void;
+  unverifiedStartup?: { name: string; logoUrl?: string; url?: string } | null;
 }
 
 /**
@@ -256,6 +259,7 @@ export interface LaunchProductRailCardProps {
 export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
   soundEnabled,
   onGoToMyLaunches,
+  unverifiedStartup,
 }) => {
   const promoActive = useChristmasPromoActive();
   const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
@@ -269,20 +273,23 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
       className="w-full shrink-0 rounded-2xl xl:rounded-3xl"
     >
       <div className="w-full rounded-2xl xl:rounded-3xl border border-blue-200/80 bg-gradient-to-b from-blue-50/75 via-surface to-surface p-3 2xl:p-4 text-left shadow-md shadow-blue-500/10 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_10px_28px_rgba(59,130,246,0.16)] transition-all duration-200 select-none">
-        {/* ── Eyebrow + Title ── */}
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-gradient">
-            <span className="h-1.5 w-1.5 rounded-full bg-blue-gradient" />
-            Fast-Track Launch
-          </span>
-          <span className="shrink-0 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
-            Most Popular
-          </span>
-        </div>
-
-        <div className="mt-1 flex items-center gap-1.5">
-          <h3 className="text-sm 2xl:text-[15px] font-black tracking-tight text-neutral-950 truncate">
-            Verified Launch
+        {/* ── Title ── */}
+        <div className="flex items-center gap-2.5">
+          {unverifiedStartup && (
+            <ProductLogo
+              src={
+                unverifiedStartup.logoUrl ||
+                (unverifiedStartup.url ? getWebsiteFavicon(unverifiedStartup.url) : '') ||
+                ''
+              }
+              alt={unverifiedStartup.name}
+              width={32}
+              height={32}
+              containerClassName="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl border border-blue-200/80 bg-surface shadow-2xs"
+            />
+          )}
+          <h3 className="text-[15px] 2xl:text-base font-black tracking-tight text-neutral-950 truncate">
+            {unverifiedStartup ? `Get ${unverifiedStartup.name} Verified` : 'Verified Launch'}
           </h3>
           <VerifiedBadge className="h-4 w-4 shrink-0" />
         </div>
@@ -300,36 +307,26 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
           </div>
         </div>
 
-        {/* ── Top 4 Concise Features ── */}
-        <ul className="mt-2.5 space-y-1.5 text-[11px] 2xl:text-[11.5px] text-neutral-800 font-medium">
-          <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
-              <Check className="h-2.5 w-2.5 stroke-[3]" />
-            </div>
+        {/* ── Concise Features ── */}
+        <ul className="mt-3.5 space-y-2.5 text-[11.5px] 2xl:text-[12px] text-neutral-800 font-medium">
+          <li className="flex items-center gap-2.5">
+            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
             <span><strong>Live in 24h</strong> (skip 14d queue)</span>
           </li>
-          <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
-              <Check className="h-2.5 w-2.5 stroke-[3]" />
-            </div>
+          <li className="flex items-center gap-2.5">
+            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
             <span><strong>Permanent DoFollow</strong> backlink</span>
           </li>
-          <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
-              <Check className="h-2.5 w-2.5 stroke-[3]" />
-            </div>
+          <li className="flex items-center gap-2.5">
+            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
             <span><strong>Pinned Top 3</strong> in category (7d)</span>
           </li>
-          <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
-              <Check className="h-2.5 w-2.5 stroke-[3]" />
-            </div>
+          <li className="flex items-center gap-2.5">
+            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
             <span><strong>Verified Badge</strong> + /blog story</span>
           </li>
-          <li className="flex items-center gap-2">
-            <div className="h-4 w-4 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
-              <Check className="h-2.5 w-2.5 stroke-[3]" />
-            </div>
+          <li className="flex items-center gap-2.5">
+            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
             <span><strong>AI Search Indexing</strong> (/llms.txt)</span>
           </li>
         </ul>

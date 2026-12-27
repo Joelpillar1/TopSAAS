@@ -929,8 +929,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
     try {
       if (type === 'draft') {
-        deleteLaunchDraft(id, user.id);
-        setDrafts(getUserDrafts(user.id));
+        await deleteLaunchDraft(id, user.id);
+        setDrafts((prev) => prev.filter((d) => d.id !== id));
       } else if (type === 'pending') {
         const cleanName = name?.trim();
         const deleteTasks: PromiseLike<unknown>[] = [
@@ -1304,8 +1304,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   ].filter((link) => link.href.trim());
 
   return (
-    <div className="min-h-screen bg-surface text-neutral-900 font-sans w-full max-w-full overflow-x-hidden">
-      <div className="mx-auto max-w-4xl px-3.5 sm:px-6 py-4 sm:py-6 space-y-5">
+    <div className="min-h-screen bg-surface text-neutral-900 font-sans w-full max-w-full overflow-x-hidden xl:overflow-x-visible">
+      <div className="mx-auto max-w-4xl xl:max-w-none px-3.5 sm:px-6 xl:px-0 py-4 sm:py-6 space-y-5">
         {/* Compact Back Link */}
         <div>
           <button
@@ -1343,7 +1343,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         />
 
         {/* Underline Profile Tabs (matching ProductPage) */}
-        <nav aria-label="Profile sections" className="border-b border-neutral-200">
+        <nav aria-label="Profile sections" className="border-b border-neutral-200 xl:-mx-5 xl:px-6">
           <div className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar">
             {[
               { key: 'overview' as const, label: 'My Profile', count: 0 },
@@ -1386,28 +1386,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         {/* Tab Content: My Profile (Overview) */}
         {activeProfileTab === 'overview' && (
           <div className="space-y-5">
-            {/* Compact 4-Stat Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200/80 rounded-2xl border border-neutral-200/90 bg-surface shadow-2xs">
-              <div className="p-4">
-                <div className="text-[11px] font-semibold text-neutral-500">Live Launches</div>
-                <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">{liveCount}</div>
-              </div>
-              <div className="p-4">
-                <div className="text-[11px] font-semibold text-neutral-500">Total Upvotes</div>
-                <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">{totalUpvotes.toLocaleString()}</div>
-              </div>
-              <div className="p-4">
-                <div className="text-[11px] font-semibold text-neutral-500">Total Visits</div>
-                <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">{totalClicks.toLocaleString()}</div>
-              </div>
-              <div className="p-4">
-                <div className="text-[11px] font-semibold text-neutral-500">Best Rank</div>
-                <div className="mt-1 text-xl font-black text-neutral-950 font-mono-num">
-                  {bestRank > 0 && bestRank < 9999 ? `#${bestRank}` : '—'}
-                </div>
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
               {/* Left: Top Launch */}
               <div className="lg:col-span-2">

@@ -99,6 +99,7 @@ import { ProductSearchModal, openProductSearchModal } from './components/Product
 import { VerifiedLaunchModal } from './components/VerifiedLaunchModal';
 import { useSmartStickyTop } from './utils/useSmartStickyTop';
 import { WeeklyLaunchView } from './components/WeeklyLaunchView';
+import { CenterWeekTopBar } from './components/CenterWeekTopBar';
 import { BestOfSection } from './components/BestOfSection';
 import { ProductLogo } from './components/ProductLogo';
 import { SkeletonRows, SkeletonGrid, SkeletonTile } from './components/SkeletonCard';
@@ -2318,6 +2319,11 @@ export default function App() {
         }
       }
     } catch (err) {
+      setSubmissions((prev) => {
+        const rolledBack = prev.filter((s) => s.id !== subId);
+        saveSubmissionsToStorage(rolledBack);
+        return rolledBack;
+      });
       console.error('Error syncing submission to remote DB:', err);
       throw err;
     }
@@ -2427,7 +2433,7 @@ export default function App() {
       } catch { }
     }
 
-    // Notify submitter that their listing is live
+    // Notify submitter that their listing is approved (and scheduled or live)
     if (fullSub.backerEmail) {
       const slug = getProductSlug(productToSync || { id: listingId, name: fullSub.name });
       void sendEmailNotification({
@@ -2438,6 +2444,8 @@ export default function App() {
           productName: fullSub.name,
           slug,
           isVerified: Boolean(productToSync?.verified ?? fullSub.verified),
+          scheduledLaunchWeek: productToSync?.scheduledLaunchWeek ?? fullSub.scheduledLaunchWeek,
+          scheduledLaunchDate: productToSync?.scheduledLaunchDate ?? fullSub.scheduledLaunchDate,
         },
       });
     }
@@ -3698,7 +3706,14 @@ export default function App() {
   // every route that renders the header needs the modal mounted too. Without
   // this, "Claim spot" on routes like /profile or /trending flipped the state
   // but rendered nothing until the user navigated to a route that mounted it.
-  const [isChristmasPromoDismissed, setIsChristmasPromoDismissed] = useState(false);
+  const [isChristmasPromoDismissed, setIsChristmasPromoDismissed] = useState(() => {
+    try {
+      const dismissedAt = Number(localStorage.getItem('topsaas_xmas_banner_dismissed_at'));
+      return Number.isFinite(dismissedAt) && dismissedAt > 0;
+    } catch {
+      return false;
+    }
+  });
   const [isVerifiedLaunchModalOpen, setIsVerifiedLaunchModalOpen] = useState(false);
 
   const dismissChristmasPromo = () => {
@@ -3822,6 +3837,23 @@ export default function App() {
     </>
   );
 
+  const unverifiedUserStartup = React.useMemo(() => {
+    if (!user) return null;
+    const email = user.email?.trim().toLowerCase();
+    const isOwner = (submittedBy?: string, backerEmail?: string) =>
+      Boolean((submittedBy && submittedBy === user.id) || (backerEmail && email && backerEmail.trim().toLowerCase() === email));
+
+    const unverifiedProd = products.find((p) => !p.verified && isOwner(p.submittedBy));
+    if (unverifiedProd) {
+      return { name: unverifiedProd.name, logoUrl: unverifiedProd.logoUrl, url: unverifiedProd.url };
+    }
+    const unverifiedSub = submissions.find((s) => !s.verified && isOwner(s.submittedBy, s.backerEmail));
+    if (unverifiedSub) {
+      return { name: unverifiedSub.name, logoUrl: unverifiedSub.logoUrl, url: unverifiedSub.url };
+    }
+    return null;
+  }, [user, products, submissions]);
+
   // Shared directory side-rail chrome (fixed left & right rails + scrollable center) used throughout the app
   const renderDirectoryRailsChrome = (
     page: React.ReactNode,
@@ -3831,7 +3863,7 @@ export default function App() {
     <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-0 ${promoRootClass}`}>
       {christmasPromoBanner}
       {railHeader}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-0 focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1320px] 2xl:max-w-[1440px] px-4 sm:px-8 xl:px-16 2xl:px-24 flex-1 pt-1 sm:pt-2 pb-0 focus:outline-hidden">
         <HeroSponsorRails navRail={globalSideNav}
           hideMobileSponsor={options?.hideMobileSponsor}
           enabled={sponsorRailsEnabled}
@@ -3840,6 +3872,7 @@ export default function App() {
           lastWeekLabel={lastWeekInfo?.label}
           onNavigateToDirectory={() => handleTabChange('product-directory')}
           onGoToMyLaunches={handleGoToVerifiedLaunch}
+          unverifiedStartup={unverifiedUserStartup}
           soundEnabled={soundEnabled}
           isLoading={!productsLoaded}
           onTrackClick={handleTrackClick}
@@ -4064,7 +4097,7 @@ export default function App() {
           <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
             {christmasPromoBanner}
             {railHeader}
-            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
+            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1320px] 2xl:max-w-[1440px] px-4 sm:px-8 xl:px-16 2xl:px-24 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
               <HeroSponsorRails navRail={globalSideNav}
                 enabled={sponsorRailsEnabled}
                 sponsors={activeRailSponsors}
@@ -4092,7 +4125,7 @@ export default function App() {
         <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
           {christmasPromoBanner}
           {railHeader}
-          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1320px] 2xl:max-w-[1440px] px-4 sm:px-8 xl:px-16 2xl:px-24 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
             <HeroSponsorRails navRail={globalSideNav}
               enabled={sponsorRailsEnabled}
               sponsors={activeRailSponsors}
@@ -4100,6 +4133,7 @@ export default function App() {
               lastWeekLabel={lastWeekInfo?.label}
               onNavigateToDirectory={() => handleTabChange('product-directory')}
               onGoToMyLaunches={handleGoToVerifiedLaunch}
+              unverifiedStartup={unverifiedUserStartup}
               soundEnabled={soundEnabled}
               isLoading={!productsLoaded}
               onTrackClick={handleTrackClick}
@@ -4158,7 +4192,7 @@ export default function App() {
       <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between font-sans pb-0 ${promoRootClass}`}>
         {christmasPromoBanner}
         {railHeader}
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1320px] 2xl:max-w-[1440px] px-4 sm:px-8 xl:px-16 2xl:px-24 flex-1 pt-1 sm:pt-2 pb-6 xl:pb-0 focus:outline-hidden">
           <HeroSponsorRails navRail={globalSideNav}
             enabled={sponsorRailsEnabled}
             sponsors={activeRailSponsors}
@@ -4166,6 +4200,7 @@ export default function App() {
             lastWeekLabel={lastWeekInfo?.label}
             onNavigateToDirectory={() => handleTabChange('product-directory')}
             onGoToMyLaunches={handleGoToVerifiedLaunch}
+            unverifiedStartup={unverifiedUserStartup}
             soundEnabled={soundEnabled}
             isLoading={!productsLoaded}
             onTrackClick={handleTrackClick}
@@ -4772,7 +4807,7 @@ export default function App() {
       {christmasPromoBanner}
       {railHeader}
       {/* Main Content Area */}
-      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] 2xl:max-w-[1600px] px-4 sm:px-6 xl:px-10 2xl:px-16 flex-1 pt-1 sm:pt-2 pb-16 xl:pb-0 focus:outline-hidden">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-[1320px] 2xl:max-w-[1440px] px-4 sm:px-8 xl:px-16 2xl:px-24 flex-1 pt-1 sm:pt-2 pb-16 xl:pb-0 focus:outline-hidden">
 
         {activeTab === 'saas-ideas' ? (
           <HeroSponsorRails navRail={globalSideNav}
@@ -4782,6 +4817,7 @@ export default function App() {
             lastWeekLabel={lastWeekInfo?.label}
             onNavigateToDirectory={() => handleTabChange('product-directory')}
             onGoToMyLaunches={handleGoToVerifiedLaunch}
+            unverifiedStartup={unverifiedUserStartup}
             soundEnabled={soundEnabled}
             isLoading={!productsLoaded}
             onTrackClick={handleTrackClick}
@@ -4866,6 +4902,7 @@ export default function App() {
               lastWeekLabel={lastWeekInfo?.label}
               onNavigateToDirectory={() => handleTabChange('product-directory')}
               onGoToMyLaunches={handleGoToVerifiedLaunch}
+              unverifiedStartup={unverifiedUserStartup}
               soundEnabled={soundEnabled}
               isLoading={!productsLoaded}
               onTrackClick={handleTrackClick}
@@ -4919,6 +4956,17 @@ export default function App() {
                 />
               }
             >
+              <CenterWeekTopBar
+                selectedWeek={selectedWeek}
+                onSelectWeek={(w) => {
+                  setSelectedWeek(w);
+                  setCurrentPage(1);
+                }}
+                launchCount={selectedWeek ? weekScopedProducts.length : undefined}
+                soundEnabled={soundEnabled}
+                className="hidden xl:block"
+              />
+
               <HomeHero
                 totalProducts={directoryProducts.length}
                 totalCategories={directoryCategories.length}
@@ -4943,29 +4991,17 @@ export default function App() {
               {/* ── Directory board: centered ranked list within sponsor rails ── */}
               <section
                 id="leaderboard-section"
-                className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs mt-4"
+                className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto overflow-hidden rounded-none sm:rounded-3xl border-y sm:border border-neutral-200/90 bg-surface p-3 sm:p-4 xl:px-5 xl:-mx-5 xl:rounded-none xl:border-x-0 xl:shadow-none shadow-none sm:shadow-xs mt-3"
               >
-                <div className="w-full space-y-4">
-                  {/* Header row: title + weekly dropdown on one line */}
-                  <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-neutral-100">
-                    <div className="min-w-0">
-                      <h2 className="truncate text-sm font-extrabold tracking-tight text-neutral-950 sm:text-lg">
-                        {selectedWeek
-                          ? selectedWeek.isCurrent
-                            ? "This Week's Launches"
-                            : `${selectedWeek.label} Launches`
-                          : 'All-Time Leaderboard'}
-                      </h2>
-                    </div>
-                    <WeeklyLaunchView
-                      selectedWeek={selectedWeek}
-                      onSelectWeek={(w) => {
-                        setSelectedWeek(w);
-                        setCurrentPage(1);
-                      }}
-                      launchCount={selectedWeek ? weekScopedProducts.length : undefined}
-                      soundEnabled={soundEnabled}
-                    />
+                <div className="w-full space-y-3">
+                  <div className="xl:hidden pb-2 border-b border-neutral-100">
+                    <h2 className="truncate text-sm sm:text-base font-extrabold tracking-tight text-neutral-950">
+                      {selectedWeek
+                        ? selectedWeek.isCurrent
+                          ? "This Week's Launches"
+                          : `${selectedWeek.label} Launches`
+                        : 'All-Time Leaderboard'}
+                    </h2>
                   </div>
 
                   {/* Category bar + Steals Only toggle on the same line (right-side edge) */}
@@ -5251,7 +5287,7 @@ export default function App() {
                       {currentPage === 1 && !isEmptyFeatured && (
                         feedFeaturedItems.length > 0 ? (
                           feedFeaturedItems.filter((item) => (featuredPositions[item.id] !== undefined ? featuredPositions[item.id] : featuredPosition) === 0).length > 0 && (
-                            <div className="-mx-4 divide-y divide-neutral-200/80 border-t border-neutral-200/90 sm:-mx-6">
+                            <div className="-mx-3 divide-y divide-neutral-200/80 border-t border-neutral-200/90 sm:-mx-4 xl:-mx-5">
                               {feedFeaturedItems
                                 .filter((item) => (featuredPositions[item.id] !== undefined ? featuredPositions[item.id] : featuredPosition) === 0)
                                 .map((item) => (
@@ -5277,7 +5313,7 @@ export default function App() {
                             </div>
                           )
                         ) : (
-                          <div className="-mx-4 border-t border-neutral-200/90 sm:-mx-6">
+                          <div className="-mx-3 border-t border-neutral-200/90 sm:-mx-4 xl:-mx-5">
                             <SponsorTile
                               joined
                               soundEnabled={soundEnabled}
@@ -5328,9 +5364,9 @@ export default function App() {
 
                         return blocks.map((block, blockIndex) => {
                           const isLastBlock = blockIndex === blocks.length - 1;
-                          const bleedClass = `-mx-4 border-t border-neutral-200/90 sm:-mx-6 ${
+                          const bleedClass = `-mx-3 border-t border-neutral-200/90 sm:-mx-4 xl:-mx-5 ${
                             isLastBlock && totalPages <= 1
-                              ? '-mb-4 [&>*:last-child]:rounded-b-[31px] sm:-mb-6'
+                              ? '-mb-3 [&>*:last-child]:rounded-b-[23px] xl:[&>*:last-child]:rounded-b-none sm:-mb-4'
                               : ''
                           }`;
 
@@ -5424,7 +5460,7 @@ export default function App() {
               </section>
 
               {/* ── Latest blog posts (horizontal) ── */}
-              <section className="w-full rounded-3xl border border-neutral-200/90 bg-surface p-4 sm:p-6 shadow-xs mt-4">
+              <section className="w-auto -mx-4 sm:mx-0 sm:w-full xl:w-auto overflow-hidden rounded-none sm:rounded-3xl xl:rounded-none border-y sm:border border-neutral-200/90 xl:border-x-0 bg-surface px-3 py-4 sm:p-6 xl:px-5 xl:-mx-5 shadow-none sm:shadow-xs xl:shadow-none mt-4">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-neutral-100">
                   <h2 className="text-sm font-extrabold tracking-tight text-neutral-950 sm:text-lg">
                     Latest from the blog

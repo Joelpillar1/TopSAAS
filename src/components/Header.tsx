@@ -181,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header id="main-header" className="w-full border-b border-neutral-200 bg-surface/90 backdrop-blur-md">
-      <div className="mx-auto max-w-[1440px] 2xl:max-w-[1600px] px-4 py-2.5 sm:px-6 xl:px-10 2xl:px-16">
+      <div className="mx-auto max-w-[1320px] 2xl:max-w-[1440px] px-4 py-2.5 sm:px-8 xl:px-16 2xl:px-24">
         <div className="flex items-center justify-between gap-3">
           {/* Left: Logo */}
           <a

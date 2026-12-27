@@ -94,7 +94,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
       .slice(0, 12);
   }, [products]);
 
-  const footerClassName = ['mt-10 border-t border-neutral-200 bg-surface overflow-hidden', extraClasses]
+  const footerClassName = ['mt-10 xl:-mx-5 xl:px-5 border-t border-neutral-200 bg-surface overflow-hidden', extraClasses]
     .filter(Boolean)
     .join(' ');
 
@@ -103,7 +103,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
       {popularCategories.length > 0 && (
         <section
           aria-label="Popular categories"
-          className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-8 pb-2"
+          className="mx-auto w-full xl:w-auto xl:-mx-5 xl:px-5 xl:border-t xl:border-neutral-200/90 max-w-7xl px-4 sm:px-6 pt-8 pb-2"
         >
           <h3 className="text-xs sm:text-sm font-bold text-neutral-900 mb-4">
             Popular categories:
