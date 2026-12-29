@@ -213,8 +213,8 @@ function websiteDomainKey(raw: string): string {
 
 const duplicateListingMessage = (name?: string) =>
   name
-    ? `"${name}" is already listed on TopSAAS. Each website can only be listed once.`
-    : 'This website is already listed on TopSAAS. Each website can only be listed once.';
+    ? `"${name}" is already submitted or listed on TopSAAS. You cannot submit the same product twice unless you relaunch it.`
+    : 'This website is already submitted or listed on TopSAAS. You cannot submit the same product twice unless you relaunch it.';
 
 /**
  * Read an image file and return a compressed data URL.
@@ -363,14 +363,20 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [banner, setBanner] = useState<string | null>(null);
 
-  // A website can only be listed once. Match the entered URL against the live
-  // directory so the user is told before they fill in the rest of the form.
+  // A website can only be submitted/listed once (unless relaunching). Match the entered
+  // domain against both live directory products and non-rejected submissions.
   const duplicateListing = useMemo(() => {
     const key = websiteDomainKey(form.url);
     if (!key) return null;
-    const match = products.find((p) => websiteDomainKey(p.url) === key);
-    return match ? { id: match.id, name: match.name } : null;
-  }, [form.url, products]);
+    const matchProd = products.find(
+      (p) => !isSponsorOnlyProduct(p) && websiteDomainKey(p.url) === key
+    );
+    if (matchProd) return { id: matchProd.id, name: matchProd.name };
+    const matchSub = submissions.find(
+      (s) => s.status !== 'rejected' && websiteDomainKey(s.url) === key
+    );
+    return matchSub ? { id: matchSub.id, name: matchSub.name } : null;
+  }, [form.url, products, submissions]);
 
   const [step, setStep] = useState<number>(() => (isSignedIn ? loadSavedStep() : 0));
   const [autoRelaunch, setAutoRelaunch] = useState<boolean>(() => {
@@ -1057,44 +1063,73 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
       const isRelaunch = overrideAutoRelaunch !== undefined ? overrideAutoRelaunch : autoRelaunch;
       const isPaid = overridePaid !== undefined ? overridePaid : autoRelaunchPaid;
 
-      // Hard-gate free submissions:
-      // 1) Duplicate URL guard
-      // 2) Global 20/week cap
-      // 3) Per-founder cap: 1 free launch per week (paid Verified Launch / Auto Relaunch bypasses)
-      if (submissionPlan !== 'paid_19' && !isRelaunch) {
-        const normalizeHostPath = (raw: string) => {
-          try {
-            const u = new URL(raw.startsWith('http') ? raw : `https://${raw}`);
-            return `${u.hostname.replace(/^www\./, '').toLowerCase()}${u.pathname.replace(/\/+$/, '').toLowerCase()}`;
-          } catch {
-            return raw.trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
-          }
-        };
-        const targetKey = normalizeHostPath(check.value);
+      // 1) Duplicate product/domain guard (applies to ALL non-relaunch submissions, free or paid)
+      if (!isRelaunch) {
+        const targetDomainKey = websiteDomainKey(check.value);
         const dupSub = submissions.find(
-          (s) => s.status !== 'rejected' && normalizeHostPath(s.url) === targetKey
+          (s) => s.status !== 'rejected' && websiteDomainKey(s.url) === targetDomainKey
         );
         const dupProd = products.find(
-          (p) => !isSponsorOnlyProduct(p) && normalizeHostPath(p.url) === targetKey
+          (p) => !isSponsorOnlyProduct(p) && websiteDomainKey(p.url) === targetDomainKey
         );
-        if (dupSub || dupProd) {
-          setBanner(
-            `This website (${check.value}) is already listed or in review on TopSAAS. Upgrade to Verified Launch (${verifiedPriceLabel}) or Auto Weekly Relaunch if you want to promote it again.`
-          );
+
+        let liveDupName: string | null = dupProd?.name || dupSub?.name || null;
+        if (!liveDupName && targetDomainKey) {
+          try {
+            const [{ data: liveProds }, { data: liveSubs }] = await Promise.all([
+              supabase.from('products').select('name, url, is_sponsor_only'),
+              supabase.from('submissions').select('name, url, status').neq('status', 'rejected'),
+            ]);
+            const liveProdMatch = (liveProds || []).find(
+              (p) => !p.is_sponsor_only && websiteDomainKey(p.url) === targetDomainKey
+            );
+            const liveSubMatch = (liveSubs || []).find(
+              (s) => websiteDomainKey(s.url) === targetDomainKey
+            );
+            liveDupName = liveProdMatch?.name || liveSubMatch?.name || null;
+          } catch {
+            // Fall back to in-memory check + DB trigger
+          }
+        }
+
+        if (liveDupName) {
+          setBanner(duplicateListingMessage(liveDupName));
           playSound('error', soundEnabled);
           setIsSubmitting(false);
           return undefined;
         }
+      }
+
+      // Hard-gate free submissions:
+      // 2) Global 20/week cap
+      // 3) Per-founder cap: 1 free launch per week (paid Verified Launch / Auto Relaunch bypasses)
+      if (submissionPlan !== 'paid_19' && !isRelaunch) {
 
         const liveCounts = await fetchLiveWeeklyLaunchCounts();
         const currentWeekNum = getWeekNumber(Date.now());
 
-        // Gather weeks where this founder already has a free submission/product
+        // Gather weeks where this founder already has a free submission/product,
+        // plus total free launches & whether the founder has any paid/verified history.
         const founderFreeWeeks = new Set<number>();
+        const founderFreeItemKeys = new Set<string>();
+        let isPaidUser = false;
         const cleanUserEmail = userEmail?.trim().toLowerCase() || '';
 
-        const recordWeekIfFree = (weekVal: number | string | null | undefined, createdTs: number | string | null | undefined, verified?: boolean, paid?: boolean) => {
-          if (verified || paid) return;
+        const recordWeekIfFree = (
+          itemId: string | undefined,
+          weekVal: number | string | null | undefined,
+          createdTs: number | string | null | undefined,
+          verified?: boolean,
+          paid?: boolean,
+          pendingPlan?: string | null
+        ) => {
+          if (verified || paid || pendingPlan === 'verified' || pendingPlan === 'relaunch') {
+            isPaidUser = true;
+            return;
+          }
+          if (itemId) {
+            founderFreeItemKeys.add(itemId.replace(/^prod-/, ''));
+          }
           const w = weekVal != null ? Number(weekVal) : (createdTs != null ? getWeekNumber(Number(createdTs)) : null);
           if (w && Number.isFinite(w)) founderFreeWeeks.add(w);
         };
@@ -1105,7 +1140,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
             (userId && s.submittedBy === userId) ||
             (cleanUserEmail && s.backerEmail?.trim().toLowerCase() === cleanUserEmail);
           if (isOwner) {
-            recordWeekIfFree(s.scheduledLaunchWeek, s.submittedAt, s.verified, s.autoRelaunchPaid);
+            recordWeekIfFree(s.id, s.scheduledLaunchWeek, s.submittedAt, s.verified, s.autoRelaunchPaid);
           }
         }
         for (const p of products) {
@@ -1114,30 +1149,62 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
             (userId && p.submittedBy === userId) ||
             (cleanUserEmail && p.sponsorContactEmail?.trim().toLowerCase() === cleanUserEmail);
           if (isOwner) {
-            recordWeekIfFree(p.scheduledLaunchWeek, p.createdAt, p.verified, p.autoRelaunchPaid);
+            if (p.isSponsored) isPaidUser = true;
+            recordWeekIfFree(p.id, p.scheduledLaunchWeek, p.createdAt, p.verified, p.autoRelaunchPaid);
           }
         }
 
-        // Also check live Supabase submissions table in case props are stale
+        // Also check live Supabase submissions & products tables in case props are stale
         if (userId || cleanUserEmail) {
           try {
             const filters: string[] = [];
             if (userId) filters.push(`submitted_by.eq.${userId}`);
             if (cleanUserEmail) filters.push(`backer_email.ilike.${cleanUserEmail}`);
-            const { data: liveOwnerSubs } = await supabase
-              .from('submissions')
-              .select('status, verified, auto_relaunch_paid, scheduled_launch_week, submitted_at')
-              .or(filters.join(','));
+            const [{ data: liveOwnerSubs }, { data: liveOwnerProds }] = await Promise.all([
+              supabase
+                .from('submissions')
+                .select('id, status, verified, auto_relaunch_paid, pending_plan, scheduled_launch_week, submitted_at')
+                .or(filters.join(',')),
+              userId
+                ? supabase
+                    .from('products')
+                    .select('id, verified, auto_relaunch_paid, is_sponsored, is_sponsor_only, scheduled_launch_week, created_at')
+                    .eq('submitted_by', userId)
+                : Promise.resolve({ data: [] }),
+            ]);
             for (const row of liveOwnerSubs || []) {
               if (row.status === 'rejected') continue;
               recordWeekIfFree(
+                row.id,
                 row.scheduled_launch_week,
                 row.submitted_at,
+                Boolean(row.verified),
+                Boolean(row.auto_relaunch_paid),
+                row.pending_plan
+              );
+            }
+            for (const row of liveOwnerProds || []) {
+              if (row.is_sponsor_only) continue;
+              if (row.is_sponsored) isPaidUser = true;
+              recordWeekIfFree(
+                row.id,
+                row.scheduled_launch_week,
+                row.created_at,
                 Boolean(row.verified),
                 Boolean(row.auto_relaunch_paid)
               );
             }
           } catch { }
+        }
+
+        // Enforce 3-free-product cap across all weeks for unpaid accounts
+        if (!isPaidUser && founderFreeItemKeys.size >= 3) {
+          setBanner(
+            `Free accounts are limited to 3 free product launches across different weeks (${founderFreeItemKeys.size}/3 used). Upgrade to Verified Launch (${verifiedPriceLabel}) to submit more products.`
+          );
+          playSound('error', soundEnabled);
+          setIsSubmitting(false);
+          return undefined;
         }
 
         const findFirstOpenWeek = (excludeFounderWeeks: boolean) => {
