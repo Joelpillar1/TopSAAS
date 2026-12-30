@@ -1,6 +1,6 @@
 /**
- * Trackkit Analytics & Revenue Attribution Utilities
- * Dashboard: https://minilytics.trackkit.workers.dev
+ * Revstats Analytics & Revenue Attribution Utilities
+ * Dashboard: https://revstats.space
  * Website ID: 5y6c5l0e536b6o6v
  */
 
@@ -16,8 +16,9 @@ export function getTrackkitAttribution(): TrackkitAttribution {
   if (typeof window === 'undefined') return {};
 
   try {
-    // 1. Check window.trackkit or window.minilytics attribution helper
+    // 1. Check window.revstats (or legacy trackkit/minilytics) attribution helper
     const attr =
+      window.revstats?.attribution?.() ||
       window.trackkit?.attribution?.() ||
       window.minilytics?.attribution?.();
 
@@ -49,12 +50,12 @@ export function getTrackkitAttribution(): TrackkitAttribution {
 }
 
 /**
- * Identify authenticated user in Trackkit
+ * Identify / track authenticated user signup in Revstats
  */
 export function identifyUser(user: { id: string; email?: string | null; name?: string | null }): void {
   if (typeof window === 'undefined') return;
   try {
-    window.trackkit?.('identify', {
+    window.revstats?.('signup', {
       user_id: user.id,
       email: user.email || undefined,
       name: user.name || undefined,
@@ -63,12 +64,12 @@ export function identifyUser(user: { id: string; email?: string | null; name?: s
 }
 
 /**
- * Trigger a Trackkit custom goal
+ * Trigger a Revstats custom goal
  */
 export function trackGoal(goal: string, data?: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
   try {
-    window.trackkit?.('goal', goal, data);
+    window.revstats?.('goal', goal, data);
   } catch {}
 }
 

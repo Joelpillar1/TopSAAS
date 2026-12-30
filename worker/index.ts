@@ -517,7 +517,7 @@ export default {
     const ua = request.headers.get('user-agent') || '';
     if (AI_BOT_RE.test(ua)) {
       ctx.waitUntil(
-        fetch('https://minilytics.trackkit.workers.dev/api/sites/5y6c5l0e536b6o6v/bot', {
+        fetch('https://revstats.space/api/sites/5y6c5l0e536b6o6v/bot', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'User-Agent': ua },
           body: JSON.stringify({ path: url.pathname }),

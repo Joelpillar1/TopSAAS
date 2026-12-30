@@ -72,7 +72,7 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
     });
     playSound('success', soundEnabled);
     try {
-      window.trackkit?.('goal', 'payment_success', {
+      window.revstats?.('goal', 'payment_success', {
         plan: planParam || undefined,
         product: productParam || undefined,
       });

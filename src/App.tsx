@@ -1504,7 +1504,7 @@ export default function App() {
       setAuthLoaded(true);
       if (session?.user) {
         saveUserProfile(session.user);
-        window.trackkit?.('identify', {
+        window.revstats?.('signup', {
           user_id: session.user.id,
           email: session.user.email,
           name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || '',
@@ -1518,13 +1518,13 @@ export default function App() {
       setUser(session?.user ?? null);
       if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
         saveUserProfile(session.user);
-        window.trackkit?.('identify', {
+        window.revstats?.('signup', {
           user_id: session.user.id,
           email: session.user.email,
           name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || '',
         });
         if (event === 'SIGNED_IN') {
-          window.trackkit?.('goal', 'signup_completed');
+          window.revstats?.('goal', 'signup_completed');
           const syncKey = `topsaas_systeme_synced_${session.user.id}`;
           const alreadySynced = typeof window !== 'undefined' && localStorage.getItem(syncKey) === '1';
           const optedIn =

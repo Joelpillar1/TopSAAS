@@ -373,6 +373,7 @@ export const Header: React.FC<HeaderProps> = ({
                 /* Sign in */
                 <button
                   type="button"
+                  data-ml-signup
                   data-ml-goal="signup_click"
                   onClick={onSignIn}
                   className="btn-secondary flex items-center gap-2 rounded-lg border border-neutral-200 bg-surface px-3.5 py-2 text-xs font-bold text-neutral-800 hover:border-neutral-300 hover:bg-neutral-50 transition-all cursor-pointer shadow-2xs active:scale-[0.98]"
@@ -591,7 +592,8 @@ export const Header: React.FC<HeaderProps> = ({
                       ) : (
                         <button
                           type="button"
-                          data-ml-goal="signup_click"
+                          data-ml-signup
+                  data-ml-goal="signup_click"
                           onClick={() => {
                             onSignIn?.();
                             closeMenu();

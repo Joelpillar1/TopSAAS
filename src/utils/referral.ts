@@ -123,9 +123,9 @@ export function trackOutboundClick(
     incrementProductClicksDirect(productId).catch(() => {});
   }
 
-  // 3. Emit Trackkit goal
+  // 3. Emit Revstats goal
   try {
-    window.trackkit?.('goal', 'outbound_click', {
+    window.revstats?.('goal', 'outbound_click', {
       product_id: productId,
       product_name: productName || undefined,
       url: url,

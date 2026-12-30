@@ -438,6 +438,7 @@ export const SignInModal: React.FC<SignInModalProps> = ({
 
           <button
             type="button"
+            data-ml-signup
             data-ml-goal="signup_click"
             onClick={() => onSignIn(subscribeToUpdates)}
             className="btn-secondary w-full py-3 px-4 text-sm font-bold"

@@ -361,6 +361,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
         ) : (
           <button
             type="button"
+            data-ml-signup
             data-ml-goal="signup_click"
             onClick={() => {
               playSound('click', soundEnabled);

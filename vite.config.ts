@@ -19,7 +19,7 @@ function apiDevServerPlugin(): Plugin {
         const AI_BOT_RE = /chatgpt-user|gptbot|claudebot|claude-web|perplexitybot|google-extended|deepseek|bytespider|applebot-extended/i;
         const ua = (req.headers['user-agent'] as string) || '';
         if (AI_BOT_RE.test(ua)) {
-          fetch('https://minilytics.trackkit.workers.dev/api/sites/5y6c5l0e536b6o6v/bot', {
+          fetch('https://revstats.space/api/sites/5y6c5l0e536b6o6v/bot', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'User-Agent': ua },
             body: JSON.stringify({ path: req.url || '/' }),
