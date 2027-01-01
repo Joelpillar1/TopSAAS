@@ -1652,7 +1652,8 @@ export async function getGlobalFeaturedProduct(forceFresh = false): Promise<Feat
       const positionsRow = data.find((r) => r.key === FEATURED_POSITIONS_MAP_KEY);
 
       const rawVal = idRow?.value;
-      const expiresAt = expRow?.value ? parseInt(expRow.value, 10) : null;
+      const parsedExp = expRow?.value ? parseInt(expRow.value, 10) : NaN;
+      const expiresAt = Number.isFinite(parsedExp) && parsedExp > 0 ? parsedExp : null;
       const posVal = posRow?.value ? parseInt(posRow.value, 10) : 0;
       const position = !isNaN(posVal) && posVal >= 0 ? posVal : 0;
 
@@ -1778,34 +1779,40 @@ export async function setGlobalFeaturedProducts(
     ? normalizedIds[0]
     : (mode === 'empty' ? 'empty' : 'default');
 
-  // 1. Sync to local storage
+  // 1. Sync to local storage (always clear any stale expiry when admin sets featured products)
   try {
     localStorage.setItem(LOCAL_FEATURED_PRODUCTS_KEY, JSON.stringify(normalizedIds));
+    localStorage.removeItem('topsaas_featured_expiry');
     if (positions) {
       localStorage.setItem(LOCAL_FEATURED_POSITIONS_MAP_KEY, JSON.stringify(positions));
     }
     if (primaryId === 'default') {
       localStorage.removeItem('topsaas_featured_product');
-      localStorage.removeItem('topsaas_featured_expiry');
     } else {
       localStorage.setItem('topsaas_featured_product', primaryId);
     }
   } catch { }
 
-  // 2. Sync to Supabase site_settings
+  // 2. Sync to Supabase site_settings (reset stale featured_expires_at to 0 so new picks persist)
   try {
-    const upserts: Array<{ key: string; value: string; description?: string }> = [
-      { key: FEATURED_PRODUCTS_KEY, value: JSON.stringify(normalizedIds), description: 'List of featured product IDs in priority order' },
-      { key: 'featured_product_id', value: primaryId, description: 'Primary featured product ID or default/empty' },
+    const nowIso = new Date().toISOString();
+    const upserts: Array<{ key: string; value: string; description?: string; updated_at?: string }> = [
+      { key: FEATURED_PRODUCTS_KEY, value: JSON.stringify(normalizedIds), description: 'List of featured product IDs in priority order', updated_at: nowIso },
+      { key: 'featured_product_id', value: primaryId, description: 'Primary featured product ID or default/empty', updated_at: nowIso },
+      { key: 'featured_expires_at', value: '0', description: 'Featured product expiry timestamp (0 = no expiry)', updated_at: nowIso },
     ];
     if (positions) {
       upserts.push({
         key: FEATURED_POSITIONS_MAP_KEY,
         value: JSON.stringify(positions),
         description: 'Per-product listing position map for featured cards',
+        updated_at: nowIso,
       });
     }
-    await supabase.from('site_settings').upsert(upserts);
+    const { error } = await supabase.from('site_settings').upsert(upserts);
+    if (error) {
+      console.warn('setGlobalFeaturedProducts upsert error:', error.message || error);
+    }
   } catch (err) {
     console.warn('setGlobalFeaturedProducts error:', err);
   }

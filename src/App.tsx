@@ -3018,6 +3018,7 @@ export default function App() {
     setFeaturedProductIds(ids);
     const primary = ids.length > 0 ? ids[0] : (mode === 'empty' ? 'empty' : null);
     setFeaturedProductId(primary);
+    setFeaturedExpiresAt(null);
     playSound('click', soundEnabled);
     await setGlobalFeaturedProducts(ids, mode);
   };
