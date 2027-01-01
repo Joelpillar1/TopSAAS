@@ -119,7 +119,7 @@ export const SiteReviewWidget: React.FC<SiteReviewWidgetProps> = ({ user, soundE
       return;
     }
     if (trimmedContent.length < 10) {
-      setError('Please write a little more â€” at least 10 characters.');
+      setError('Please write a little more — at least 10 characters.');
       return;
     }
 
@@ -153,12 +153,12 @@ export const SiteReviewWidget: React.FC<SiteReviewWidgetProps> = ({ user, soundE
           type="button"
           onClick={openModal}
           aria-label="Write a review"
-          className="group relative flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-ink-950 text-white shadow-[0_10px_30px_rgba(0,0,0,0.38)] ring-1 ring-black/5 transition-all duration-200 hover:scale-[1.05] hover:bg-ink-900 active:scale-[0.97] cursor-pointer"
+          className="group relative flex h-14 w-14 items-center justify-center rounded-full border border-neutral-200 bg-surface text-neutral-950 shadow-[0_10px_28px_rgba(0,0,0,0.14)] ring-1 ring-neutral-950/5 transition-all duration-200 hover:scale-[1.05] hover:bg-neutral-100 hover:border-neutral-300 active:scale-[0.97] cursor-pointer"
         >
           <MessageCircle className="h-6 w-6 stroke-[1.8]" aria-hidden="true" />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute right-full mr-3 hidden translate-x-1 items-center whitespace-nowrap rounded-lg bg-ink-950 px-3 py-1.5 text-[11px] font-bold text-white opacity-0 shadow-lg ring-1 ring-white/10 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 sm:flex"
+            className="pointer-events-none absolute right-full mr-3 hidden translate-x-1 items-center whitespace-nowrap rounded-lg border border-neutral-200 bg-surface px-3 py-1.5 text-[11px] font-bold text-neutral-950 opacity-0 shadow-lg transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 sm:flex"
           >
             Write a review
           </span>
@@ -215,7 +215,7 @@ export const SiteReviewWidget: React.FC<SiteReviewWidgetProps> = ({ user, soundE
                     </div>
                     <div className="mt-3 rounded-xl border border-neutral-200 bg-surface p-3.5">
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-950 text-[11px] font-black text-white">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-[11px] font-black text-neutral-50">
                           {getInitials(submittedReview.userName)}
                         </span>
                         <div className="min-w-0">
