@@ -425,6 +425,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                       </a>
                     </div>
                     <a
+                      href="https://www.aidirectori.es/ai-tools/topsaas"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                    >
+                      <img
+                        src="https://cdn.aidirectori.es/ai-tools/badges/dark-mode.png"
+                        alt="AI Directories Badge"
+                        width={180}
+                        height={54}
+                        className="h-8 w-auto sm:h-9"
+                        loading="lazy"
+                        onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                      />
+                    </a>
+                    <a
                       href="https://twelve.tools"
                       target="_blank"
                       rel="noopener"
@@ -895,6 +911,22 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                         <img src="https://daniellaunches.com/badge-light.svg" alt="Featured on DanielLaunches" width="220" height="48" />
                       </a>
                     </div>
+                    <a
+                      href="https://www.aidirectori.es/ai-tools/topsaas"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-opacity hover:opacity-80 inline-flex items-center shrink-0"
+                    >
+                      <img
+                        src="https://cdn.aidirectori.es/ai-tools/badges/dark-mode.png"
+                        alt="AI Directories Badge"
+                        width={180}
+                        height={54}
+                        className="h-8 w-auto sm:h-9"
+                        loading="lazy"
+                        onError={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+                      />
+                    </a>
                     <a
                       href="https://twelve.tools"
                       target="_blank"
