@@ -103,7 +103,7 @@ export const ChristmasPromoModal: React.FC<ChristmasPromoModalProps> = ({
           <div className="space-y-2 pr-8">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200/80 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-red-600">
               <Gift className="h-3 w-3 shrink-0" />
-              <span>Christmas Promo · Holiday Offer</span>
+              <span>2027 Offer · New Year Deal</span>
             </div>
 
             <h2

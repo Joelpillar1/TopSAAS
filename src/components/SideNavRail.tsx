@@ -192,11 +192,11 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
                   }
                   if (item.tab) onTabChange(item.tab);
                 }}
-                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition-all cursor-pointer ${active
+                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] cursor-pointer ${active
                   ? 'bg-neutral-200 font-bold text-neutral-950 shadow-2xs'
                   : isSubmission
-                    ? 'font-bold text-white bg-ink-800 hover:bg-neutral-700 shadow-xs'
-                    : 'font-semibold text-neutral-600 hover:bg-surface hover:text-neutral-950 hover:shadow-2xs'
+                    ? 'font-bold text-white bg-ink-800 hover:bg-neutral-700 shadow-xs transition-colors duration-100'
+                    : 'font-semibold text-neutral-600 card-menu-hover hover:text-neutral-950'
                   }`}
               >
                 <Icon
@@ -217,7 +217,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
             e.preventDefault();
             onOpenSubmit();
           }}
-          className="btn-primary mt-4 w-full px-4 py-2.5 text-sm font-extrabold"
+          className="btn-primary mt-4 w-full min-h-[48px] px-4 py-3.5 text-sm font-extrabold"
         >
           <span>Launch your startup</span>
           <Rocket className="h-4 w-4 shrink-0" />
@@ -234,7 +234,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
                 playSound('click', soundEnabled);
                 onGoToProfile?.();
               }}
-              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-neutral-50 cursor-pointer"
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2 text-left card-menu-hover cursor-pointer"
               title="Open profile"
             >
               {avatarUrl ? (
@@ -268,9 +268,9 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
                 aria-expanded={accountMenuOpen}
                 aria-label="Account menu"
                 title="Account menu"
-                className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-xl transition-colors cursor-pointer ${accountMenuOpen
+                className={`flex h-9 w-8 shrink-0 items-center justify-center rounded-xl cursor-pointer ${accountMenuOpen
                   ? 'bg-neutral-100 text-neutral-950'
-                  : 'text-neutral-400 hover:bg-neutral-50 hover:text-neutral-700'
+                  : 'text-neutral-400 card-menu-hover hover:text-neutral-700'
                   }`}
               >
                 <Ellipsis className="h-4 w-4" />
@@ -286,7 +286,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => goToProfileTab('live')}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 card-menu-hover hover:text-neutral-950 cursor-pointer"
                     >
                       <Rocket className="h-4 w-4 text-neutral-400 shrink-0" />
                       <span>My Launches</span>
@@ -295,7 +295,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => goToProfileTab('pending')}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 card-menu-hover hover:text-neutral-950 cursor-pointer"
                     >
                       <Folder className="h-4 w-4 text-neutral-400 shrink-0" />
                       <span>Directory Submissions</span>
@@ -304,7 +304,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => goToProfileTab('overview')}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 card-menu-hover hover:text-neutral-950 cursor-pointer"
                     >
                       <UserIcon className="h-4 w-4 text-neutral-400 shrink-0" />
                       <span>My Profile</span>
@@ -313,7 +313,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => goToProfileTab('profile')}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-neutral-700 card-menu-hover hover:text-neutral-950 cursor-pointer"
                     >
                       <Settings className="h-4 w-4 text-neutral-400 shrink-0" />
                       <span>Settings</span>
@@ -355,7 +355,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
               sponsors={sponsors}
               onOpenProfileTab={(tab) => onGoToProfile?.(tab)}
               placement="top-left"
-              buttonClassName="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-surface text-neutral-600 shadow-2xs transition-colors hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-950 cursor-pointer"
+              buttonClassName="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-surface text-neutral-600 shadow-2xs card-menu-hover hover:border-neutral-300 hover:text-neutral-950 cursor-pointer"
             />
           </div>
         ) : (

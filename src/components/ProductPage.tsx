@@ -43,6 +43,7 @@ import {
   Download,
   ArrowUpRight,
   Triangle,
+  Eye,
 } from 'lucide-react';
 import { playSound } from '../utils/sound';
 import { ProductLogo } from './ProductLogo';
@@ -60,6 +61,14 @@ import { formatOutboundUrl, trackOutboundClick } from '../utils/referral';
 import { redirectToCheckout } from '../utils/whop';
 import { getWeekInfo, getWeekByNumber, isInWeek } from '../utils/weeks';
 import { navigateTo, scrollMainToTop } from '../utils/nav';
+import {
+  fetchClickEvents,
+  fetchProductViewCount,
+  fetchUpvoteEvents,
+  fetchViewEvents,
+  incrementProductViewsDirect,
+} from '../utils/db';
+import type { ClickEvent, UpvoteEvent, ViewEvent } from '../utils/db';
 
 function getVideoEmbedUrl(url?: string): { type: 'iframe' | 'video' | 'link'; embedUrl: string } | null {
   if (!url) return null;
@@ -239,6 +248,7 @@ interface ProductPageProps {
   comments: Comment[];
   soundEnabled: boolean;
   isSignedIn?: boolean;
+  isAdmin?: boolean;
   userName?: string;
   userEmail?: string;
   userAvatar?: string;
@@ -264,6 +274,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   comments,
   soundEnabled,
   isSignedIn = false,
+  isAdmin = false,
   userName,
   userEmail,
   userAvatar,
@@ -281,7 +292,129 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   isProductUpvotedFn,
   onOpenFeaturedSpotModal,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'discussion'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'discussion' | 'analytics'>('overview');
+  const isAdminViewer = Boolean(
+    isAdmin || userEmail?.trim().toLowerCase() === 'joelpillar88@gmail.com'
+  );
+  const [analyticsRange, setAnalyticsRange] = useState<7 | 30 | 90>(30);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [viewTotal, setViewTotal] = useState<number | null>(null);
+  const [viewEvents, setViewEvents] = useState<ViewEvent[]>([]);
+  const [upvoteEvents, setUpvoteEvents] = useState<UpvoteEvent[]>([]);
+  const [clickEvents, setClickEvents] = useState<ClickEvent[]>([]);
+
+  // Record one listing page visit per session (no-op before migration 056 runs)
+  useEffect(() => {
+    if (!product?.id || product.id.startsWith('spn_')) return;
+    const key = `topsaas_viewed_${product.id}`;
+    try {
+      if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(key)) return;
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, '1');
+    } catch {}
+    incrementProductViewsDirect(product.id).then((count) => {
+      if (typeof count === 'number') setViewTotal(count);
+    }).catch(() => {});
+  }, [product?.id]);
+
+  // Load startup-specific analytics events only for admin viewing the Analytics tab
+  useEffect(() => {
+    if (!isAdminViewer || activeTab !== 'analytics' || !product?.id) return;
+    let alive = true;
+    setAnalyticsLoading(true);
+    Promise.all([
+      fetchProductViewCount(product.id),
+      fetchViewEvents([product.id], true),
+      fetchUpvoteEvents([product.id], true),
+      fetchClickEvents([product.id], true),
+    ])
+      .then(([totalViews, vRows, uRows, cRows]) => {
+        if (!alive) return;
+        setViewTotal(totalViews);
+        setViewEvents(vRows);
+        setUpvoteEvents(uRows);
+        setClickEvents(cRows);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setAnalyticsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [isAdminViewer, activeTab, product?.id]);
+
+  const adminStartupAnalytics = useMemo(() => {
+    const dayMs = 86_400_000;
+    const now = Date.now();
+    const todayStart = new Date();
+    todayStart.setUTCHours(0, 0, 0, 0);
+    const startMs = todayStart.getTime() - (analyticsRange - 1) * dayMs;
+
+    const inRange = (ts: number) => ts >= startMs && ts <= now + dayMs;
+    const rangeViews = viewEvents.filter((e) => inRange(e.createdAt));
+    const rangeUpvotes = upvoteEvents.filter((e) => inRange(e.createdAt));
+    const rangeClicks = clickEvents.filter((e) => inRange(e.createdAt));
+
+    const buckets = Array.from({ length: analyticsRange }, (_, i) => {
+      const bucketStart = startMs + i * dayMs;
+      const bucketEnd = bucketStart + dayMs;
+      const label = new Date(bucketStart).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+      });
+      return {
+        label,
+        views: rangeViews.filter((e) => e.createdAt >= bucketStart && e.createdAt < bucketEnd).length,
+        upvotes: rangeUpvotes.filter((e) => e.createdAt >= bucketStart && e.createdAt < bucketEnd).length,
+        clicks: rangeClicks.filter((e) => e.createdAt >= bucketStart && e.createdAt < bucketEnd).length,
+      };
+    });
+
+    const maxBucketTotal = Math.max(
+      1,
+      ...buckets.map((b) => b.views + b.upvotes + b.clicks)
+    );
+
+    const totalUpvotes = product.upvotes ?? 0;
+    const totalClicks = product.clicks ?? 0;
+    const resolvedTotalViews =
+      typeof viewTotal === 'number' ? viewTotal : viewEvents.length;
+    const ctr =
+      resolvedTotalViews > 0
+        ? `${((totalClicks / resolvedTotalViews) * 100).toFixed(1)}%`
+        : '—';
+    const clicksPerUpvote =
+      totalUpvotes > 0 ? `${(totalClicks / totalUpvotes).toFixed(2)}x` : '—';
+
+    const rankedAll = [...allProducts].sort((a, b) => (b.upvotes ?? 0) - (a.upvotes ?? 0));
+    const overallRank = rankedAll.findIndex((p) => p.id === product.id) + 1;
+    const primaryCat = (product.category || '').split(',')[0]?.trim();
+    const catPeers = primaryCat
+      ? rankedAll.filter((p) => (p.category || '').toLowerCase().includes(primaryCat.toLowerCase()))
+      : [];
+    const categoryRank = primaryCat
+      ? catPeers.findIndex((p) => p.id === product.id) + 1
+      : 0;
+
+    return {
+      resolvedTotalViews,
+      totalUpvotes,
+      totalClicks,
+      periodViews: rangeViews.length,
+      periodUpvotes: rangeUpvotes.length,
+      periodClicks: rangeClicks.length,
+      ctr,
+      clicksPerUpvote,
+      buckets,
+      maxBucketTotal,
+      overallRank,
+      totalListed: rankedAll.length,
+      categoryRank,
+      categoryTotal: catPeers.length,
+      primaryCat,
+    };
+  }, [allProducts, analyticsRange, clickEvents, product.category, product.clicks, product.id, product.upvotes, upvoteEvents, viewEvents, viewTotal]);
   const [commentText, setCommentText] = useState('');
   const [commentUpvotes, setCommentUpvotes] = useState<Record<string, number>>({});
   const [likedComments, setLikedComments] = useState<Record<string, boolean>>({});
@@ -851,7 +984,11 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2.5 pt-3">
                 {/* Visit website */}
                 <a
-                  href={formatOutboundUrl(product.url, { campaign: 'product_page' })}
+                  href={formatOutboundUrl(product.url, {
+                    campaign: 'product_page',
+                    productId: product.id,
+                    productName: product.name,
+                  })}
                   target="_blank"
                   rel="noopener"
                   onClick={() => {
@@ -974,7 +1111,11 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 )}
 
                 <a
-                  href={formatOutboundUrl(product.offerUrl || product.url, { campaign: 'product_deal' })}
+                  href={formatOutboundUrl(product.offerUrl || product.url, {
+                    campaign: 'product_deal',
+                    productId: product.id,
+                    productName: product.name,
+                  })}
                   target="_blank"
                   rel="noopener"
                   onClick={() => {
@@ -1027,6 +1168,30 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <span>Discussion</span>
                 <span className="text-neutral-400 font-normal font-mono-num">{comments.length}</span>
               </button>
+
+              {isAdminViewer && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'analytics'}
+                  onClick={() => {
+                    playSound('click', soundEnabled);
+                    setActiveTab('analytics');
+                  }}
+                  className={`inline-flex items-center gap-1.5 border-b-2 -mb-px pb-2.5 text-sm transition-colors cursor-pointer ${
+                    activeTab === 'analytics'
+                      ? 'border-neutral-950 text-neutral-950 font-semibold'
+                      : 'border-transparent text-neutral-500 hover:text-neutral-800 font-medium'
+                  }`}
+                >
+                  <BarChart3 className="h-3.5 w-3.5" />
+                  <span>Analytics</span>
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-neutral-100 border border-neutral-200 px-1.5 py-0.5 text-[10px] font-bold text-neutral-500">
+                    <Lock className="h-2.5 w-2.5" />
+                    Admin
+                  </span>
+                </button>
+              )}
 
             </div>
 
@@ -1684,6 +1849,200 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 )}
               </div>
             </div>
+            )}
+
+            {/* Admin-Only Startup Analytics Tab */}
+            {isAdminViewer && activeTab === 'analytics' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="flex items-center gap-2 text-base font-black text-neutral-950">
+                      <span>{product.name} analytics</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 border border-neutral-200 px-2 py-0.5 text-[10px] font-bold text-neutral-500">
+                        <Lock className="h-2.5 w-2.5" />
+                        Admin only
+                      </span>
+                    </h2>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      Listing visits, upvotes, and outbound clicks{analyticsLoading ? ' · loading…' : ''}.
+                    </p>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1">
+                    {([7, 30, 90] as const).map((days) => (
+                      <button
+                        key={days}
+                        type="button"
+                        onClick={() => {
+                          playSound('click', soundEnabled);
+                          setAnalyticsRange(days);
+                        }}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                          analyticsRange === days
+                            ? 'bg-surface text-neutral-950 shadow-2xs'
+                            : 'text-neutral-500 hover:text-neutral-900'
+                        }`}
+                      >
+                        {days}d
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* KPI Tiles */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="rounded-xl border border-neutral-200 bg-surface p-3.5">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500">
+                      <span>Visits</span>
+                      <Eye className="h-3.5 w-3.5 text-sky-500" />
+                    </div>
+                    <div className="mt-1.5 font-mono-num text-2xl font-black text-neutral-950">
+                      {viewTotal === null && viewEvents.length === 0
+                        ? '—'
+                        : adminStartupAnalytics.resolvedTotalViews.toLocaleString()}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-neutral-400">
+                      {viewTotal === null && viewEvents.length === 0
+                        ? 'Run migration 056'
+                        : `${adminStartupAnalytics.periodViews} in last ${analyticsRange}d`}
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-neutral-200 bg-surface p-3.5">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500">
+                      <span>Upvotes</span>
+                      <ChevronUp className="h-3.5 w-3.5 text-emerald-600" />
+                    </div>
+                    <div className="mt-1.5 font-mono-num text-2xl font-black text-neutral-950">
+                      {adminStartupAnalytics.totalUpvotes.toLocaleString()}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-neutral-400">
+                      {adminStartupAnalytics.periodUpvotes} in last {analyticsRange}d
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-neutral-200 bg-surface p-3.5">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500">
+                      <span>Outbound clicks</span>
+                      <MousePointerClick className="h-3.5 w-3.5 text-violet-600" />
+                    </div>
+                    <div className="mt-1.5 font-mono-num text-2xl font-black text-neutral-950">
+                      {adminStartupAnalytics.totalClicks.toLocaleString()}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-neutral-400">
+                      {adminStartupAnalytics.periodClicks} in last {analyticsRange}d
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-neutral-200 bg-surface p-3.5">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500">
+                      <span>Click rate</span>
+                      <TrendingUp className="h-3.5 w-3.5 text-blue-600" />
+                    </div>
+                    <div className="mt-1.5 font-mono-num text-2xl font-black text-neutral-950">
+                      {adminStartupAnalytics.ctr}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-neutral-400">
+                      {adminStartupAnalytics.clicksPerUpvote} clicks/upvote
+                    </div>
+                  </div>
+                </div>
+
+                {/* Daily Activity Stacked Bar Chart */}
+                <div className="rounded-xl border border-neutral-200 bg-surface p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 className="text-xs font-bold text-neutral-900">
+                      Daily trend (last {analyticsRange} days)
+                    </h3>
+                    <div className="flex items-center gap-3 text-[11px] font-medium text-neutral-500">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-sky-500" />
+                        Visits
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        Upvotes
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-violet-500" />
+                        Clicks
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex h-36 items-end gap-[2px] sm:gap-1 pt-2 border-b border-neutral-200">
+                    {adminStartupAnalytics.buckets.map((bucket) => {
+                      const total = bucket.views + bucket.upvotes + bucket.clicks;
+                      const heightPct = total > 0 ? Math.max(6, Math.round((total / adminStartupAnalytics.maxBucketTotal) * 100)) : 2;
+                      const vShare = total > 0 ? (bucket.views / total) * 100 : 0;
+                      const uShare = total > 0 ? (bucket.upvotes / total) * 100 : 0;
+                      const cShare = total > 0 ? (bucket.clicks / total) * 100 : 0;
+                      return (
+                        <div
+                          key={bucket.label}
+                          title={`${bucket.label}: ${bucket.views} visits · ${bucket.upvotes} upvotes · ${bucket.clicks} clicks`}
+                          className="group relative flex flex-1 flex-col justify-end h-full min-w-0"
+                        >
+                          <div
+                            className={`w-full overflow-hidden rounded-t-sm flex flex-col justify-end transition-opacity ${
+                              total > 0 ? 'opacity-90 group-hover:opacity-100' : 'bg-neutral-100'
+                            }`}
+                            style={{ height: `${heightPct}%` }}
+                          >
+                            {bucket.clicks > 0 && (
+                              <div className="w-full bg-violet-500" style={{ height: `${cShare}%` }} />
+                            )}
+                            {bucket.upvotes > 0 && (
+                              <div className="w-full bg-emerald-500" style={{ height: `${uShare}%` }} />
+                            )}
+                            {bucket.views > 0 && (
+                              <div className="w-full bg-sky-500" style={{ height: `${vShare}%` }} />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[10px] font-medium text-neutral-400">
+                    <span>{adminStartupAnalytics.buckets[0]?.label}</span>
+                    <span>{adminStartupAnalytics.buckets[adminStartupAnalytics.buckets.length - 1]?.label}</span>
+                  </div>
+                </div>
+
+                {/* Snapshot Metadata */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 px-3 py-2.5">
+                    <div className="text-[10.5px] font-medium text-neutral-500">Overall rank</div>
+                    <div className="font-mono-num font-bold text-neutral-950 mt-0.5">
+                      {adminStartupAnalytics.overallRank > 0
+                        ? `#${adminStartupAnalytics.overallRank} / ${adminStartupAnalytics.totalListed}`
+                        : '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 px-3 py-2.5">
+                    <div className="text-[10.5px] font-medium text-neutral-500">
+                      {adminStartupAnalytics.primaryCat ? `${adminStartupAnalytics.primaryCat} rank` : 'Category rank'}
+                    </div>
+                    <div className="font-mono-num font-bold text-neutral-950 mt-0.5">
+                      {adminStartupAnalytics.categoryRank > 0
+                        ? `#${adminStartupAnalytics.categoryRank} / ${adminStartupAnalytics.categoryTotal}`
+                        : '—'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 px-3 py-2.5">
+                    <div className="text-[10.5px] font-medium text-neutral-500">Comments</div>
+                    <div className="font-mono-num font-bold text-neutral-950 mt-0.5">
+                      {comments.length}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 px-3 py-2.5">
+                    <div className="text-[10.5px] font-medium text-neutral-500">Sponsor ad clicks</div>
+                    <div className="font-mono-num font-bold text-neutral-950 mt-0.5">
+                      {(product.sponsorClicks ?? 0).toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* 2. Quick Access Shortcuts */}

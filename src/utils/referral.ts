@@ -5,10 +5,9 @@
  * 1. Pass `ref=topsaas` and standard UTM tags for tracking in Google Analytics / Plausible / PostHog.
  * 2. Route through a Product-Hunt-style redirect bridge (`/r?url=...`) with HTTP 302
  *    and `Referrer-Policy: strict-origin-when-cross-origin` to guarantee `Referer: https://www.topsaas.space/`.
- * 3. Persist click metrics to the Supabase database and emit Trackkit goals.
+ * 3. Route product DB click persistence exclusively through `/r` (`recordReferralClick`)
+ *    so each real outbound click is counted exactly once (no double/triple counting).
  */
-
-import { incrementProductClicksDirect } from './db';
 
 export interface OutboundOptions {
   campaign?: string; // 'directory' | 'featured' | 'sponsor_rail' | 'deal' | 'drawer'
@@ -92,7 +91,11 @@ export function formatOutboundUrl(
 }
 
 /**
- * Tracks an outbound click: deduplicates by session, persists to Supabase, and triggers Trackkit goals.
+ * Tracks an outbound click on the client side:
+ * - Updates optimistic React state & live feed via `onTrackClick` (and persists sponsor clicks).
+ * - Emits a single Revstats `outbound_click` goal.
+ * Product DB clicks (`products.clicks` + `click_events`) are recorded once server-side
+ * by the `/r` redirect bridge so normal clicks, middle-clicks, and direct links never double-count.
  */
 export function trackOutboundClick(
   productId: string,
@@ -102,28 +105,12 @@ export function trackOutboundClick(
 ): void {
   if (!productId) return;
 
-  // 1. Notify parent handler if provided (for React state & live traffic feed updates)
+  // 1. Notify parent handler if provided (for optimistic UI state, live feed & sponsor clicks)
   try {
     onTrackClick?.(productId, url);
   } catch {}
 
-  // 2. Increment in Supabase database with session deduplication (1 count per session)
-  const sessionKey = `topsaas_clicked_${productId}`;
-  let alreadyClicked = false;
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      alreadyClicked = Boolean(sessionStorage.getItem(sessionKey));
-      if (!alreadyClicked) {
-        sessionStorage.setItem(sessionKey, '1');
-      }
-    }
-  } catch {}
-
-  if (!alreadyClicked) {
-    incrementProductClicksDirect(productId).catch(() => {});
-  }
-
-  // 3. Emit Revstats goal
+  // 2. Emit Revstats goal once
   try {
     window.revstats?.('goal', 'outbound_click', {
       product_id: productId,

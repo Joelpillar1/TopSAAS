@@ -111,9 +111,9 @@ export const ProductRow: React.FC<ProductRowProps> = ({
   };
 
   const joinedGradientStyles: Record<'blue' | 'amber' | 'purple', string> = {
-    blue: 'bg-gradient-to-r from-blue-100/70 via-sky-50/50 to-surface hover:from-blue-100/90 hover:via-sky-50/70',
-    amber: 'bg-gradient-to-r from-amber-100/70 via-yellow-50/50 to-surface hover:from-amber-100/90 hover:via-amber-50/70',
-    purple: 'bg-gradient-to-r from-purple-100/70 via-violet-50/50 to-surface hover:from-purple-100/90 hover:via-violet-50/70',
+    blue: 'bg-gradient-to-r from-blue-100/70 via-sky-50/50 to-surface hover:from-blue-200/70 hover:via-sky-100/70 hover:to-neutral-100',
+    amber: 'bg-gradient-to-r from-amber-100/70 via-yellow-50/50 to-surface hover:from-amber-200/75 hover:via-amber-100/70 hover:to-neutral-100',
+    purple: 'bg-gradient-to-r from-purple-100/70 via-violet-50/50 to-surface hover:from-purple-200/70 hover:via-violet-100/70 hover:to-neutral-100',
   };
 
   const isGoldBadge = Boolean(product.featured || product.isSponsored);
@@ -142,21 +142,21 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         }
       }}
       data-winter-top-card={isTopThree ? product.id : undefined}
-      className={`group relative flex w-full flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 text-left duration-200 ease-out cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 ${
+      className={`group relative flex w-full flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 ${
         isTopThree ? 'overflow-visible' : 'overflow-hidden'
       } ${
         joined
-          ? `px-4 py-4 transition-colors sm:px-6 ${
+          ? `px-4 py-4 sm:px-6 ${
               effectiveGradient !== 'none'
-                ? joinedGradientStyles[effectiveGradient]
-                : 'bg-surface hover:bg-neutral-50/80'
+                ? `${joinedGradientStyles[effectiveGradient]} card-podium-hover`
+                : 'bg-surface card-menu-hover'
             }`
-          : `rounded-2xl border p-3.5 sm:p-4 transition-all ${
+          : `rounded-2xl border p-3.5 sm:p-4 ${
               effectiveGradient !== 'none'
-                ? gradientStyles[effectiveGradient]
+                ? `${gradientStyles[effectiveGradient]} card-podium-hover`
                 : featuredFrame
-                ? 'border-neutral-300/80 bg-gradient-to-r from-neutral-200/65 via-neutral-100/35 to-surface/95 shadow-[0_2px_12px_rgba(0,0,0,0.05)] hover:-translate-y-0.5 hover:border-neutral-400 hover:from-neutral-200/90 hover:via-neutral-100/70 hover:shadow-[0_10px_28px_rgba(0,0,0,0.09)]'
-                : 'border-neutral-200/80 bg-surface shadow-2xs hover:-translate-y-0.5 hover:border-blue-300/80 hover:bg-neutral-100/80 hover:shadow-[0_10px_28px_-6px_rgba(37,99,235,0.12),0_4px_12px_-2px_rgba(0,0,0,0.05)]'
+                ? 'border-neutral-300/80 bg-gradient-to-r from-neutral-200/65 via-neutral-100/35 to-surface/95 shadow-[0_2px_12px_rgba(0,0,0,0.05)] hover:border-neutral-400 card-tray-hover'
+                : 'border-neutral-200/80 bg-surface shadow-2xs hover:border-neutral-300 card-menu-hover'
             }`
       }`}
     >

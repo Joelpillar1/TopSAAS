@@ -1007,7 +1007,7 @@ function expandEventProductIds(productIds?: string[]): string[] | null {
 
 /** Read dated rows from an event table, newest window only, cached for 5 minutes. */
 async function fetchEventRows(
-  table: 'upvotes' | 'click_events',
+  table: 'upvotes' | 'click_events' | 'product_views',
   productIds?: string[],
   forceFresh = false
 ): Promise<{ productId: string; createdAt: number }[]> {
@@ -1079,6 +1079,59 @@ export async function fetchClickEvents(productIds?: string[], forceFresh = false
     return await fetchEventRows('click_events', productIds, forceFresh);
   } catch {
     return [];
+  }
+}
+
+export interface ViewEvent {
+  productId: string;
+  createdAt: number;
+}
+
+/**
+ * Raw listing page view rows with their timestamps. Created by migration 056;
+ * before it runs the query fails cleanly and returns an empty array.
+ */
+export async function fetchViewEvents(productIds?: string[], forceFresh = false): Promise<ViewEvent[]> {
+  try {
+    return await fetchEventRows('product_views', productIds, forceFresh);
+  } catch {
+    return [];
+  }
+}
+
+/** Record a listing page visit atomically via RPC (no-op before migration 056 runs). */
+export async function incrementProductViewsDirect(productId: string): Promise<number | null> {
+  if (!productId || productId.startsWith('spn_')) return null;
+  try {
+    const { data, error } = await supabase.rpc('increment_product_views', {
+      p_product_id: productId,
+    });
+    if (!error && typeof data === 'number') return data;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Read lifetime listing views for a product (returns null before migration 056 runs). */
+export async function fetchProductViewCount(productId: string): Promise<number | null> {
+  if (!productId || productId.startsWith('spn_')) return null;
+  try {
+    const altId = productId.startsWith('prod-')
+      ? productId.replace(/^prod-/, '')
+      : `prod-${productId}`;
+    const { data, error } = await supabase
+      .from('products')
+      .select('views')
+      .or(`id.eq.${productId},id.eq.${altId}`)
+      .limit(1)
+      .maybeSingle();
+    if (!error && data && typeof (data as { views?: number }).views === 'number') {
+      return (data as { views: number }).views;
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 
@@ -2546,14 +2599,21 @@ export async function toggleSponsorPause(sponsorId: string): Promise<Sponsor | n
   return ok ? next : null;
 }
 
-/** Increment outbound clicks for a sponsor and return the new count. */
+/** Increment outbound clicks for a sponsor atomically (with table fallback). */
 export async function incrementSponsorClicks(sponsorId: string): Promise<number | null> {
-  const current = await loadSponsorById(sponsorId, true);
-  if (!current) return null;
-  const nextClicks = (current.clicks || 0) + 1;
   invalidateCache('sponsors');
   invalidateCache(`sponsor_${sponsorId}`);
   try {
+    const { data: rpcClicks, error: rpcError } = await supabase.rpc('increment_sponsor_clicks', {
+      p_sponsor_id: sponsorId,
+    });
+    if (!rpcError && typeof rpcClicks === 'number') {
+      return rpcClicks;
+    }
+
+    const current = await loadSponsorById(sponsorId, true);
+    if (!current) return null;
+    const nextClicks = (current.clicks || 0) + 1;
     const { error } = await supabase
       .from('sponsors')
       .update({ clicks: nextClicks, updated_at: Date.now() })

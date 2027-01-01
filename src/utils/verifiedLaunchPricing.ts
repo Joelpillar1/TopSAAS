@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 /**
  * Verified Launch pricing.
  *
- * The Christmas Promo sells Verified Launch for $5.99 until the end of
- * December 28, 2026 (23:59:59 UTC). After that, the price goes back to $9.
+ * The 2027 New Year Offer sells Verified Launch for $5.99 until the end of
+ * January 7, 2027 (23:59:59 UTC). After that, the price goes back to $9.
  * Every price shown in the UI reads from this file so the switch is automatic.
  */
-export const CHRISTMAS_SALE_END_TIMESTAMP = Date.UTC(2026, 11, 28, 23, 59, 59);
+export const CHRISTMAS_SALE_END_TIMESTAMP = Date.UTC(2027, 0, 7, 23, 59, 59);
 
 export const VERIFIED_LAUNCH_PROMO_PRICE_USD = 5.99;
 export const VERIFIED_LAUNCH_STANDARD_PRICE_USD = 9;

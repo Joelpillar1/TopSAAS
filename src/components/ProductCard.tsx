@@ -178,7 +178,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     </>
   );
 
-  const sharedClass = `group relative overflow-hidden flex flex-col justify-between rounded-xl border bg-surface p-3.5 transition-all duration-300 ease-out cursor-pointer h-full w-full hover:bg-neutral-100 hover:border-neutral-300 hover:shadow-md hover:-translate-y-0.5 ${cardHighlightClass}`;
+  const sharedClass = `group relative overflow-hidden flex flex-col justify-between rounded-xl border bg-surface p-3.5 cursor-pointer h-full w-full card-menu-hover hover:border-neutral-300 ${cardHighlightClass}`;
 
   if (onOpenDetail) {
     return (
@@ -207,7 +207,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <a
       id={`mobile-product-card-${product.id}`}
-      href={formatOutboundUrl(product.url, { campaign: 'product_card_mobile' })}
+      href={formatOutboundUrl(product.url, {
+        campaign: 'product_card_mobile',
+        productId: product.id,
+        productName: product.name,
+      })}
       target="_blank"
       rel="noopener"
       onClick={(e) => {

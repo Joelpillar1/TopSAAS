@@ -1410,7 +1410,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-600 bg-blue-gradient px-3.5 py-0.5 text-[10px] font-bold text-white shadow-sm shadow-blue-600/25">
                 <Sparkles className="h-3 w-3 fill-white/20" />
-                <span>{promoActive ? 'Christmas Promo · $5.99 Fast-Track Offer' : 'Verified Launch · Fast-Track Offer'}</span>
+                <span>{promoActive ? '2027 Offer · $5.99 Fast-Track Offer' : 'Verified Launch · Fast-Track Offer'}</span>
               </span>
             </div>
 
@@ -1447,7 +1447,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   <span className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight font-sans">{verifiedPriceLabel}</span>
                   <span className="text-[11px] font-bold text-neutral-500 font-sans">one-time</span>
                 </div>
-                <p className="text-[10px] font-bold text-emerald-700">{promoActive ? 'Christmas Promo · Lifetime listing' : 'Lifetime listing'}</p>
+                <p className="text-[10px] font-bold text-emerald-700">{promoActive ? '2027 Offer · Lifetime listing' : 'Lifetime listing'}</p>
               </div>
             </div>
 
@@ -2887,7 +2887,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                         {promoActive && (
                           <div className="mt-1.5">
                             <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                              Christmas Promo
+                              2027 Offer
                             </span>
                           </div>
                         )}

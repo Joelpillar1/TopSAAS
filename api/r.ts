@@ -102,7 +102,14 @@ export async function recordReferralClick(
   supabaseUrl: string,
   supabaseKey: string
 ): Promise<void> {
-  if (!productId || !supabaseUrl || !supabaseKey || supabaseUrl === 'https://placeholder.supabase.co') {
+  // Sponsor clicks (spn_...) are tracked in the sponsors table, not products.
+  if (
+    !productId ||
+    productId.startsWith('spn_') ||
+    !supabaseUrl ||
+    !supabaseKey ||
+    supabaseUrl === 'https://placeholder.supabase.co'
+  ) {
     return;
   }
   try {

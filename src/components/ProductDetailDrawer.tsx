@@ -84,7 +84,11 @@ export const ProductDetailDrawer: React.FC<ProductDetailDrawerProps> = ({
               </div>
               <div className="flex items-center gap-2 mt-0.5">
           <a
-            href={formatOutboundUrl(product.url, { campaign: 'product_drawer_link' })}
+            href={formatOutboundUrl(product.url, {
+              campaign: 'product_drawer_link',
+              productId: product.id,
+              productName: product.name,
+            })}
             target="_blank"
             rel="noopener"
             onClick={() => trackOutboundClick(product.id, product.url, product.name, onTrackClick)}
@@ -182,7 +186,11 @@ export const ProductDetailDrawer: React.FC<ProductDetailDrawerProps> = ({
         {/* Bottom CTAs */}
         <div className="pt-4 border-t border-neutral-200 mt-4 space-y-2">
           <a
-            href={formatOutboundUrl(product.url, { campaign: 'product_drawer_cta' })}
+            href={formatOutboundUrl(product.url, {
+              campaign: 'product_drawer_cta',
+              productId: product.id,
+              productName: product.name,
+            })}
             target="_blank"
             rel="noopener"
             onClick={() => {

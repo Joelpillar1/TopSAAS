@@ -33,11 +33,11 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
   const topThree = products.slice(0, 3);
 
   return (
-    <div className="w-full shrink-0 rounded-2xl xl:rounded-3xl border border-neutral-200/90 bg-surface p-3 2xl:p-3.5 shadow-2xs hover:border-neutral-300 hover:shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition-all duration-200 text-left select-none">
+    <div className="w-full shrink-0 rounded-3xl bg-neutral-100 p-1.5 text-left select-none">
       {/* ── Top Header Bar ── */}
-      <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
+      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <div className="flex h-5 w-5 xl:h-5.5 xl:w-5.5 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 shrink-0">
+          <div className="flex h-5 w-5 xl:h-5.5 xl:w-5.5 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500 shrink-0">
             <Trophy className="h-3 w-3 xl:h-3.5 xl:w-3.5 stroke-[2.4]" />
           </div>
           <h3 className="text-xs xl:text-[13px] font-black tracking-tight text-neutral-900 truncate">
@@ -45,20 +45,20 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
           </h3>
         </div>
         {lastWeekLabel && (
-          <span className="text-[10px] font-bold text-neutral-400 bg-neutral-100 px-1.5 py-0.5 rounded-md shrink-0">
+          <span className="text-[10px] font-bold text-neutral-500 bg-surface px-2 py-0.5 rounded-full shrink-0 shadow-2xs">
             {lastWeekLabel}
           </span>
         )}
       </div>
 
       {/* ── Products List ── */}
-      <div className="mt-2 space-y-1.5">
+      <div className="flex flex-col gap-1.5">
         {isLoading ? (
           // Skeleton loading state
           Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-2 p-1.5 animate-pulse">
-              <div className="h-4.5 w-4.5 rounded bg-neutral-200 shrink-0" />
-              <div className="h-7 w-7 rounded-lg bg-neutral-200 shrink-0" />
+            <div key={i} className="flex items-center gap-2.5 rounded-[20px] bg-surface px-2.5 py-2.5 shadow-2xs animate-pulse">
+              <div className="h-6 w-6 rounded-full bg-neutral-200 shrink-0" />
+              <div className="h-8 w-8 rounded-xl bg-neutral-200 shrink-0" />
               <div className="flex-1 space-y-1 min-w-0">
                 <div className="h-3 w-20 rounded bg-neutral-200" />
                 <div className="h-2 w-28 rounded bg-neutral-100" />
@@ -66,12 +66,20 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
             </div>
           ))
         ) : topThree.length === 0 ? (
-          <p className="py-3 text-center text-xs text-neutral-400 font-medium">
-            No launches recorded last week.
-          </p>
+          <div className="rounded-[20px] bg-surface px-3 py-4 text-center shadow-2xs">
+            <p className="text-xs text-neutral-400 font-medium">
+              No launches recorded last week.
+            </p>
+          </div>
         ) : (
           topThree.map((product, idx) => {
             const rankNum = (idx + 1) as 1 | 2 | 3;
+            const rankGradient =
+              rankNum === 1
+                ? 'bg-gradient-to-r from-amber-100/90 via-yellow-50/70 to-surface hover:from-amber-200/80 hover:via-amber-100/70 hover:to-neutral-100'
+                : rankNum === 2
+                  ? 'bg-gradient-to-r from-slate-200/80 via-slate-100/60 to-surface hover:from-slate-300/75 hover:via-slate-200/70 hover:to-neutral-100 dark:from-slate-700/50 dark:via-slate-800/35 dark:hover:from-slate-600/60 dark:hover:via-slate-700/50 dark:hover:to-neutral-200/60'
+                  : 'bg-gradient-to-r from-orange-100/85 via-amber-50/60 to-surface hover:from-orange-200/80 hover:via-orange-100/65 hover:to-neutral-100';
 
             return (
               <div
@@ -89,7 +97,7 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
                     onOpenProduct?.(product);
                   }
                 }}
-                className="group flex items-center gap-2 p-1.5 xl:p-2 rounded-xl border border-amber-200/90 bg-gradient-to-r from-amber-100/70 via-yellow-50/50 to-surface/95 shadow-[0_2px_12px_rgba(245,158,11,0.06)] hover:-translate-y-0.5 hover:border-amber-400/80 hover:from-amber-200/65 hover:via-amber-50/90 hover:shadow-[0_6px_18px_rgba(245,158,11,0.16)] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className={`group flex items-center gap-2 rounded-[20px] px-2.5 py-2.5 shadow-2xs card-podium-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${rankGradient}`}
               >
                 {/* Standard Ranking Coin Medal */}
                 <RankMedal
@@ -271,62 +279,64 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
       borderRadius={12}
       className="w-full shrink-0 rounded-2xl xl:rounded-3xl"
     >
-      <div className="w-full rounded-2xl xl:rounded-3xl border border-blue-200/80 bg-gradient-to-b from-blue-50/75 via-surface to-surface p-3 2xl:p-4 text-left shadow-md shadow-blue-500/10 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-[0_10px_28px_rgba(59,130,246,0.16)] transition-all duration-200 select-none">
-        {/* ── Title ── */}
-        <div className="flex items-center gap-2.5">
-          {unverifiedStartup && (
-            <ProductLogo
-              src={
-                unverifiedStartup.logoUrl ||
-                (unverifiedStartup.url ? getWebsiteFavicon(unverifiedStartup.url) : '') ||
-                ''
-              }
-              alt={unverifiedStartup.name}
-              width={32}
-              height={32}
-              containerClassName="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl border border-blue-200/80 bg-surface shadow-2xs"
-            />
-          )}
-          <h3 className="text-[15px] 2xl:text-base font-black tracking-tight text-neutral-950 truncate">
-            {unverifiedStartup ? `Get ${unverifiedStartup.name} Verified` : 'Verified Launch'}
-          </h3>
-          <VerifiedBadge className="h-4 w-4 shrink-0" />
-        </div>
-
-        {/* ── Bold Price Box ── */}
-        <div className="mt-2 rounded-2xl border border-neutral-200/90 bg-surface p-2 2xl:p-2.5 shadow-2xs">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-xl 2xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight">{verifiedPriceLabel}</span>
-              <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through">$15</span>
-            </div>
-            <span className="text-[10.5px] font-bold text-neutral-500">One-time · Lifetime</span>
+      <div className="w-full rounded-3xl bg-neutral-100 p-1.5 text-left select-none">
+        <div className="w-full rounded-[20px] bg-surface p-3 2xl:p-3.5 shadow-2xs">
+          {/* ── Title ── */}
+          <div className="flex items-center gap-2.5">
+            {unverifiedStartup && (
+              <ProductLogo
+                src={
+                  unverifiedStartup.logoUrl ||
+                  (unverifiedStartup.url ? getWebsiteFavicon(unverifiedStartup.url) : '') ||
+                  ''
+                }
+                alt={unverifiedStartup.name}
+                width={32}
+                height={32}
+                containerClassName="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl border border-neutral-200/80 bg-surface shadow-2xs"
+              />
+            )}
+            <h3 className="text-[15px] 2xl:text-base font-black tracking-tight text-neutral-950 truncate">
+              {unverifiedStartup ? `Get ${unverifiedStartup.name} Verified` : 'Verified Launch'}
+            </h3>
+            <VerifiedBadge className="h-4 w-4 shrink-0" />
           </div>
-        </div>
 
-        {/* ── Concise Features ── */}
-        <ul className="mt-3.5 space-y-2.5 text-[11.5px] 2xl:text-[12px] text-neutral-800 font-medium">
-          <li className="flex items-center gap-2.5">
-            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
-            <span><strong>Live in 24h</strong> (skip 14d queue)</span>
-          </li>
-          <li className="flex items-center gap-2.5">
-            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
-            <span><strong>Permanent DoFollow</strong> backlink</span>
-          </li>
-          <li className="flex items-center gap-2.5">
-            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
-            <span><strong>Pinned Top 3</strong> in category (7d)</span>
-          </li>
-          <li className="flex items-center gap-2.5">
-            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
-            <span><strong>Verified Badge</strong> + /blog story</span>
-          </li>
-          <li className="flex items-center gap-2.5">
-            <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
-            <span><strong>AI Search Indexing</strong> (/llms.txt)</span>
-          </li>
-        </ul>
+          {/* ── Bold Price Row ── */}
+          <div className="mt-2.5 rounded-2xl bg-neutral-100 px-3 py-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl 2xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight">{verifiedPriceLabel}</span>
+                <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through">$15</span>
+              </div>
+              <span className="text-[10.5px] font-bold text-neutral-500">One-time · Lifetime</span>
+            </div>
+          </div>
+
+          {/* ── Concise Features ── */}
+          <ul className="mt-3 space-y-2 text-[11.5px] 2xl:text-[12px] text-neutral-800 font-medium">
+            <li className="flex items-center gap-2.5">
+              <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
+              <span><strong>Live in 24h</strong> (skip 14d queue)</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
+              <span><strong>Permanent DoFollow</strong> backlink</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
+              <span><strong>Pinned Top 3</strong> in category (7d)</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
+              <span><strong>Verified Badge</strong> + /blog story</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
+              <span><strong>AI Search Indexing</strong> (/llms.txt)</span>
+            </li>
+          </ul>
+        </div>
 
         {/* ── Bold CTA Button ── */}
         <button
@@ -335,7 +345,7 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
             playSound('click', soundEnabled);
             onGoToMyLaunches?.();
           }}
-          className="btn-primary w-full mt-3 py-2 2xl:py-2.5 px-4 text-xs font-black rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
+          className="btn-primary w-full mt-1.5 py-2.5 2xl:py-3 px-4 text-xs font-black rounded-[20px] flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 active:scale-[0.98] transition-all cursor-pointer"
         >
           <span>Launch Verified — {verifiedPriceLabel}</span>
           <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />

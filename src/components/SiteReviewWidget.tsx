@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Loader2, MessageCircle, Star, X } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
@@ -148,7 +148,7 @@ export const SiteReviewWidget: React.FC<SiteReviewWidgetProps> = ({ user, soundE
   const widget = (
     <>
       {/* Floating trigger */}
-      <div className="fixed right-3 bottom-[calc(5.1rem+env(safe-area-inset-bottom))] z-[55] md:right-5 md:bottom-5">
+      <div className="fixed right-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[55] md:right-5 md:bottom-5">
         <button
           type="button"
           onClick={openModal}

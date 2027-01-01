@@ -48,7 +48,7 @@ const buildComparisonRows = (promoActive: boolean): Array<{
     { feature: 'Category pinned placement', free: false, verified: 'Top 3 Pinned (7 Days)' },
     { feature: '1,000+ word story on /blog', free: false, verified: 'Included' },
     { feature: 'Included in /llms.txt (AI SEO)', free: false, verified: 'ChatGPT, Perplexity & more' },
-    { feature: 'Pricing model', free: '$0 Forever', verified: promoActive ? '$5.99 One-Time (Christmas Promo)' : '$9 One-Time' },
+    { feature: 'Pricing model', free: '$0 Forever', verified: promoActive ? '$5.99 One-Time (2027 Offer)' : '$9 One-Time' },
   ];
 
 export const PricingPage: React.FC<PricingPageProps> = ({
@@ -97,7 +97,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
         '@type': 'Product',
         name: 'TopSAAS Verified Launch',
         description: promoActive
-          ? 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. Christmas Promo price $5.99 one-time (standard price $9).'
+          ? 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. 2027 Offer price $5.99 one-time (standard price $9).'
           : 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. $9 one-time.',
         offers: {
           '@type': 'Offer',
@@ -362,7 +362,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                 {promoActive && (
                   <div className="mt-1.5">
                     <span className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                      Christmas Promo
+                      2027 Offer
                     </span>
                   </div>
                 )}

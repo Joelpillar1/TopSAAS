@@ -125,6 +125,8 @@ export interface SponsorDraft {
   expiresAt?: number;
   pausedRemainingMs?: number;
   clicks?: number;
+  /** Listing page visits on /products/:slug (tracked via product_views) */
+  views?: number;
   impressions?: number;
   source?: SponsorSource;
   whopPaymentId?: string;

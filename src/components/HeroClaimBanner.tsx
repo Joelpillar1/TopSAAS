@@ -27,7 +27,11 @@ export const HeroClaimBanner: React.FC<HeroClaimBannerProps> = ({
   return (
     <a
       id="hero-claim-banner"
-      href={formatOutboundUrl(topProduct.url, { campaign: 'hero_claim_banner' })}
+      href={formatOutboundUrl(topProduct.url, {
+        campaign: 'hero_claim_banner',
+        productId: topProduct.id,
+        productName: topProduct.name,
+      })}
       target="_blank"
       rel="noopener"
       onClick={handleClick}

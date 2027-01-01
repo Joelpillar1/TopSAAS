@@ -3,9 +3,10 @@ import { Plus, ArrowUpRight } from 'lucide-react';
 import { Product } from '../types';
 import { playSound } from '../utils/sound';
 import { VerifiedBadge } from './VerifiedBadge';
+import { ProductLogo } from './ProductLogo';
+import { getWebsiteFavicon } from '../utils/logo';
 import { openOutboundUrl } from '../utils/referral';
 
-import { SponsorRailCard } from './SponsorRailCard';
 import { SaaSIdeasMobileSponsor, MobileSponsorSlotDef } from './SaaSIdeasMobileSponsor';
 import { LastWeekTopThreeCard, LaunchProductRailCard } from './RightRailCards';
 
@@ -87,14 +88,64 @@ const ActiveSponsorCard: React.FC<{
   onTrackClick?: (productId: string, url: string) => void;
   onOpenProduct?: (product: Product) => void;
 }> = ({ product, soundEnabled, onTrackClick, onOpenProduct }) => {
+  const logoSrc = product.logoUrl || (product.url ? getWebsiteFavicon(product.url) : '') || '';
+
+  const handleClick = () => {
+    playSound('click', soundEnabled);
+    if (product.url) {
+      openOutboundUrl(product.url, {
+        productId: product.id,
+        productName: product.name,
+        campaign: 'side_sponsor_rail',
+        onTrackClick,
+      });
+    } else {
+      onOpenProduct?.(product);
+    }
+  };
+
   return (
-    <SponsorRailCard
-      product={product}
-      soundEnabled={soundEnabled}
-      onTrackClick={onTrackClick}
-      onOpenProduct={onOpenProduct}
-      compact
-    />
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={handleClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
+      className="group flex w-full items-center gap-3 rounded-[20px] bg-surface px-3 py-3 text-left shadow-2xs card-tray-hover cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+    >
+      <ProductLogo
+        src={logoSrc}
+        alt={product.name}
+        width={44}
+        height={44}
+        containerClassName="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200/70 bg-surface"
+        iconClassName="h-5 w-5 text-neutral-400"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <h4 className="truncate text-[14px] font-bold tracking-tight text-neutral-950">
+            {product.name}
+          </h4>
+          <VerifiedBadge
+            variant="gold"
+            className="h-3.5 w-3.5 shrink-0"
+            title="Golden Verified Sponsor"
+          />
+        </div>
+        {product.tagline && (
+          <p className="mt-0.5 text-[12px] font-normal leading-snug text-neutral-500 line-clamp-2">
+            {product.tagline}
+          </p>
+        )}
+      </div>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-700 transition-colors group-hover:bg-neutral-200 group-hover:text-neutral-950">
+        <ArrowUpRight className="h-3.5 w-3.5 stroke-[2]" />
+      </span>
+    </div>
   );
 };
 
@@ -118,18 +169,23 @@ const RailOpenSlotCard: React.FC<{
           handleClick();
         }
       }}
-      className="group flex w-full items-center gap-3 rounded-2xl border border-dashed border-neutral-300 bg-surface p-3.5 text-left transition-colors hover:border-neutral-400 hover:bg-neutral-50 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+      className="group flex w-full items-center gap-3 rounded-[20px] px-3 py-3 text-left card-tray-hover cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-surface text-neutral-500 group-hover:text-neutral-950">
-        <Plus className="h-4 w-4" />
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-neutral-500 shadow-2xs transition-colors group-hover:text-neutral-950">
+        <Plus className="h-5 w-5 stroke-[1.5]" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-extrabold tracking-tight text-neutral-950">Your product here</span>
-        <span className="block text-[11px] font-medium leading-snug text-neutral-500">Reach founders on every page.</span>
+        <span className="block text-[14px] font-bold tracking-tight text-neutral-950">
+          Your product here
+        </span>
+        <span className="block text-[12px] font-normal leading-snug text-neutral-500">
+          Reach founders on every page.
+        </span>
+        <span className="mt-0.5 block text-[12px] font-semibold leading-snug text-neutral-900">
+          From $10/week
+        </span>
       </span>
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition-all group-hover:translate-x-0.5 group-hover:bg-ink-950 group-hover:text-white">
-        <ArrowUpRight className="h-3.5 w-3.5" />
-      </span>
+      <ArrowUpRight className="h-4 w-4 shrink-0 text-neutral-700 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
     </div>
   );
 };
@@ -463,7 +519,7 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
             {isLoading ? (
               <SkeletonAdCard />
             ) : (
-              <>
+              <div className="flex flex-col gap-1.5 rounded-3xl bg-neutral-100 p-1.5">
                 {activeSponsors.slice(0, 3).map((sponsor) => (
                   <ActiveSponsorCard
                     key={`rail-sponsor-${sponsor.id}`}
@@ -473,14 +529,13 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
                     onOpenProduct={onOpenProduct}
                   />
                 ))}
-                {Array.from({ length: Math.max(0, 3 - Math.min(activeSponsors.length, 3)) }).map((_, i) => (
+                {activeSponsors.length < 3 && (
                   <RailOpenSlotCard
-                    key={`rail-open-slot-${i}`}
                     soundEnabled={soundEnabled}
                     onOpenModal={onOpenFeaturedSpotModal}
                   />
-                ))}
-              </>
+                )}
+              </div>
             )}
 
             <LastWeekTopThreeCard

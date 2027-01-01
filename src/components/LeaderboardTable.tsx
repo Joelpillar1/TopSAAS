@@ -1,5 +1,5 @@
 import React from 'react';
-import { Share2, ExternalLink, ChevronUp, MessageCircle, Star } from 'lucide-react';
+import { Share2, ExternalLink, ChevronUp, Megaphone, MessageCircle } from 'lucide-react';
 import { VerifiedBadge } from './VerifiedBadge';
 import { Product } from '../types';
 import { playSound } from '../utils/sound';
@@ -70,32 +70,37 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                       onTrackClick={onTrackClick}
                     />
                   ) : (
-                    <BorderBeam size="md" colorVariant="colorful" strength={0.7} className="w-full rounded-xl">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSound('click', soundEnabled);
-                          onOpenFeaturedSpotModal?.();
-                        }}
-                        className="group flex w-full items-center justify-between gap-3 rounded-xl border border-dashed border-neutral-300 bg-surface px-3.5 py-2.5 sm:px-4 text-left transition-all hover:border-mint-500/60 hover:bg-mint-50/20 cursor-pointer shadow-2xs"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 group-hover:bg-[linear-gradient(180deg,#3b82f6_0%,#2563eb_100%)] group-hover:text-white transition-colors">
-                            <Star className="h-4 w-4" />
+                    <BorderBeam size="md" colorVariant="colorful" strength={0.7} className="w-full rounded-[22px]">
+                      <div className="rounded-[22px] bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/75 p-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSound('click', soundEnabled);
+                            onOpenFeaturedSpotModal?.();
+                          }}
+                          className="group flex w-full items-center justify-between gap-3 rounded-[18px] border border-neutral-200/70 bg-gradient-to-br from-surface via-surface to-neutral-100/85 px-3.5 py-2.5 sm:px-4 text-left transition-all shadow-2xs hover:shadow-sm cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface ring-1 ring-neutral-200/80 shadow-2xs">
+                              <Megaphone className="h-4 w-4 text-neutral-700" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1 min-w-0">
+                                <p className="truncate text-xs font-extrabold tracking-tight text-neutral-950">
+                                  Put your product here
+                                </p>
+                                <VerifiedBadge variant="gold" className="h-3.5 w-3.5 shrink-0" title="Featured Verified" />
+                              </div>
+                              <p className="text-[11px] text-neutral-500 font-normal truncate">
+                                Pinned above every listing · From $15/wk
+                              </p>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-neutral-900 group-hover:text-blue-gradient transition-colors">
-                              The featured spot is open
-                            </p>
-                            <p className="text-[11px] text-neutral-500 font-medium truncate">
-                              Put your product at the top of TopSAAS.
-                            </p>
-                          </div>
-                        </div>
-                        <span className="shrink-0 rounded-lg border border-neutral-200 bg-neutral-100 px-2.5 py-1 text-[11px] font-bold text-neutral-800 group-hover:border-mint-500 group-hover:text-blue-gradient shadow-2xs transition-colors">
-                          Reserve spot
-                        </span>
-                      </button>
+                          <span className="shrink-0 rounded-full border border-neutral-200/80 bg-surface px-3 py-1 text-[11px] font-bold text-neutral-800 group-hover:text-blue-600 shadow-2xs transition-colors">
+                            Reserve ↗
+                          </span>
+                        </button>
+                      </div>
                     </BorderBeam>
                   )}
                 </td>
@@ -135,10 +140,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               const isUpvoted = isProductUpvoted(product.id, upvotedIds);
 
               const rowHighlightClass = (() => {
-                if (rank === 1) return 'bg-[#FDF7F4] hover:bg-[#FAF0EB]';
-                if (rank === 2) return 'bg-neutral-50/70 hover:bg-neutral-100/80';
-                if (rank === 3) return 'bg-neutral-50/40 hover:bg-neutral-100/70';
-                return 'hover:bg-neutral-50/80';
+                if (rank === 1) return 'bg-[#FDF7F4] card-menu-hover';
+                if (rank === 2) return 'bg-neutral-50/70 card-menu-hover';
+                if (rank === 3) return 'bg-neutral-50/40 card-menu-hover';
+                return 'card-menu-hover';
               })();
 
               return (

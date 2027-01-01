@@ -115,7 +115,7 @@ export const TopSAASLogo: React.FC<TopSAASLogoProps> = ({
   size = 32,
   className = '',
   imgClassName = 'rounded-lg',
-  showChristmasCap = true,
+  showChristmasCap = false,
 }) => {
   return (
     <span

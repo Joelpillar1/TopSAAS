@@ -2146,7 +2146,7 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                   {adminCommentsLoading ? ' · loading comments…' : ''}
                 </p>
                 <p className="text-[11px] text-neutral-400">
-                  Impressions are not tracked yet. The site records upvotes, comments and outbound clicks.
+                  Tracks upvotes, comments, outbound clicks, and sponsor ad clicks.
                 </p>
               </div>
 
@@ -2175,11 +2175,11 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                     tone: 'text-violet-600',
                   },
                   {
-                    label: 'Impressions',
-                    value: '—',
-                    hint: 'Not tracked yet',
-                    icon: Eye,
-                    tone: 'text-neutral-400',
+                    label: 'Ad Clicks',
+                    value: analytics.sponsorClicks.toLocaleString(),
+                    hint: `${activeSponsorsCount} active sponsor${activeSponsorsCount === 1 ? '' : 's'}`,
+                    icon: Megaphone,
+                    tone: 'text-amber-600',
                   },
                   {
                     label: 'Live Listings',
@@ -2538,13 +2538,81 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
                       <span className="font-semibold text-neutral-950 font-mono-num">{activeSponsorsCount}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-neutral-600">Sponsor clicks</span>
+                      <span className="text-neutral-600">Ad / sponsor clicks</span>
                       <span className="font-semibold text-neutral-950 font-mono-num">
                         {analytics.sponsorClicks.toLocaleString()}
                       </span>
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* Ad Clicks Breakdown by Sponsor */}
+              <div className="rounded-xl border border-neutral-200 bg-surface overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-4 py-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-neutral-950">Ad clicks by sponsor</h3>
+                    <p className="text-xs text-neutral-500">
+                      Live clicks on sponsor rail &amp; sidebar placements
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-xs font-bold text-amber-800 font-mono-num">
+                    <Megaphone className="h-3 w-3" />
+                    {analytics.sponsorClicks.toLocaleString()} total
+                  </span>
+                </div>
+                {sponsors.length === 0 ? (
+                  <p className="px-4 py-6 text-center text-xs text-neutral-400">
+                    No sponsors recorded yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-neutral-100">
+                    {[...sponsors]
+                      .sort((a, b) => (b.clicks || 0) - (a.clicks || 0))
+                      .map((sponsor) => (
+                        <div
+                          key={sponsor.id}
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <ProductLogo
+                              src={sponsor.logoUrl || (sponsor.url ? getWebsiteFavicon(sponsor.url) : '')}
+                              alt={sponsor.name}
+                              containerClassName="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-surface"
+                              iconClassName="h-3.5 w-3.5 text-neutral-400"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate font-semibold text-neutral-900">
+                                  {sponsor.name}
+                                </span>
+                                <span
+                                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                    sponsor.status === 'active'
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : sponsor.status === 'paused'
+                                        ? 'bg-amber-50 text-amber-700'
+                                        : 'bg-neutral-100 text-neutral-500'
+                                  }`}
+                                >
+                                  {sponsor.status}
+                                </span>
+                              </div>
+                              <p className="truncate text-[11px] text-neutral-400">
+                                {formatCleanDomain(sponsor.url)} · {sponsor.tier}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <div className="font-mono-num text-sm font-bold text-neutral-950">
+                              {(sponsor.clicks || 0).toLocaleString()}
+                            </div>
+                            <div className="text-[10px] text-neutral-400">clicks</div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

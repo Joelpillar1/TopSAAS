@@ -248,7 +248,11 @@ export const SponsoredLaunchBanner: React.FC<SponsoredLaunchBannerProps> = ({
       </button>
 
       <a
-        href={formatOutboundUrl(product.url, { campaign: 'directory_rails' })}
+        href={formatOutboundUrl(product.url, {
+          campaign: 'directory_rails',
+          productId: product.id,
+          productName: product.name,
+        })}
         target="_blank"
         rel="noopener"
         onClick={() => {

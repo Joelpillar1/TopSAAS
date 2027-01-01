@@ -8,7 +8,8 @@ import { BorderBeam } from './components/BorderBeam';
 import { HomeHero } from './components/HomeHero';
 import { HowItWorksModal } from './components/HowItWorksModal';
 import { ShareModal } from './components/ShareModal';
-import { ChristmasPromoBanner, ChristmasPromoReopenButton, CHRISTMAS_SALE_END_TIMESTAMP } from './components/ChristmasPromoBanner';
+import { NewYearGiftPromo } from './components/NewYearGiftPromo';
+import { CHRISTMAS_SALE_END_TIMESTAMP } from './utils/verifiedLaunchPricing';
 import { SiteReviewWidget } from './components/SiteReviewWidget';
 import { Pagination } from './components/Pagination';
 import { RichFooter } from './components/RichFooter';
@@ -18,7 +19,7 @@ import { LegalTab } from './components/LegalModal';
 import { playSound } from './utils/sound';
 import confetti from 'canvas-confetti';
 import { supabase } from './utils/supabase';
-import { loadProducts, loadProductById, loadSubmissions, loadPublicFeedFromEdge, SUBMISSION_QUEUE_COLUMNS, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, incrementProductClicksDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct, loadPaidOrders, updatePaidOrderStatus, deletePaidOrder, cacheProductsSnapshot } from './utils/db';
+import { loadProducts, loadProductById, loadSubmissions, loadPublicFeedFromEdge, SUBMISSION_QUEUE_COLUMNS, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct, loadPaidOrders, updatePaidOrderStatus, deletePaidOrder, cacheProductsSnapshot } from './utils/db';
 import { trackGoal } from './utils/trackkit';
 import { isInWeek, getWeekInfo, getWeekNumber, getWeekByNumber, getMonthKey, isInMonth, formatMonthLabel, formatWeekDateRange, WeekInfo, getActiveVerifiedCategoryPins } from './utils/weeks';
 import { getWebsiteFavicon } from './utils/logo';
@@ -2600,10 +2601,11 @@ export default function App() {
     } catch { }
   };
 
-  // Track click on a website (counts the visit + pushes a live traffic event + tracks sponsor performance + persists to Supabase)
+  // Track click on a website (optimistic UI + live traffic feed + sponsor clicks).
+  // Product DB clicks (`products.clicks` + `click_events`) are recorded once server-side
+  // by `/r`, and the Revstats `outbound_click` goal is emitted once in `trackOutboundClick()`.
   const handleTrackClick = (productId: string, _url: string) => {
     const now = Date.now();
-    trackGoal('outbound_click', { product_id: productId });
 
     // Sponsor cards use sponsor ids (spn_...). Their clicks are tracked on the
     // sponsors table, never on a product row.
@@ -2614,8 +2616,7 @@ export default function App() {
         prev.map((s) => (s.id === sponsor.id ? { ...s, clicks: (s.clicks || 0) + 1 } : s))
       );
     } else {
-      // Persist click increment to database atomically
-      incrementProductClicksDirect(productId).catch(() => { });
+      // Optimistically update local UI state; `/r` persists the click once to Supabase.
       setProducts((prev) =>
         prev.map((p) => {
           if (p.id !== productId) return p;
@@ -3727,32 +3728,8 @@ export default function App() {
   // every route that renders the header needs the modal mounted too. Without
   // this, "Claim spot" on routes like /profile or /trending flipped the state
   // but rendered nothing until the user navigated to a route that mounted it.
-  const [isChristmasPromoDismissed, setIsChristmasPromoDismissed] = useState(() => {
-    try {
-      const dismissedAt = Number(localStorage.getItem('topsaas_xmas_banner_dismissed_at'));
-      return Number.isFinite(dismissedAt) && dismissedAt > 0;
-    } catch {
-      return false;
-    }
-  });
   const [isVerifiedLaunchModalOpen, setIsVerifiedLaunchModalOpen] = useState(false);
 
-  const dismissChristmasPromo = () => {
-    setIsChristmasPromoDismissed(true);
-    try {
-      localStorage.setItem('topsaas_xmas_banner_dismissed_at', String(Date.now()));
-    } catch { }
-  };
-
-  const reopenChristmasPromo = () => {
-    setIsChristmasPromoDismissed(false);
-    try {
-      localStorage.removeItem('topsaas_xmas_banner_dismissed_at');
-    } catch { }
-  };
-
-  // The promo is now a non-blocking banner (top on desktop, bottom on mobile),
-  // so it can appear immediately instead of interrupting users with a modal.
   const isChristmasPromoHiddenRoute =
     currentRoute === '/submit' ||
     currentRoute === '/accept' ||
@@ -3763,41 +3740,15 @@ export default function App() {
     typeof window !== 'undefined' &&
     Date.now() < CHRISTMAS_SALE_END_TIMESTAMP;
 
-  let showChristmasPromoBanner = false;
-  let isChristmasPromoStoredDismissed = false;
-  if (!isChristmasPromoDismissed && isChristmasPromoAvailable) {
-    try {
-      const dismissedAt = Number(localStorage.getItem('topsaas_xmas_banner_dismissed_at'));
-      isChristmasPromoStoredDismissed = Number.isFinite(dismissedAt) && dismissedAt > 0;
-      showChristmasPromoBanner = !isChristmasPromoStoredDismissed;
-    } catch {
-      showChristmasPromoBanner = true;
-    }
-  }
-
-  // Once dismissed, stay dismissed for the sale. A compact reopen pill keeps
-  // the offer one tap away without nagging the user every day.
-  const showChristmasPromoReopen =
-    isChristmasPromoAvailable &&
-    !showChristmasPromoBanner &&
-    (isChristmasPromoDismissed || isChristmasPromoStoredDismissed);
-
-  const christmasPromoBanner = showChristmasPromoBanner ? (
-    <ChristmasPromoBanner
+  const christmasPromoBanner = isChristmasPromoAvailable ? (
+    <NewYearGiftPromo
       soundEnabled={soundEnabled}
-      onDismiss={dismissChristmasPromo}
-      onClaimOffer={handleGoToVerifiedLaunch}
-    />
-  ) : showChristmasPromoReopen ? (
-    <ChristmasPromoReopenButton
-      soundEnabled={soundEnabled}
-      onOpen={reopenChristmasPromo}
+      onClaimDeal={handleGoToVerifiedLaunch}
     />
   ) : null;
 
-  // Lets sticky headers/rails below the desktop promo bar offset themselves
-  // instead of being covered by it while scrolling.
-  const promoRootClass = showChristmasPromoBanner ? 'has-promo-banner' : '';
+  // No top banner is rendered now, so sticky headers/rails need zero top offset.
+  const promoRootClass = '';
 
   const isSiteReviewHiddenRoute =
     currentRoute === '/submit' ||
@@ -4283,6 +4234,7 @@ export default function App() {
               comments={comments.filter((c) => c.productId === product.id)}
               soundEnabled={soundEnabled}
               isSignedIn={!!user}
+              isAdmin={isAdmin}
               userId={user?.id}
               isOwner={isProductOwner}
               userName={submitterName}
@@ -5439,7 +5391,7 @@ export default function App() {
                                           : 'none'
                                       : 'none'
                                   }
-                                  showChristmasCap={rank <= 3 && Boolean(selectedWeek?.isCurrent)}
+                                  showChristmasCap={false}
                                   soundEnabled={soundEnabled}
                                   showVerified
                                   commentCount={commentCounts[product.id] ?? 0}
