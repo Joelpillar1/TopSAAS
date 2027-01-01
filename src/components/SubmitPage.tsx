@@ -256,6 +256,7 @@ function processImageFile(
 
 interface SubmitPageProps {
   isSignedIn: boolean;
+  isAdmin?: boolean;
   userId?: string;
   userEmail?: string;
   defaultCreatorName?: string;
@@ -291,6 +292,7 @@ function FieldError({ message }: { message?: string }) {
 
 export const SubmitPage: React.FC<SubmitPageProps> = ({
   isSignedIn,
+  isAdmin = false,
   userId,
   userEmail,
   defaultCreatorName = '',
@@ -307,6 +309,9 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 }) => {
   const promoActive = useChristmasPromoActive();
   const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
+  const isAdminUser = Boolean(
+    isAdmin || userEmail?.trim().toLowerCase() === 'joelpillar88@gmail.com'
+  );
 
   useEffect(() => {
     return applyPageSeo({
@@ -566,7 +571,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
   // Target requirement: upvote 5 products, or all available if fewer than 5 exist on the platform
   const requiredUpvotes = Math.min(5, totalEligibleCount);
-  const isUpvoteRequirementMet = sessionUpvotedCount >= requiredUpvotes;
+  const isUpvoteRequirementMet = isAdminUser || sessionUpvotedCount >= requiredUpvotes;
 
   // ── Launch Tier & Verification States ──
   const [submissionPlan, setSubmissionPlan] = useState<'free' | 'paid_19'>(() => {
@@ -1100,10 +1105,10 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         }
       }
 
-      // Hard-gate free submissions:
+      // Hard-gate free submissions (admins bypass all quantity and weekly caps):
       // 2) Global 20/week cap
       // 3) Per-founder cap: 1 free launch per week (paid Verified Launch / Auto Relaunch bypasses)
-      if (submissionPlan !== 'paid_19' && !isRelaunch) {
+      if (!isAdminUser && submissionPlan !== 'paid_19' && !isRelaunch) {
 
         const liveCounts = await fetchLiveWeeklyLaunchCounts();
         const currentWeekNum = getWeekNumber(Date.now());
@@ -2957,7 +2962,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
               <div className="rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-2xs">
                 <LaunchWeekSelector
                   selectedWeekNumber={form.scheduledLaunchWeek}
-                  allowAnyWeek={submissionPlan === 'paid_19' || autoRelaunch}
+                  allowAnyWeek={isAdminUser || submissionPlan === 'paid_19' || autoRelaunch}
                   onSelectWeek={(weekNum, weekStartDate, isUserInteraction) => {
                     if (isUserInteraction) {
                       hasCustomWeekPickRef.current = true;

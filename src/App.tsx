@@ -4492,6 +4492,7 @@ export default function App() {
     return renderDirectoryRailsChrome(
       <SubmitPage
         isSignedIn={!!user}
+        isAdmin={isAdmin}
         userId={user?.id}
         userEmail={user?.email || undefined}
         defaultCreatorName={submitterName}
