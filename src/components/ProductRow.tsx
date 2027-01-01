@@ -142,16 +142,16 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         }
       }}
       data-winter-top-card={isTopThree ? product.id : undefined}
-      className={`group relative flex w-full flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 ${
+      className={`group relative flex w-full flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 ${
         isTopThree ? 'overflow-visible' : 'overflow-hidden'
       } ${
         joined
-          ? `px-4 py-4 sm:px-6 ${
+          ? `px-3.5 py-2.5 sm:px-5 sm:py-2.5 ${
               effectiveGradient !== 'none'
                 ? `${joinedGradientStyles[effectiveGradient]} card-podium-hover`
                 : 'bg-surface card-menu-hover'
             }`
-          : `rounded-2xl border p-3.5 sm:p-4 ${
+          : `rounded-2xl border p-2.5 sm:p-3 ${
               effectiveGradient !== 'none'
                 ? `${gradientStyles[effectiveGradient]} card-podium-hover`
                 : featuredFrame
@@ -181,8 +181,8 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         )}
 
         {/* Logo */}
-        <div className="relative flex h-12 w-12 shrink-0">
-          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-neutral-100 bg-surface shadow-2xs transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs">
+        <div className="relative flex h-10 w-10 shrink-0">
+          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-surface shadow-2xs transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs">
             <ProductLogo
               src={product.logoUrl}
               alt={product.name}
@@ -230,11 +230,11 @@ export const ProductRow: React.FC<ProductRowProps> = ({
             )}
           </div>
 
-          <p className="text-[12.5px] font-normal leading-snug text-neutral-600 line-clamp-2">
+          <p className="text-[12px] font-normal leading-tight text-neutral-600 line-clamp-1">
             {product.tagline}
           </p>
 
-          <div className="flex items-center gap-2 text-[11px] text-neutral-500 pt-0.5 min-w-0">
+          <div className="flex items-center gap-2 text-[10.5px] text-neutral-500 min-w-0">
             {primaryCategory && (
               <span className="inline-flex items-center gap-1 text-neutral-500 font-medium min-w-0">
                 <Tag className="h-3 w-3 text-neutral-400 shrink-0" />
@@ -266,27 +266,27 @@ export const ProductRow: React.FC<ProductRowProps> = ({
             type="button"
             onClick={handleUpvote}
             title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
-            className={`flex flex-col items-center justify-center rounded-xl border py-2 w-11 shrink-0 transition-all cursor-pointer active:scale-95 ${
+            className={`flex flex-col items-center justify-center rounded-xl border py-2 w-12 shrink-0 transition-all cursor-pointer active:scale-95 ${
               upvoted
                 ? 'border-mint-500 bg-blue-gradient text-white shadow-2xs'
                 : 'border-neutral-200 bg-surface text-neutral-800 hover:border-neutral-400 shadow-2xs'
             }`}
           >
-            <ChevronUp className={`h-3.5 w-3.5 ${upvoted ? 'text-white' : 'text-neutral-900 fill-neutral-900'}`} />
-            <span className="text-[11.5px] font-black font-mono-num leading-tight">{product.upvotes ?? 0}</span>
+            <ChevronUp className={`h-4 w-4 ${upvoted ? 'text-white' : 'text-neutral-900 fill-neutral-900'}`} />
+            <span className="text-xs font-black font-mono-num leading-tight">{product.upvotes ?? 0}</span>
           </button>
         )}
       </div>
 
       {/* ─── DESKTOP VIEW (sm:): Clean horizontal 1-row layout ─── */}
-      <div className="hidden sm:flex sm:items-center sm:gap-4 sm:w-full sm:min-w-0">
+      <div className="hidden sm:flex sm:items-center sm:gap-3 sm:w-full sm:min-w-0">
         {/* Rank medal / number */}
         {rank !== undefined && rank > 0 && (
           <div className="flex shrink-0 items-center justify-center">
             {showRankMedals && (rank === 1 || rank === 2 || rank === 3) ? (
-              <RankMedal rank={rank as 1 | 2 | 3} className="h-8 w-8 sm:h-9 sm:w-9" variant="coin" />
+              <RankMedal rank={rank as 1 | 2 | 3} className="h-7 w-7 sm:h-8 sm:w-8" variant="coin" />
             ) : (
-              <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/90 font-mono-num text-[11px] sm:text-xs font-black text-neutral-500 shadow-2xs transition-colors group-hover:border-neutral-300 group-hover:bg-surface group-hover:text-neutral-800">
+              <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/90 font-mono-num text-[11px] font-black text-neutral-500 shadow-2xs transition-colors group-hover:border-neutral-300 group-hover:bg-surface group-hover:text-neutral-800">
                 {rank}
               </div>
             )}
@@ -294,8 +294,8 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         )}
 
         {/* Icon tile */}
-        <div className="relative flex h-12 w-12 shrink-0 sm:h-14 sm:w-14">
-          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-neutral-100 bg-surface transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs shadow-2xs">
+        <div className="relative flex h-10 w-10 shrink-0 sm:h-11 sm:w-11">
+          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl border border-neutral-100 bg-surface transition-all duration-200 group-hover:scale-105 group-hover:border-neutral-300 group-hover:shadow-xs shadow-2xs">
             <ProductLogo
               src={product.logoUrl}
               alt={product.name}
@@ -309,9 +309,9 @@ export const ProductRow: React.FC<ProductRowProps> = ({
         </div>
 
         {/* Copy — name, byline, tagline */}
-        <div className="min-w-0 flex-1 py-0.5">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="truncate text-[15px] font-bold tracking-tight text-neutral-950 sm:text-base group-hover:text-blue-gradient transition-colors">
+            <h3 className="truncate text-[14.5px] font-bold tracking-tight text-neutral-950 sm:text-[15px] group-hover:text-blue-gradient transition-colors">
               <ProductNameLink
                 product={product}
                 soundEnabled={soundEnabled}
@@ -353,10 +353,10 @@ export const ProductRow: React.FC<ProductRowProps> = ({
               </span>
             )}
           </div>
-          <p className="mt-1 truncate text-[12.5px] font-medium leading-relaxed text-neutral-600 sm:text-[13px]">
+          <p className="mt-0.5 truncate text-[12px] font-medium leading-snug text-neutral-600 sm:text-[12.5px]">
             {product.tagline}
           </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-neutral-500">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-neutral-500">
             {primaryCategory && (
               <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-neutral-600">
                 <Tag className="h-3 w-3 text-neutral-400 shrink-0" />
@@ -397,9 +397,9 @@ export const ProductRow: React.FC<ProductRowProps> = ({
               onKeyDown={(e) => e.stopPropagation()}
               title={`Visit ${product.name}`}
               aria-label={`Visit ${product.name}`}
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
             >
-              <ExternalLink className="h-4 w-4" />
+              <ExternalLink className="h-3.5 w-3.5" />
             </a>
           )}
           {onUpvote && (
@@ -407,7 +407,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
               type="button"
               onClick={handleUpvote}
               title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
-              className={`flex flex-col items-center justify-center rounded-xl sm:rounded-2xl border py-1 sm:py-1.5 w-11 transition-all cursor-pointer active:scale-95 ${upvoted
+              className={`flex flex-col items-center justify-center rounded-xl sm:rounded-2xl border py-2 w-12 transition-all cursor-pointer active:scale-95 ${upvoted
                 ? 'border-mint-500 bg-blue-gradient text-white shadow-2xs'
                 : 'border-neutral-200 bg-surface text-neutral-800 hover:border-neutral-400 shadow-2xs'
                 }`}

@@ -529,18 +529,35 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
     const getProductRecencyMs = (p: Product): number =>
       Math.max(p.lastRelaunchedAt ?? 0, p.scheduledLaunchDate ?? 0, p.createdAt ?? 0);
 
+    const isRevstats = (p: Product): boolean => {
+      const id = (p.id || '').toLowerCase();
+      const name = (p.name || '').trim().toLowerCase();
+      const url = (p.url || '').toLowerCase();
+      return (
+        id === 'prod-sub-1798793924333-1-4kswgp' ||
+        name === 'revstats' ||
+        url.includes('revstats.space')
+      );
+    };
+
     const currentWeek = getWeekInfo(nowMs);
-    const currentWeekLaunches = unvotedLive.filter(
-      (p) =>
-        isProductInLaunchRound(p, currentWeek) ||
-        (Boolean(p.verified) && nowMs - getProductRecencyMs(p) <= SEVEN_DAYS_MS)
-    );
+    const isCurrentWeekOrRecentVerified = (p: Product): boolean =>
+      isProductInLaunchRound(p, currentWeek) ||
+      (Boolean(p.verified) && nowMs - getProductRecencyMs(p) <= SEVEN_DAYS_MS);
 
-    const isCurrent = currentWeekLaunches.length > 0;
-    const candidates = isCurrent ? currentWeekLaunches : unvotedLive;
+    const isCurrent = unvotedLive.some(isCurrentWeekOrRecentVerified);
+    const candidates = isCurrent
+      ? unvotedLive.filter((p) => isRevstats(p) || isCurrentWeekOrRecentVerified(p))
+      : unvotedLive;
 
-    const sorted = candidates.sort((a, b) => {
-      // Verified startups always appear at the top, with the newest verified startup first
+    const sorted = [...candidates].sort((a, b) => {
+      // Always pin Revstats at the very top of the /submit upvote list
+      const aRevstats = isRevstats(a);
+      const bRevstats = isRevstats(b);
+      if (aRevstats !== bRevstats) return aRevstats ? -1 : 1;
+
+      // For any week with verified launches, verified startups always appear
+      // at the top (newest verified startup first)
       const aVerified = Boolean(a.verified);
       const bVerified = Boolean(b.verified);
       if (aVerified !== bVerified) return aVerified ? -1 : 1;

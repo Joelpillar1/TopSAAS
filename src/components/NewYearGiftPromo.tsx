@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Check, Copy, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { playSound } from '../utils/sound';
-import { CHRISTMAS_SALE_END_TIMESTAMP } from '../utils/verifiedLaunchPricing';
+import {
+  CHRISTMAS_SALE_END_TIMESTAMP,
+  useVerifiedLaunchPriceLabel,
+} from '../utils/verifiedLaunchPricing';
 
-const PROMO_CODE = 'TOPSAAS60';
+const DISMISS_STORAGE_KEY = 'topsaas_ny_gift_dismissed';
 
 /** Isometric closed blue-and-gold gift box SVG with soft floating shadow */
 const ClosedGiftBoxSvg: React.FC<{ className?: string }> = ({ className = 'h-16 w-16' }) => (
@@ -204,8 +207,15 @@ export const NewYearGiftPromo: React.FC<NewYearGiftPromoProps> = ({
   soundEnabled,
   onClaimDeal,
 }) => {
+  const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
   const [isOpen, setIsOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return sessionStorage.getItem(DISMISS_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   const [expired, setExpired] = useState(() => Date.now() >= CHRISTMAS_SALE_END_TIMESTAMP);
 
   useEffect(() => {
@@ -263,29 +273,19 @@ export const NewYearGiftPromo: React.FC<NewYearGiftPromoProps> = ({
     };
   }, [isOpen]);
 
-  if (expired) return null;
+  if (expired || (dismissed && !isOpen)) return null;
 
-  const handleCopy = async () => {
+  const handleDismiss = (e: React.MouseEvent) => {
+    e.stopPropagation();
     playSound('click', soundEnabled);
     try {
-      await navigator.clipboard.writeText(PROMO_CODE);
-    } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = PROMO_CODE;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+      sessionStorage.setItem(DISMISS_STORAGE_KEY, '1');
+    } catch {}
+    setDismissed(true);
   };
 
   const handleClaim = () => {
     playSound('click', soundEnabled);
-    try {
-      navigator.clipboard?.writeText(PROMO_CODE).catch(() => {});
-    } catch {}
     setIsOpen(false);
     onClaimDeal();
   };
@@ -355,19 +355,32 @@ export const NewYearGiftPromo: React.FC<NewYearGiftPromoProps> = ({
         }
       `}</style>
 
-      {/* Floating closed blue-and-gold gift button */}
-      <button
-        type="button"
-        onClick={() => {
-          playSound('click', soundEnabled);
-          setIsOpen(true);
-        }}
-        aria-label="Open 60% off New Year deal"
-        title="60% OFF — Click to claim TOPSAAS60"
-        className="gift-float fixed right-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[56] flex h-24 w-24 items-center justify-center rounded-2xl bg-transparent transition-transform duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 md:right-3 md:bottom-20 md:h-28 md:w-28"
-      >
-        <ClosedGiftBoxSvg className="h-full w-full drop-shadow-[0_6px_14px_rgba(37,99,235,0.28)]" />
-      </button>
+      {/* Floating closed blue-and-gold gift button (mobile/tablet only — desktop uses right-rail card) */}
+      {!dismissed && (
+        <div className="fixed right-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[56] xl:hidden md:right-3 md:bottom-20">
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="Dismiss New Year offer"
+            title="Dismiss"
+            className="absolute -top-1 -right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-neutral-200 bg-surface text-neutral-500 shadow-sm transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer"
+          >
+            <X className="h-3 w-3 stroke-[2.5]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playSound('click', soundEnabled);
+              setIsOpen(true);
+            }}
+            aria-label="Open 60% off New Year deal"
+            title={`60% OFF — Verified Launch ${verifiedPriceLabel}`}
+            className="gift-float flex h-[72px] w-[72px] sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-transparent transition-transform duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <ClosedGiftBoxSvg className="h-full w-full drop-shadow-[0_6px_14px_rgba(37,99,235,0.28)]" />
+          </button>
+        </div>
+      )}
 
       {/* Pop-up 60% OFF modal */}
       {isOpen && (
@@ -418,29 +431,26 @@ export const NewYearGiftPromo: React.FC<NewYearGiftPromoProps> = ({
               VERIFIED LAUNCH
             </p>
 
-            {/* Copyable promo code box */}
-            <button
-              type="button"
-              onClick={handleCopy}
-              title="Copy promo code"
-              className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl border border-dashed border-neutral-300 bg-surface px-4 py-3 text-neutral-900 transition-colors hover:border-blue-400 hover:bg-blue-50/40 cursor-pointer"
-            >
-              <span className="font-mono-num text-[15px] font-extrabold tracking-[0.14em]">
-                {copied ? 'COPIED!' : PROMO_CODE}
+            {/* Promo price box */}
+            <div className="mt-5 flex w-full items-baseline justify-center gap-2.5 rounded-xl border border-dashed border-neutral-300 bg-surface px-4 py-3">
+              <span className="font-mono-num text-[28px] font-black leading-none tracking-tight text-neutral-950">
+                {verifiedPriceLabel}
               </span>
-              {copied ? (
-                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Copy className="h-4 w-4 text-neutral-400 shrink-0" />
-              )}
-            </button>
+              <span className="font-mono-num text-[17px] font-bold leading-none text-neutral-400 line-through">
+                $15
+              </span>
+            </div>
+
+            <p className="mt-2.5 text-[11.5px] font-medium leading-snug text-neutral-500">
+              Ends Jan 7 · 24h approval, DoFollow link &amp; Top-3 category pin
+            </p>
 
             {/* Primary CTA */}
             <button
               type="button"
               data-ml-goal="checkout_click"
               onClick={handleClaim}
-              className="btn-primary mt-3.5 w-full rounded-xl py-3.5 text-[14px] font-black uppercase tracking-[0.06em] text-white shadow-[0_8px_22px_rgba(37,99,235,0.3)] cursor-pointer"
+              className="btn-primary mt-4 w-full rounded-xl py-3.5 text-[14px] font-black uppercase tracking-[0.06em] text-white shadow-[0_8px_22px_rgba(37,99,235,0.3)] cursor-pointer"
             >
               Claim a deal
             </button>

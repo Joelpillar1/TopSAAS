@@ -313,8 +313,8 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
         }}
         className={`group relative w-full text-left cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors duration-150 ${
           joined
-            ? 'bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/70 p-2'
-            : 'rounded-[26px] bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/75 p-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.05)]'
+            ? 'bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/70 p-1.5'
+            : 'rounded-[24px] bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/75 p-1 shadow-[0_6px_22px_rgba(0,0,0,0.05)]'
         }`}
       >
         <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-surface via-surface to-neutral-100/85 border border-neutral-200/70 shadow-2xs card-tray-hover">
@@ -322,7 +322,7 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
           <CardShimmer delay="sponsor" />
 
           {/* Header Bar with Stat Chips */}
-          <div className="relative z-10 flex items-center justify-between gap-2 border-b border-neutral-100 px-3.5 sm:px-4 py-2">
+          <div className="relative z-10 flex items-center justify-between gap-2 border-b border-neutral-100 px-3 sm:px-3.5 py-1.5">
             <span className="truncate text-[11.5px] font-semibold text-neutral-500">
               TopSAAS Featured
             </span>
@@ -345,20 +345,20 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
           {/* Split 2-Column Bento Body */}
           <div className="relative z-10 flex items-stretch">
             {/* Left Showcase */}
-            <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4">
-              <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface ring-1 ring-neutral-200/80 shadow-[0_4px_12px_rgba(0,0,0,0.06)] transition-transform duration-200 group-hover:scale-105">
+            <div className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 sm:px-3.5 sm:py-2.5">
+              <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface ring-1 ring-neutral-200/80 shadow-[0_4px_12px_rgba(0,0,0,0.06)] transition-transform duration-200 group-hover:scale-105">
                 <ProductLogo
                   src={logoSrc}
                   alt={product.name}
-                  className="h-full w-full object-cover rounded-2xl"
-                  containerClassName="flex h-full w-full items-center justify-center bg-surface relative rounded-2xl overflow-hidden"
-                  iconClassName="h-6 w-6 text-neutral-400 shrink-0"
+                  className="h-full w-full object-cover rounded-xl"
+                  containerClassName="flex h-full w-full items-center justify-center bg-surface relative rounded-xl overflow-hidden"
+                  iconClassName="h-5 w-5 text-neutral-400 shrink-0"
                 />
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className="truncate text-[16px] sm:text-[17px] font-extrabold tracking-tight text-neutral-950">
+                  <h3 className="truncate text-[15px] sm:text-[15.5px] font-extrabold tracking-tight text-neutral-950">
                     <a
                       href={`/products/${getProductSlug(product)}`}
                       onClick={(e) => {
@@ -384,27 +384,27 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
               </div>
 
               {/* Mobile Compact Arrow Button */}
-              <span className="flex sm:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-gradient text-white border border-blue-500/40 ring-[3px] ring-blue-100 dark:ring-blue-500/25 ring-offset-2 ring-offset-surface shadow-[0_4px_12px_rgba(37,99,235,0.28)] transition-transform group-hover:scale-105">
-                <ArrowUpRight className="h-4 w-4 stroke-[2.3]" />
+              <span className="flex sm:hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-gradient text-white border border-blue-500/40 ring-2 ring-blue-100 dark:ring-blue-500/25 ring-offset-1 ring-offset-surface shadow-[0_4px_12px_rgba(37,99,235,0.28)] transition-transform group-hover:scale-105">
+                <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.3]" />
               </span>
             </div>
 
             {/* Right Tactile Dial Column (Desktop / Tablet) */}
-            <div className="relative overflow-hidden hidden sm:flex w-[124px] shrink-0 items-center justify-center border-l border-neutral-200/60 bg-gradient-to-b from-neutral-50/70 to-neutral-100/75 px-3 py-3">
+            <div className="relative overflow-hidden hidden sm:flex w-[100px] shrink-0 items-center justify-center border-l border-neutral-200/60 bg-gradient-to-b from-neutral-50/70 to-neutral-100/75 px-2.5 py-2">
               {/* Faded Startup Logo Watermark */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-4 -bottom-5 h-28 w-28 rotate-12 select-none opacity-[0.06] grayscale transition-all duration-300 group-hover:scale-105 group-hover:opacity-[0.1]"
+                className="pointer-events-none absolute -right-3 -bottom-4 h-24 w-24 rotate-12 select-none opacity-[0.06] grayscale transition-all duration-300 group-hover:scale-105 group-hover:opacity-[0.1]"
               >
                 <ProductLogo
                   src={logoSrc}
                   alt=""
                   className="h-full w-full object-contain rounded-2xl"
                   containerClassName="flex h-full w-full items-center justify-center"
-                  iconClassName="h-20 w-20 text-neutral-700"
+                  iconClassName="h-16 w-16 text-neutral-700"
                 />
               </div>
-              <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/70 shadow-inner">
+              <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/70 shadow-inner">
                 <svg
                   className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
                   viewBox="0 0 64 64"
@@ -422,8 +422,8 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
                     className="text-neutral-800/70 transition-all duration-300 group-hover:text-blue-600"
                   />
                 </svg>
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-gradient text-white border border-blue-500/40 ring-[3px] ring-blue-100 dark:ring-blue-500/25 ring-offset-2 ring-offset-surface shadow-[0_6px_16px_rgba(37,99,235,0.3)] transition-all duration-200 group-hover:scale-105">
-                  <ArrowUpRight className="h-4.5 w-4.5 stroke-[2.4]" />
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-gradient text-white border border-blue-500/40 ring-2 ring-blue-100 dark:ring-blue-500/25 ring-offset-1 ring-offset-surface shadow-[0_6px_16px_rgba(37,99,235,0.3)] transition-all duration-200 group-hover:scale-105">
+                  <ArrowUpRight className="h-4 w-4 stroke-[2.4]" />
                 </span>
               </div>
             </div>
@@ -447,15 +447,15 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
       }}
         className={`group relative w-full text-left cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors duration-150 ${
           joined
-            ? 'bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/70 p-2'
-            : 'rounded-[26px] bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/75 p-1.5 shadow-[0_6px_22px_rgba(0,0,0,0.05)]'
+            ? 'bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/70 p-1.5'
+            : 'rounded-[24px] bg-gradient-to-b from-neutral-100 via-neutral-100/90 to-neutral-200/75 p-1 shadow-[0_6px_22px_rgba(0,0,0,0.05)]'
         }`}
       >
         <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-surface via-surface to-neutral-100/85 border border-neutral-200/70 shadow-2xs card-tray-hover">
         <CardShimmer delay="sponsor" />
 
         {/* Header Bar with Stat Chips (single line) */}
-        <div className="relative z-10 flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 border-b border-neutral-100 px-3 sm:px-4 py-2 overflow-x-auto scrollbar-none">
+        <div className="relative z-10 flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 border-b border-neutral-100 px-3 sm:px-3.5 py-1.5 overflow-x-auto scrollbar-none">
           <span className="shrink-0 whitespace-nowrap text-[10.5px] sm:text-[11.5px] font-semibold text-neutral-500">
             <span className="sm:hidden">Featured</span>
             <span className="hidden sm:inline">TopSAAS Featured</span>
@@ -483,39 +483,39 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
         {/* Split 2-Column Bento Body */}
         <div className="relative z-10 flex items-stretch">
           {/* Left Showcase */}
-          <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4">
-            <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface ring-1 ring-neutral-200/80 shadow-[0_4px_12px_rgba(0,0,0,0.06)] transition-transform duration-200 group-hover:scale-105">
-              <Megaphone className="h-6 w-6 text-neutral-700" />
+          <div className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 sm:px-3.5 sm:py-2.5">
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface ring-1 ring-neutral-200/80 shadow-[0_4px_12px_rgba(0,0,0,0.06)] transition-transform duration-200 group-hover:scale-105">
+              <Megaphone className="h-5 w-5 text-neutral-700" />
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <h3 className="truncate text-[16px] sm:text-[17px] font-extrabold tracking-tight text-neutral-950">
+                <h3 className="truncate text-[15px] sm:text-[15.5px] font-extrabold tracking-tight text-neutral-950">
                   Put your product here
                 </h3>
                 <VerifiedBadge variant="gold" className="h-4 w-4 shrink-0" title="Featured Verified" />
               </div>
-              <p className="mt-0.5 line-clamp-2 text-[12.5px] sm:text-[13px] font-normal leading-snug text-neutral-500">
+              <p className="mt-0.5 line-clamp-1 sm:line-clamp-2 text-[12px] sm:text-[12.5px] font-normal leading-snug text-neutral-500">
                 Pinned above every listing on TopSAAS with a direct outbound link and gold badge.
               </p>
             </div>
 
             {/* Mobile Compact Arrow Button */}
-            <span className="flex sm:hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-gradient text-white border border-blue-500/40 ring-[3px] ring-blue-100 dark:ring-blue-500/25 ring-offset-2 ring-offset-surface shadow-[0_4px_12px_rgba(37,99,235,0.28)] transition-transform group-hover:scale-105">
-              <ArrowUpRight className="h-4 w-4 stroke-[2.3]" />
+            <span className="flex sm:hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-gradient text-white border border-blue-500/40 ring-2 ring-blue-100 dark:ring-blue-500/25 ring-offset-1 ring-offset-surface shadow-[0_4px_12px_rgba(37,99,235,0.28)] transition-transform group-hover:scale-105">
+              <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.3]" />
             </span>
           </div>
 
           {/* Right Tactile Dial Column (Desktop / Tablet) */}
-          <div className="relative overflow-hidden hidden sm:flex w-[124px] shrink-0 items-center justify-center border-l border-neutral-200/60 bg-gradient-to-b from-neutral-50/70 to-neutral-100/75 px-3 py-3">
+          <div className="relative overflow-hidden hidden sm:flex w-[100px] shrink-0 items-center justify-center border-l border-neutral-200/60 bg-gradient-to-b from-neutral-50/70 to-neutral-100/75 px-2.5 py-2">
             {/* Faded Announcement Watermark */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-4 -bottom-5 flex h-28 w-28 rotate-12 items-center justify-center select-none opacity-[0.045] transition-all duration-300 group-hover:scale-105 group-hover:opacity-[0.08]"
+              className="pointer-events-none absolute -right-3 -bottom-4 flex h-24 w-24 rotate-12 items-center justify-center select-none opacity-[0.045] transition-all duration-300 group-hover:scale-105 group-hover:opacity-[0.08]"
             >
-              <Megaphone className="h-24 w-24 text-neutral-900" />
+              <Megaphone className="h-20 w-20 text-neutral-900" />
             </div>
-            <div className="relative z-10 flex h-16 w-16 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/70 shadow-inner">
+            <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full border border-neutral-200/90 bg-neutral-100/70 shadow-inner">
               <svg
                 className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
                 viewBox="0 0 64 64"
@@ -533,8 +533,8 @@ export const SponsorTile: React.FC<SponsorTileProps> = ({
                   className="text-neutral-800/70 transition-all duration-300 group-hover:text-blue-600"
                 />
               </svg>
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-blue-gradient text-white border border-blue-500/40 ring-[3px] ring-blue-100 dark:ring-blue-500/25 ring-offset-2 ring-offset-surface shadow-[0_6px_16px_rgba(37,99,235,0.3)] transition-all duration-200 group-hover:scale-105">
-                <ArrowUpRight className="h-4.5 w-4.5 stroke-[2.4]" />
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-gradient text-white border border-blue-500/40 ring-2 ring-blue-100 dark:ring-blue-500/25 ring-offset-1 ring-offset-surface shadow-[0_6px_16px_rgba(37,99,235,0.3)] transition-all duration-200 group-hover:scale-105">
+                <ArrowUpRight className="h-4 w-4 stroke-[2.4]" />
               </span>
             </div>
           </div>

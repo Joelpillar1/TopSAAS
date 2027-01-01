@@ -62,7 +62,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             {/* Sponsor Spotlight inside the list on Page 1 (Matches SaaS Ideas page style) */}
             {startIndex === 0 && showSponsor && (
               <tr className="border-b border-neutral-200 bg-neutral-50/70">
-                <td colSpan={6} className="p-2 sm:p-2.5">
+                <td colSpan={6} className="p-1.5 sm:p-2">
                   {sponsorProduct ? (
                     <HeroClaimBanner
                       topProduct={sponsorProduct}
@@ -78,10 +78,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                             playSound('click', soundEnabled);
                             onOpenFeaturedSpotModal?.();
                           }}
-                          className="group flex w-full items-center justify-between gap-3 rounded-[18px] border border-neutral-200/70 bg-gradient-to-br from-surface via-surface to-neutral-100/85 px-3.5 py-2.5 sm:px-4 text-left transition-all shadow-2xs hover:shadow-sm cursor-pointer"
+                          className="group flex w-full items-center justify-between gap-3 rounded-[18px] border border-neutral-200/70 bg-gradient-to-br from-surface via-surface to-neutral-100/85 px-3 py-2 sm:px-3.5 text-left transition-all shadow-2xs hover:shadow-sm cursor-pointer"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface ring-1 ring-neutral-200/80 shadow-2xs">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface ring-1 ring-neutral-200/80 shadow-2xs">
                               <Megaphone className="h-4 w-4 text-neutral-700" />
                             </div>
                             <div className="min-w-0">
@@ -158,7 +158,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   className={`group transition-all duration-200 cursor-pointer relative ${rowHighlightClass}`}
                 >
                   {/* Rank Column */}
-                  <td className="py-3.5 pl-4 pr-2 text-center align-middle relative">
+                  <td className="py-2.5 pl-4 pr-2 text-center align-middle relative">
                     <div className="flex justify-center items-center">
                       {rank === 1 || rank === 2 || rank === 3 ? (
                         <RankMedal rank={rank as 1 | 2 | 3} className="h-6 w-6" />
@@ -171,13 +171,13 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   </td>
 
                   {/* Product Column */}
-                  <td className="py-3.5 px-4 align-middle">
-                    <div className="flex items-center gap-3">
+                  <td className="py-2.5 px-4 align-middle">
+                    <div className="flex items-center gap-2.5">
                       <ProductLogo
                         src={product.logoUrl}
                         alt={product.name}
-                        containerClassName="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100 shadow-2xs group-hover:border-neutral-300 group-hover:scale-105 transition-all"
-                        iconClassName="h-5 w-5 text-neutral-500 group-hover:text-neutral-700 shrink-0 transition-colors"
+                        containerClassName="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100 shadow-2xs group-hover:border-neutral-300 group-hover:scale-105 transition-all"
+                        iconClassName="h-4 w-4 text-neutral-500 group-hover:text-neutral-700 shrink-0 transition-colors"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -215,7 +215,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
 
                   {/* Upvotes Column */}
                   {onUpvote && (
-                    <td className="py-3.5 px-4 text-center align-middle">
+                    <td className="py-2.5 px-4 text-center align-middle">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -223,27 +223,27 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                           onUpvote(product);
                         }}
                         title={isUpvoted ? 'Remove your upvote' : 'Upvote this product'}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+                        className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${
                           isUpvoted
                             ? 'border-mint-500 bg-blue-gradient text-white shadow-xs'
                             : 'border-neutral-200 bg-surface text-neutral-700 hover:border-mint-500/60 hover:text-blue-gradient hover:bg-mint-50'
                         }`}
                       >
-                        <ChevronUp className="h-3.5 w-3.5" />
+                        <ChevronUp className="h-4 w-4" />
                         <span className="font-mono-num">{product.upvotes ?? 0}</span>
                       </button>
                     </td>
                   )}
 
                   {/* Category Column */}
-                  <td className="py-3.5 px-4 text-center hidden md:table-cell align-middle">
+                  <td className="py-2.5 px-4 text-center hidden md:table-cell align-middle">
                     <span className="rounded-md border border-neutral-200 bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-600 group-hover:border-neutral-300 group-hover:text-neutral-900 transition-colors">
                       {product.category}
                     </span>
                   </td>
 
                   {/* Feedback / Comments Column */}
-                  <td className="py-3.5 px-4 text-center hidden lg:table-cell align-middle">
+                  <td className="py-2.5 px-4 text-center hidden lg:table-cell align-middle">
                     <span className="inline-flex items-center gap-1 text-xs text-neutral-500 group-hover:text-neutral-700">
                       <MessageCircle className="h-3.5 w-3.5 text-neutral-400 group-hover:text-neutral-600 transition-colors" />
                       <span className="font-mono-num">{commentCounts?.[product.id] ?? 0}</span>
@@ -251,7 +251,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   </td>
 
                   {/* Actions Column */}
-                  <td className="py-3.5 pr-4 pl-2 text-right align-middle">
+                  <td className="py-2.5 pr-4 pl-2 text-right align-middle">
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         type="button"

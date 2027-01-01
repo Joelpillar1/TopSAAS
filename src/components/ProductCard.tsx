@@ -129,7 +129,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="mt-3 flex items-center justify-between gap-2 pt-2.5 border-t border-neutral-200 group-hover:border-neutral-300 transition-colors">
+      <div className="mt-2 flex items-center justify-between gap-2 pt-2 border-t border-neutral-200 group-hover:border-neutral-300 transition-colors">
         <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           {product.category && (
             <span
@@ -165,12 +165,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             onClick={handleUpvote}
             title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
-            className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all cursor-pointer active:scale-95 ${upvoted
+            className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer active:scale-95 ${upvoted
                 ? 'border-mint-500 bg-blue-gradient text-white'
                 : 'border-neutral-200 bg-surface text-neutral-700 hover:border-mint-500/60 hover:text-blue-gradient hover:bg-mint-50'
               }`}
           >
-            <ChevronUp className="h-3.5 w-3.5" />
+            <ChevronUp className="h-4 w-4" />
             <span className="font-mono-num">{product.upvotes ?? 0}</span>
           </button>
         )}
@@ -178,7 +178,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     </>
   );
 
-  const sharedClass = `group relative overflow-hidden flex flex-col justify-between rounded-xl border bg-surface p-3.5 cursor-pointer h-full w-full card-menu-hover hover:border-neutral-300 ${cardHighlightClass}`;
+  const sharedClass = `group relative overflow-hidden flex flex-col justify-between rounded-xl border bg-surface p-2.5 cursor-pointer h-full w-full card-menu-hover hover:border-neutral-300 ${cardHighlightClass}`;
 
   if (onOpenDetail) {
     return (
