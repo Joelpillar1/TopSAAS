@@ -13,7 +13,7 @@ import { BorderBeam } from './BorderBeam';
 import { ProductNameLink } from './ProductNameLink';
 import { ProductLogo } from './ProductLogo';
 import { getWebsiteFavicon } from '../utils/logo';
-import { useChristmasPromoActive, useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
+import { useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 
 export interface LastWeekTopThreeCardProps {
   products: Product[];
@@ -261,7 +261,6 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
   onGoToMyLaunches,
   unverifiedStartup,
 }) => {
-  const promoActive = useChristmasPromoActive();
   const verifiedPriceLabel = useVerifiedLaunchPriceLabel();
 
   return (
@@ -299,9 +298,7 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1.5">
               <span className="text-xl 2xl:text-[26px] leading-none font-black text-neutral-950 tracking-tight">{verifiedPriceLabel}</span>
-              {promoActive && (
-                <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through">$15</span>
-              )}
+              <span className="text-xs 2xl:text-sm font-bold text-neutral-400 line-through">$15</span>
             </div>
             <span className="text-[10.5px] font-bold text-neutral-500">One-time · Lifetime</span>
           </div>
