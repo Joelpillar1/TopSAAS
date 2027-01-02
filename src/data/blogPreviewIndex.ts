@@ -14,6 +14,15 @@ export interface BlogPreviewItem {
 
 export const LATEST_BLOG_PREVIEWS: BlogPreviewItem[] = [
   {
+    slug: 'dexmoji-dexscreener-trending-reactions-telegram-bot',
+    title: 'DexMoji: Plan Paid DexScreener Campaigns and Reactions in Telegram',
+    tagline:
+      'Built for token teams and Web3 community managers, DexMoji organizes paid DexScreener reactions, watchlist additions, and multi-platform DEX visibility campaigns inside one transparent Telegram workflow.',
+    publishedAt: 'January 2, 2027',
+    readTime: '9 min read',
+    coverImage: '/blog/dexmoji-featured.webp',
+  },
+  {
     slug: 'chartup-telegram-bots-solana-evm-token-testing',
     title: 'ChartUp: Telegram Bots for Private Solana and EVM Token Testing',
     tagline:
@@ -30,14 +39,5 @@ export const LATEST_BLOG_PREVIEWS: BlogPreviewItem[] = [
     publishedAt: 'December 29, 2026',
     readTime: '11 min read',
     coverImage: '/blog/launch-startups-producthunt-alternatives.webp',
-  },
-  {
-    slug: 'one-lancer-freelance-business-app-wellbeing',
-    title: 'One Lancer: Time Tracking, Invoicing & Freelancer Wellbeing in One Calm App',
-    tagline:
-      'Built from 100+ freelancer interviews, One Lancer brings clients, projects, time tracking, 43-currency invoicing, automatic payment reminders, and seven opt-in wellbeing safeguards into one calm workspace.',
-    publishedAt: 'December 27, 2026',
-    readTime: '8 min read',
-    coverImage: '/blog/one-lancer-featured.webp',
   },
 ];

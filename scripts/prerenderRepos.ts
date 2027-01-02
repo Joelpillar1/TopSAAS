@@ -1565,15 +1565,15 @@ const buildPricingBody = (): string => `
         </nav>
         <main>
           <h1 style="${h1Style}">Pricing and launch plans</h1>
-          <p style="margin:0 0 1rem">Two ways to list a product on TopSAAS, plus optional visibility upgrades. Submitting is always free; the Verified Launch is a one-time $9 payment (40% off from $15), not a subscription.</p>
+          <p style="margin:0 0 1rem">Two ways to list a product on TopSAAS, plus optional visibility upgrades. Submitting is always free; the Verified Launch is a one-time $29 payment ($5.99 during the 2027 New Year Offer through Jan 7), not a subscription.</p>
           <h2 style="${h2Style}">Plans</h2>
           <ul style="margin:0 0 1rem;padding-left:1.25rem">
             <li><strong>Free listing ($0 forever).</strong> Manual review in 7–14 days, standard nofollow backlink, permanent public listing.</li>
-            <li><strong>Verified Launch ($9 one-time, 40% off from $15).</strong> Review within 24 hours, permanent dofollow backlink, verified badge, category top-3 placement for 7 days, a 1,000+ word story on /blog, and /llms.txt AI search inclusion.</li>
+            <li><strong>Verified Launch ($29 one-time; $5.99 2027 Offer through Jan 7).</strong> Review within 24 hours, permanent dofollow backlink, verified badge, category top-3 placement for 7 days, a 1,500+ word SEO feature article on /blog, and /llms.txt AI search inclusion.</li>
             <li><strong>Featured Spot ($15/week, normally $25, or $39/month, normally $65 — 40% off; 2 slots).</strong> Pins your card at the top of the main product feed.</li>
             <li><strong>Sidebar &amp; Mobile Sponsor ($10/week, normally $17, or $29/month, normally $49 — 40% off; 5 slots).</strong> Places your product on the sticky desktop side rails and mobile hero sponsor card across every page.</li>
           </ul>
-          <p style="margin:0 0 1rem">The $9 Verified Launch is a one-time payment per product. There are no recurring fees for the listing, badge, or dofollow backlink.</p>
+          <p style="margin:0 0 1rem">The Verified Launch is a one-time payment per product. There are no recurring fees for the listing, badge, or dofollow backlink.</p>
           <h2 style="${h2Style}">Pricing FAQ</h2>
           ${faqList(PRICING_FAQS)}
           <p style="margin:1.5rem 0 0">Ready to list? <a href="/submit" style="${linkStyle}">Submit your product</a>.</p>
@@ -1590,10 +1590,10 @@ const buildPricingJsonLd = (): string =>
         '@type': 'Product',
         name: 'TopSAAS Verified Launch',
         description:
-          'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion.',
+          'Permanent verified directory listing, 1,500+ word SEO feature article on /blog, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion.',
         offers: {
           '@type': 'Offer',
-          price: '9',
+          price: '29',
           priceCurrency: 'USD',
           availability: 'https://schema.org/InStock',
           url: `${SITE_URL}/pricing`,
