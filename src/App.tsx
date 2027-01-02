@@ -11,6 +11,7 @@ import { CHRISTMAS_SALE_END_TIMESTAMP } from './utils/verifiedLaunchPricing';
 import { SiteReviewWidget } from './components/SiteReviewWidget';
 import { Pagination } from './components/Pagination';
 import { RichFooter } from './components/RichFooter';
+import { NewsletterCard, NewsletterFloatingCard } from './components/NewsletterCard';
 import { Header, DirectoryTab } from './components/Header';
 import { LegalTab } from './components/LegalModal';
 import { playSound } from './utils/sound';
@@ -982,6 +983,10 @@ export default function App() {
         setCurrentRoute('/payment-success');
       } else if (path === '/profile' || hash === '#profile' || hash === '#/profile') {
         setCurrentRoute('/profile');
+      } else if (path === '/analytics' || hash === '#analytics' || hash === '#/analytics') {
+        setCurrentRoute('/analytics');
+      } else if (path === '/pricing' || hash === '#pricing' || hash === '#/pricing') {
+        setCurrentRoute('/pricing');
       } else if (path === '/submit' || hash === '#submit' || hash === '#/submit') {
         setCurrentRoute('/submit');
       } else if (path === '/categories' || hash === '#categories' || hash === '#/categories') {
@@ -992,6 +997,12 @@ export default function App() {
         setCurrentRoute('/mrr-calculator');
       } else if (path === '/llms-txt-generator' || hash === '#llms-txt-generator' || hash === '#/llms-txt-generator') {
         setCurrentRoute('/llms-txt-generator');
+      } else if (
+        path === '/directory-submission/dashboard' ||
+        hash === '#/directory-submission/dashboard' ||
+        hash === '#directory-submission/dashboard'
+      ) {
+        setCurrentRoute('/directory-submission/dashboard');
       } else if (
         path === '/directory-submission/checkout/success' ||
         hash === '#/directory-submission/checkout/success'
@@ -3847,6 +3858,35 @@ export default function App() {
     <SiteReviewWidget user={user} soundEnabled={soundEnabled} />
   );
 
+  const isNewsletterPopupHiddenRoute =
+    isPortalHost ||
+    currentRoute === '/submit' ||
+    currentRoute === '/accept' ||
+    currentRoute === '/profile' ||
+    currentRoute === '/analytics' ||
+    currentRoute === '/payment-success' ||
+    currentRoute === '/directory-submission/dashboard' ||
+    currentRoute === '/directory-submission/checkout' ||
+    currentRoute === '/directory-submission/checkout/success' ||
+    currentRoute === 'badge';
+
+  const hasAnotherModalOpen = Boolean(
+    isSignInModalOpen ||
+    isVerifiedLaunchModalOpen ||
+    isFeaturedSpotModalOpen ||
+    isSaaSIdeasSponsorModalOpen ||
+    isHowItWorksOpen ||
+    shareProduct
+  );
+
+  const newsletterFloatingPopup = isNewsletterPopupHiddenRoute ? null : (
+    <NewsletterFloatingCard
+      soundEnabled={soundEnabled}
+      suppress={hasAnotherModalOpen}
+      delayMs={2500}
+    />
+  );
+
   const globalModals = (
     <>
       {isSignInModalOpen && (
@@ -3909,6 +3949,7 @@ export default function App() {
         </React.Suspense>
       )}
       {siteReviewWidget}
+      {newsletterFloatingPopup}
     </>
   );
 
@@ -4781,11 +4822,35 @@ export default function App() {
 
   // 1.094 ANALYTICS PAGE ROUTE (/analytics)
   if (currentRoute === '/analytics') {
-    if (!authLoaded) {
+    if (!authLoaded || !productsLoaded) {
       return renderDirectoryRailsChrome(<SkeletonProfile />, <SkeletonProfile />);
     }
+    const userEmailLower = user?.email?.trim().toLowerCase() || '';
+    const ownedSubmissionIdSet = new Set<string>();
+    if (user) {
+      for (const s of submissions) {
+        const subOwnerMatch =
+          (s.submittedBy && (s.submittedBy === user.id || (userEmailLower && s.submittedBy.trim().toLowerCase() === userEmailLower))) ||
+          (userEmailLower && s.backerEmail && s.backerEmail.trim().toLowerCase() === userEmailLower);
+        if (subOwnerMatch) {
+          ownedSubmissionIdSet.add(s.id);
+          ownedSubmissionIdSet.add(publishedProductId(s.id));
+        }
+      }
+    }
     const markedProducts = sortedByRankProducts.map((p, idx) => ({ ...markOwnership(p), rank: idx + 1 }));
-    const ownedProducts = user ? markedProducts.filter((p) => p.isUserOwned) : [];
+    const ownedProducts = user
+      ? markedProducts.filter((p) => {
+          const bareId = p.id.replace(/^prod-/, '');
+          return Boolean(
+            p.isUserOwned ||
+            (p.submittedBy && (p.submittedBy === user.id || (userEmailLower && p.submittedBy.trim().toLowerCase() === userEmailLower))) ||
+            (userEmailLower && p.sponsorContactEmail && p.sponsorContactEmail.trim().toLowerCase() === userEmailLower) ||
+            ownedSubmissionIdSet.has(p.id) ||
+            ownedSubmissionIdSet.has(bareId)
+          );
+        })
+      : [];
     return renderDirectoryRailsChrome(
       <AnalyticsPage
         user={user}
@@ -4793,12 +4858,8 @@ export default function App() {
         allProducts={markedProducts}
         commentCounts={commentCounts}
         sponsors={sponsors}
-        canViewAnalytics={(p) => {
-          const isOwner = Boolean(
-            p.isUserOwned ||
-            (user && p.submittedBy && (p.submittedBy === user.id || (user.email && p.submittedBy.toLowerCase() === user.email.toLowerCase())))
-          );
-          const isPaid = Boolean(
+        isPaidProduct={(p) =>
+          Boolean(
             p.verified ||
             p.autoRelaunchPaid ||
             p.autoRelaunch ||
@@ -4812,12 +4873,14 @@ export default function App() {
             submissions.some(
               (s) => publishedProductId(s.id) === p.id && Boolean(s.autoRelaunchPaid || s.verified)
             )
-          );
-          return Boolean(isAdmin || (isOwner && isPaid));
-        }}
+          )
+        }
         onOpenSignIn={() => setIsSignInModalOpen(true)}
         onOpenPricing={handleOpenPricing}
         onOpenSubmit={handleOpenSubmit}
+        onOpenDirectorySubmission={() => handleTabChange('directory-submission')}
+        onOpenProduct={handleOpenProduct}
+        onShareProduct={handleOpenShare}
         soundEnabled={soundEnabled}
       />,
       <SkeletonProfile />
@@ -5741,6 +5804,8 @@ export default function App() {
                     onTrackClick={handleTrackClick}
                   />
                 )}
+
+                <NewsletterCard source="homepage" soundEnabled={soundEnabled} />
               </div>
             </HeroSponsorRails>
           </>
@@ -5871,6 +5936,7 @@ export default function App() {
       )}
 
       {siteReviewWidget}
+      {newsletterFloatingPopup}
 
     </div>
   );

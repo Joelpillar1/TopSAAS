@@ -266,7 +266,7 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
     badgeLabel: string;
     title: string;
     subtitle: string;
-    steps: [string, string, string];
+    steps: string[];
     iconBgClass: string;
     badgeClass: string;
     cardAccentClass: string;
@@ -296,8 +296,9 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
         subtitle:
           'Your startup has skipped the 7–14 day standard queue and unlocked permanent Verified status on TopSAAS.',
         steps: [
-          'Priority under 24-hour review — your launch is prioritized at the front of the queue (or already verified live).',
+          'Priority under 24-hour review: your launch is prioritized at the front of the queue (or already verified live).',
           'Your Official Verified Mint Badge, permanent dofollow SEO backlink, and Top 3 category pin (7 days) are enabled.',
+          'Your dedicated 1,500+ word SEO feature article on /blog is queued for editorial publishing.',
           'Your product is indexed in /llms.txt and Schema.org structured data for AI search engines (ChatGPT, Perplexity & Claude).',
         ],
         iconBgClass: 'bg-emerald-100 border-emerald-300 text-emerald-600',

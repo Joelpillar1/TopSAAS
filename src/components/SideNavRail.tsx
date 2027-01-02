@@ -5,6 +5,7 @@ import {
   Newspaper,
   Send,
   Tag,
+  BarChart3,
   User as UserIcon,
   Rocket,
   LogIn,
@@ -58,6 +59,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'directory-submission', label: 'Directory Submission', href: '/directory-submission', icon: Send, tab: 'directory-submission' },
   { key: 'pricing', label: 'Pricing', href: '/pricing', icon: Tag, tab: 'pricing' },
   { key: 'blog', label: 'Blog', href: '/blog', icon: Newspaper, tab: 'blog' },
+  { key: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3, tab: 'analytics' },
   { key: 'profile', label: 'Profile', href: '/profile', icon: UserIcon, action: 'profile' },
 ];
 

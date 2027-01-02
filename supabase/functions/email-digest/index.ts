@@ -76,7 +76,9 @@ Deno.serve(async (req: Request) => {
       draftReminders: 0,
       sponsorExpiring: 0,
       sponsorEnded: 0,
+      weeklyWinners: 0,
       weeklyDigests: 0,
+      buyerDigests: 0,
       launchLive: 0,
       launchEndingSoon: 0,
       upvoteMilestones: 0,
@@ -180,7 +182,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // ── 2. Weekly progress digest ──
+    // ── 2. Weekly winners celebration, founder recap & buyer newsletter ──
     if (mode === "weekly" || mode === "all") {
       const currentWeekNumber = getCurrentWeekNumber(now);
       const pastWeekNumber = Math.max(1, currentWeekNumber - 1);
@@ -189,7 +191,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: liveProducts } = await supabase
         .from("products")
-        .select("id, name, slug, rank, upvotes, clicks, submitted_by, sponsor_contact_email, is_sponsor_only, scheduled_launch_week, created_at, tagline, url, logo_url, category, verified, is_sponsored, sponsor_tier")
+        .select("id, name, slug, rank, upvotes, clicks, submitted_by, sponsor_contact_email, is_sponsor_only, scheduled_launch_week, created_at, tagline, url, logo_url, category, verified, is_sponsored, sponsor_tier, offer_discount")
         .order("upvotes", { ascending: false });
 
       const directoryProducts = (liveProducts || []).filter((p) => !p.is_sponsor_only);
@@ -205,7 +207,7 @@ Deno.serve(async (req: Request) => {
 
       const exactLaunchCount = pastWeekProducts.length;
 
-      // Extract top 3 winners for the past week by upvotes
+      // Extract top winners for the past week by upvotes
       const sortedPastWeek = [...pastWeekProducts].sort((a, b) => (b.upvotes || 0) - (a.upvotes || 0));
       const topWinners = sortedPastWeek.slice(0, 3).map((w, idx) => ({
         rank: idx + 1,
@@ -217,42 +219,176 @@ Deno.serve(async (req: Request) => {
         slug: w.slug || w.id,
       }));
 
+      // Top 5 launches for the buyer newsletter (fall back to top recent launches if past week had < 3)
+      const buyerSourcePool =
+        sortedPastWeek.length >= 3
+          ? sortedPastWeek
+          : [...directoryProducts].sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0));
+      const topLaunches = buyerSourcePool.slice(0, 5).map((item, idx) => ({
+        rank: idx + 1,
+        name: item.name,
+        tagline: item.tagline || "",
+        category: item.category || "",
+        upvotes: item.upvotes || 0,
+        slug: item.slug || item.id,
+        offerDiscount: item.offer_discount || "",
+      }));
+
+      const featuredDeals = directoryProducts
+        .filter((p) => typeof p.offer_discount === "string" && p.offer_discount.trim().length > 0)
+        .slice(0, 3)
+        .map((d) => ({
+          name: d.name,
+          offerDiscount: String(d.offer_discount || "").trim(),
+          slug: d.slug || d.id,
+        }));
+
       const ownerIds = [...new Set(directoryProducts.map((p) => p.submitted_by).filter(Boolean))];
 
-      const [{ data: ownerProfiles }, { data: ownerSubs }] = await Promise.all([
+      const [{ data: ownerProfiles }, { data: ownerSubs }, { data: sentWeeklyLogs }] = await Promise.all([
         ownerIds.length > 0
           ? supabase.from("profiles").select("id, email").in("id", ownerIds)
           : Promise.resolve({ data: [] }),
         supabase.from("submissions").select("id, backer_email, submitted_by"),
+        supabase
+          .from("email_logs")
+          .select("idempotency_key")
+          .eq("status", "sent")
+          .like("idempotency_key", `weekly_%:W${pastWeekNumber}:%`),
       ]);
+
+      // Load newsletter subscribers & unsubscribes gracefully (tolerates table not yet created)
+      const unsubscribedEmails = new Set<string>();
+      const activeNewsletterEmails: string[] = [];
+      try {
+        const { data: subRows, error: subErr } = await supabase
+          .from("newsletter_subscribers")
+          .select("email, status");
+        if (!subErr && Array.isArray(subRows)) {
+          for (const row of subRows) {
+            const addr = String(row.email || "").trim().toLowerCase();
+            if (!addr || !addr.includes("@")) continue;
+            if (row.status === "unsubscribed") {
+              unsubscribedEmails.add(addr);
+            } else if (row.status === "active") {
+              activeNewsletterEmails.push(addr);
+            }
+          }
+        }
+      } catch {
+        // newsletter_subscribers migration not yet applied
+      }
+
+      const alreadySentKeys = new Set<string>(
+        (sentWeeklyLogs || []).map((r) => String(r.idempotency_key || ""))
+      );
 
       const emailByUser = new Map<string, string>();
       for (const p of ownerProfiles || []) {
-        if (p.email) emailByUser.set(p.id, p.email);
+        if (p.email) emailByUser.set(p.id, String(p.email).trim().toLowerCase());
       }
 
       const emailBySubId = new Map<string, string>();
       for (const s of ownerSubs || []) {
-        if (s.backer_email) emailBySubId.set(`prod-${s.id}`, s.backer_email);
+        if (s.backer_email) emailBySubId.set(`prod-${s.id}`, String(s.backer_email).trim().toLowerCase());
       }
 
-      for (const prod of directoryProducts) {
-        const to =
+      const resolveOwnerEmail = (prod: (typeof directoryProducts)[number]): string | undefined => {
+        const raw =
           emailBySubId.get(prod.id) ||
           (prod.submitted_by ? emailByUser.get(prod.submitted_by) : undefined) ||
           prod.sponsor_contact_email;
-        if (!to) continue;
+        const cleaned = raw ? String(raw).trim().toLowerCase() : "";
+        return cleaned && cleaned.includes("@") ? cleaned : undefined;
+      };
 
+      // Cap fresh weekly sends per hourly cron invocation so Edge Functions never time out
+      // and Resend rate limits are respected. Remaining recipients finish on the next Monday hour.
+      const MAX_WEEKLY_SENDS_PER_RUN = 120;
+      let freshWeeklySends = 0;
+
+      const sendWithBudget = async (payload: {
+        type: string;
+        to: string;
+        idempotencyKey: string;
+        legacyKey?: string;
+        data: Record<string, unknown>;
+      }): Promise<"sent" | "skipped" | "budget" | "failed"> => {
+        if (
+          alreadySentKeys.has(payload.idempotencyKey) ||
+          (payload.legacyKey && alreadySentKeys.has(payload.legacyKey))
+        ) {
+          return "skipped";
+        }
+        if (freshWeeklySends >= MAX_WEEKLY_SENDS_PER_RUN) {
+          return "budget";
+        }
+        const ok = await triggerSendEmail(supabaseUrl, serviceKey, {
+          type: payload.type,
+          to: payload.to,
+          idempotencyKey: payload.idempotencyKey,
+          data: payload.data,
+        });
+        freshWeeklySends++;
+        await new Promise((r) => setTimeout(r, 180));
+        if (ok) {
+          alreadySentKeys.add(payload.idempotencyKey);
+          return "sent";
+        }
+        return "failed";
+      };
+
+      const handledWeeklyEmails = new Set<string>();
+
+      // 2a. Top 3 Weekly Winner Celebration Emails (highest priority)
+      for (let idx = 0; idx < Math.min(3, sortedPastWeek.length); idx++) {
+        const winner = sortedPastWeek[idx];
+        const to = resolveOwnerEmail(winner);
+        if (!to || unsubscribedEmails.has(to)) continue;
+
+        handledWeeklyEmails.add(to);
+        const result = await sendWithBudget({
+          type: "weekly_winner",
+          to,
+          idempotencyKey: `weekly_winner:W${pastWeekNumber}:${winner.id}`,
+          data: {
+            productName: winner.name,
+            slug: winner.slug || winner.id,
+            rank: idx + 1,
+            upvotes: winner.upvotes || 0,
+            pastWeekNumber,
+            exactLaunchCount,
+            recipientEmail: to,
+          },
+        });
+        if (result === "sent") summary.weeklyWinners++;
+        if (result === "budget") break;
+      }
+
+      // 2b. Deduplicated Founder Weekly Recap (1 email per founder, highlighting their top product)
+      const primaryProductByEmail = new Map<string, (typeof directoryProducts)[number]>();
+      for (const prod of directoryProducts) {
+        const to = resolveOwnerEmail(prod);
+        if (!to || unsubscribedEmails.has(to) || handledWeeklyEmails.has(to)) continue;
+        // directoryProducts is already ordered by upvotes desc, so first match is their strongest listing
+        if (!primaryProductByEmail.has(to)) {
+          primaryProductByEmail.set(to, prod);
+        }
+      }
+
+      for (const [to, prod] of primaryProductByEmail.entries()) {
+        handledWeeklyEmails.add(to);
         const isSubscribed = Boolean(
           prod.verified ||
           prod.is_sponsored ||
           (prod.sponsor_tier && prod.sponsor_tier !== "none")
         );
 
-        const ok = await triggerSendEmail(supabaseUrl, serviceKey, {
+        const result = await sendWithBudget({
           type: "weekly_digest",
           to,
-          idempotencyKey: `weekly_digest:W${pastWeekNumber}:${prod.id}`,
+          idempotencyKey: `weekly_digest:W${pastWeekNumber}:${to}`,
+          legacyKey: `weekly_digest:W${pastWeekNumber}:${prod.id}`,
           data: {
             productName: prod.name,
             slug: prod.slug || prod.id,
@@ -263,9 +399,34 @@ Deno.serve(async (req: Request) => {
             exactLaunchCount,
             topWinners,
             isSubscribed,
+            recipientEmail: to,
           },
         });
-        if (ok) summary.weeklyDigests++;
+        if (result === "sent") summary.weeklyDigests++;
+        if (result === "budget") break;
+      }
+
+      // 2c. Owned Buyer Newsletter (active newsletter subscribers not already emailed above)
+      if (topLaunches.length > 0 && freshWeeklySends < MAX_WEEKLY_SENDS_PER_RUN) {
+        for (const to of activeNewsletterEmails) {
+          if (unsubscribedEmails.has(to) || handledWeeklyEmails.has(to)) continue;
+          handledWeeklyEmails.add(to);
+
+          const result = await sendWithBudget({
+            type: "weekly_buyer_digest",
+            to,
+            idempotencyKey: `weekly_buyer_digest:W${pastWeekNumber}:${to}`,
+            data: {
+              pastWeekNumber,
+              exactLaunchCount,
+              topLaunches,
+              featuredDeals,
+              recipientEmail: to,
+            },
+          });
+          if (result === "sent") summary.buyerDigests++;
+          if (result === "budget") break;
+        }
       }
     }
 

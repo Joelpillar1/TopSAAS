@@ -1581,10 +1581,10 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
-                  <ShieldCheck className="h-3 w-3 stroke-[2.5]" />
+                  <Sparkles className="h-3 w-3 stroke-[2.5]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
-                  <strong className="text-neutral-950 font-bold">Embeddable Verified &amp; Winner</strong> SVG badges
+                  <strong className="text-neutral-950 font-bold">1,500+ Word Blog Story</strong> (featured on /blog)
                 </span>
               </div>
 
@@ -3007,7 +3007,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                       </div>
 
                       <p className="text-xs text-neutral-600 leading-relaxed mt-1 mb-2">
-                        Fast-track 24h approval, category top-3 spot (7 days), dofollow SEO backlink, and verified badge.
+                        Fast-track 24h approval, 1,500+ word /blog feature article, top-3 category spot (7 days), dofollow backlink, and verified badge.
                       </p>
 
                       <div className="my-1.5">
@@ -3055,6 +3055,12 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
                             <span><strong>Pinned Top 3</strong> in your primary category (7 Days)</span>
+                          </li>
+                          <li className="flex items-start gap-2.5 leading-snug">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            </div>
+                            <span><strong>1,500+ word SEO feature article</strong> published on /blog</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
                             <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">

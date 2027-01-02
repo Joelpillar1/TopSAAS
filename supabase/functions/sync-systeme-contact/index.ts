@@ -146,6 +146,7 @@ serve(async (req: Request) => {
     const freeTagId = parseTagId(Deno.env.get('SYSTEME_FREE_TAG_ID'));
     const proTagId = parseTagId(Deno.env.get('SYSTEME_PRO_TAG_ID'));
     const dirSubTagId = parseTagId(Deno.env.get('SYSTEME_DIRECTORY_SUBMISSION_TAG_ID'));
+    const newsletterTagId = parseTagId(Deno.env.get('SYSTEME_NEWSLETTER_TAG_ID'));
 
     const contact = await upsertContact(email, fullName, apiKey);
 
@@ -155,6 +156,9 @@ serve(async (req: Request) => {
     } else if (action === 'directory_submission') {
       // Keep directory submission customers separated from general free_user signups
       if (dirSubTagId) await addTag(contact.id, dirSubTagId, apiKey);
+    } else if (action === 'newsletter') {
+      // Keep buyer newsletter subscribers separated from founder signups
+      if (newsletterTagId) await addTag(contact.id, newsletterTagId, apiKey);
     } else {
       if (freeTagId) await addTag(contact.id, freeTagId, apiKey);
     }

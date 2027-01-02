@@ -25,6 +25,8 @@ export type EmailType =
   | "sponsor_expiring"
   | "sponsor_ended"
   | "weekly_digest"
+  | "weekly_winner"
+  | "weekly_buyer_digest"
   | "launch_live"
   | "launch_ending_soon"
   | "welcome_founder"
@@ -73,8 +75,9 @@ function wrapLayout(params: {
   bodyHtml: string;
   ctaLabel?: string;
   ctaUrl?: string;
+  unsubscribeUrl?: string;
 }): string {
-  const { preheader, badge, tone = "blue", heading, bodyHtml, ctaLabel, ctaUrl } = params;
+  const { preheader, badge, tone = "blue", heading, bodyHtml, ctaLabel, ctaUrl, unsubscribeUrl } = params;
   const badgeStyle = getBadgeStyle(tone);
 
   const ctaBlock =
@@ -204,7 +207,12 @@ function wrapLayout(params: {
               <div style="margin-bottom:4px;">
                 <a href="${SITE_URL}" style="color:#0b0f19;text-decoration:none;font-weight:700;">TopSAAS</a> &middot;
                 <a href="${SITE_URL}/pricing" style="color:#475569;text-decoration:none;">Pricing</a> &middot;
-                <a href="${SITE_URL}/profile" style="color:#475569;text-decoration:none;">Dashboard</a>
+                <a href="${SITE_URL}/directory-submission" style="color:#475569;text-decoration:none;">Directory Submission</a> &middot;
+                <a href="${SITE_URL}/profile" style="color:#475569;text-decoration:none;">Dashboard</a>${
+                  unsubscribeUrl
+                    ? ` &middot; <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>`
+                    : ""
+                }
               </div>
               <div>Questions? Just reply to this email (<a href="mailto:${DEFAULT_REPLY_TO}" style="color:#0b0f19;text-decoration:none;">${DEFAULT_REPLY_TO}</a>).</div>
             </td>
@@ -223,7 +231,11 @@ function buildEmailContent(
 ): { subject: string; html: string; text: string } {
   const productName = String(data.productName || "Your product");
   const slug = data.slug ? String(data.slug) : "";
-  const productUrl = slug ? `${SITE_URL}/product/${encodeURIComponent(slug)}` : SITE_URL;
+  const productUrl = slug ? `${SITE_URL}/products/${encodeURIComponent(slug)}` : SITE_URL;
+  const recipientEmail = data.recipientEmail ? String(data.recipientEmail).trim().toLowerCase() : "";
+  const unsubscribeUrl = recipientEmail
+    ? `${SITE_URL}/api/newsletter/unsubscribe?email=${encodeURIComponent(recipientEmail)}`
+    : undefined;
 
   switch (type) {
     case "submission_received": {
@@ -609,26 +621,35 @@ function buildEmailContent(
         : "";
 
       const proPitchHtml = !isSubscribed
-        ? `<div style="margin:22px 0 10px;padding:18px;background:linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);border:1px solid #bbf7d0;border-radius:12px;">
+        ? `<div style="margin:22px 0 12px;padding:18px;background:linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);border:1px solid #bbf7d0;border-radius:12px;">
             <div style="font-size:11px;font-weight:800;color:#15803d;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">Founder Spotlight</div>
             <div style="font-size:15px;font-weight:800;color:#0f172a;margin-bottom:8px;line-height:1.3;">
               Want your product featured in next week's top cohort?
             </div>
             <p style="font-size:12.5px;color:#334155;margin:0 0 12px;line-height:1.5;">
-              You are currently in our standard free queue. Upgrade to <strong>Verified Launch</strong> to unlock:
+              Upgrade to <strong>Verified Launch</strong> to unlock:
             </p>
             <ul style="margin:0 0 16px;padding-left:18px;font-size:12.5px;color:#1e293b;line-height:1.6;">
-              <li><strong>24-Hour Express Review</strong> — go live without waiting</li>
+              <li><strong>24-Hour Express Review</strong>: go live without waiting</li>
+              <li><strong>1,500+ Word SEO Feature Article</strong> published on <code>/blog</code></li>
               <li><strong>Permanent Dofollow Backlink</strong> to boost your domain authority</li>
               <li><strong>AI-Search &amp; LLM Grounding</strong> in <code>/llms.txt</code> for ChatGPT, Perplexity &amp; Claude</li>
               <li><strong>Priority Weekly Spotlight</strong> in the upcoming launch round</li>
               <li><strong>Official Verified Badge</strong> on your card &amp; profile</li>
             </ul>
-            <a href="${SITE_URL}/submit" style="display:inline-block;background-color:#0f172a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:10px 18px;border-radius:8px;">
-              Claim Next Week's Spotlight ($5 One-Time) &rarr;
+            <a href="${SITE_URL}/pricing" style="display:inline-block;background-color:#0f172a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:10px 18px;border-radius:8px;">
+              Upgrade to Verified Launch &rarr;
             </a>
           </div>`
         : `<p style="margin:16px 0 0;font-size:12px;color:#64748b;">Keep sharing your TopSAAS listing to earn more community upvotes and climb the leaderboard!</p>`;
+
+      const directoryUpsellHtml = `<div style="margin:16px 0 4px;padding:14px 16px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+        <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:4px;">Need more backlinks and AI citations?</div>
+        <div style="font-size:12px;color:#475569;line-height:1.5;">
+          Let our team manually submit <strong>${escapeHtml(productName)}</strong> to 50 to 150+ vetted SaaS directories with screenshot proof and live portal tracking.
+          <a href="${SITE_URL}/directory-submission" style="color:#2563eb;font-weight:700;text-decoration:none;">See directory packages &rarr;</a>
+        </div>
+      </div>`;
 
       const winnersText = topWinners.length > 0
         ? `\nTop Launches of Week ${pastWeekNumber}:\n` +
@@ -646,11 +667,11 @@ function buildEmailContent(
             ${winnersHtml}
             <div style="margin:20px 0 14px;border-top:1px solid #e2e8f0;padding-top:16px;">
               <p style="margin:0 0 10px;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.04em;">Your Listing Status: ${escapeHtml(productName)}</p>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="stat-box" style="margin:0 0 14px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background-color:#f8fafc;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="stat-box" style="margin:0 0 10px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background-color:#f8fafc;">
                 <tr>
                   <td class="stat-cell" style="padding:12px;text-align:center;border-right:1px solid #e2e8f0;">
                     <div class="stat-label" style="font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;">Rank</div>
-                    <div class="stat-value" style="font-size:20px;font-weight:800;color:#0b0f19;margin-top:2px;">#${rank || "—"}</div>
+                    <div class="stat-value" style="font-size:20px;font-weight:800;color:#0b0f19;margin-top:2px;">#${rank || "-"}</div>
                   </td>
                   <td class="stat-cell" style="padding:12px;text-align:center;border-right:1px solid #e2e8f0;">
                     <div class="stat-label" style="font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;">Upvotes</div>
@@ -662,12 +683,160 @@ function buildEmailContent(
                   </td>
                 </tr>
               </table>
+              <p style="margin:0 0 8px;font-size:12px;text-align:right;">
+                <a href="${SITE_URL}/analytics" style="color:#2563eb;font-weight:700;text-decoration:none;">View full launch analytics &rarr;</a>
+              </p>
             </div>
-            ${proPitchHtml}`,
+            ${proPitchHtml}
+            ${directoryUpsellHtml}`,
           ctaLabel: `View ${productName} on TopSAAS`,
           ctaUrl: productUrl,
+          unsubscribeUrl,
         }),
-        text: `TopSAAS Week ${pastWeekNumber} Recap:\n\n${exactLaunchCount} products launched last week.${winnersText}Your product (${productName}):\n- Rank: #${rank || "—"}\n- Upvotes: ${upvotes}\n- Clicks: ${clicks}\n\nView listing: ${productUrl}\n\n${!isSubscribed ? `Want your product featured in next week's top cohort? Upgrade to Verified Launch at ${SITE_URL}/submit\n` : ''}`,
+        text: `TopSAAS Week ${pastWeekNumber} Recap:\n\n${exactLaunchCount} products launched last week.${winnersText}Your product (${productName}):\n- Rank: #${rank || "-"}\n- Upvotes: ${upvotes}\n- Clicks: ${clicks}\n\nView listing: ${productUrl}\n\n${!isSubscribed ? `Want your product featured in next week's top cohort? Upgrade to Verified Launch at ${SITE_URL}/pricing\n\n` : ""}Need more backlinks? We manually submit your SaaS to 50-150+ directories: ${SITE_URL}/directory-submission${unsubscribeUrl ? `\n\nUnsubscribe: ${unsubscribeUrl}` : ""}`,
+      };
+    }
+
+    case "weekly_winner": {
+      const rank = Math.max(1, Math.min(3, Number(data.rank || 1)));
+      const upvotes = Number(data.upvotes || 0);
+      const pastWeekNumber = Number(data.pastWeekNumber || data.weekNumber || 1);
+      const exactLaunchCount = Number(data.exactLaunchCount || 0);
+      const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : "🥉";
+      const safeSlug = encodeURIComponent(slug || "topsaas");
+      const winnerBadgeImgUrl = `${SITE_URL}/api/badge/${safeSlug}?style=winner&rank=${rank}&week=${pastWeekNumber}&theme=light`;
+      const badgeHref = `${productUrl}?ref=badge`;
+      const embedSnippet = `<a href="${badgeHref}" target="_blank" rel="noopener"><img src="${winnerBadgeImgUrl}" alt="${productName} - #${rank} Product of the Week on TopSAAS" width="268" height="54" /></a>`;
+      const tweetCopy = `${medal} ${productName} just finished #${rank} Product of the Week on TopSAAS (@Joelpillar1) with ${upvotes} upvotes!\n\nThank you to everyone who supported our launch 👇\n${productUrl}`;
+      const shareOnXUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetCopy)}`;
+      const cohortLine = exactLaunchCount > 3
+        ? `out of <strong>${exactLaunchCount} launches</strong> in Week ${pastWeekNumber}`
+        : `in Week ${pastWeekNumber}`;
+
+      return {
+        subject: `${medal} ${productName} finished #${rank} on TopSAAS (Week ${pastWeekNumber})!`,
+        html: wrapLayout({
+          preheader: `Congrats! ${productName} won #${rank} Product of the Week with ${upvotes} upvotes. Claim your winner badge.`,
+          badge: `Week ${pastWeekNumber} Winner`,
+          tone: "amber",
+          heading: `${medal} You finished #${rank} Product of the Week!`,
+          bodyHtml: `<p style="margin:0 0 12px;color:#334155;line-height:1.6;">
+              Huge congrats! <strong>${escapeHtml(productName)}</strong> ranked <strong>#${rank}</strong> ${cohortLine} with <strong>${upvotes} community upvotes</strong>.
+            </p>
+            <p style="margin:0 0 16px;color:#334155;line-height:1.6;">
+              Founders who share their Top 3 finish on X and embed their permanent winner badge keep getting referral traffic long after launch week ends. Tag <strong>@Joelpillar1</strong> and we will repost your win.
+            </p>
+            <div style="margin:18px 0;padding:18px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;text-align:center;">
+              <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">Your Permanent Winner Badge</div>
+              <a href="${escapeHtml(badgeHref)}" style="display:inline-block;text-decoration:none;">
+                <img src="${escapeHtml(winnerBadgeImgUrl)}" alt="${escapeHtml(productName)} #${rank} Product of the Week on TopSAAS" width="268" height="54" style="display:block;margin:0 auto;border:0;" />
+              </a>
+              <div style="margin-top:12px;text-align:left;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;line-height:1.5;color:#334155;word-break:break-all;">
+                ${escapeHtml(embedSnippet)}
+              </div>
+            </div>
+            <div style="margin:18px 0 6px;padding:14px 16px;background-color:#eff6ff;border:1px solid #dbeafe;border-radius:10px;">
+              <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:4px;">Keep your SEO momentum going</div>
+              <div style="font-size:12px;color:#334155;line-height:1.5;">
+                Want to build 50 to 150+ high-DR directory backlinks while you ship? Our team handles every submission manually with live tracking.
+                <a href="${SITE_URL}/directory-submission" style="color:#2563eb;font-weight:700;text-decoration:none;">Explore Directory Submission &rarr;</a>
+              </div>
+            </div>`,
+          ctaLabel: "Share Your Win on X",
+          ctaUrl: shareOnXUrl,
+          unsubscribeUrl,
+        }),
+        text: `Congrats! ${productName} finished #${rank} Product of the Week on TopSAAS (Week ${pastWeekNumber}) with ${upvotes} upvotes!\n\nShare your win on X (tag @Joelpillar1 for a repost):\n${shareOnXUrl}\n\nEmbed your permanent winner badge HTML:\n${embedSnippet}\n\nView your listing: ${productUrl}\n\nKeep building domain authority with 50-150+ manual directory submissions: ${SITE_URL}/directory-submission${unsubscribeUrl ? `\n\nUnsubscribe: ${unsubscribeUrl}` : ""}`,
+      };
+    }
+
+    case "weekly_buyer_digest": {
+      const pastWeekNumber = Number(data.pastWeekNumber || data.weekNumber || 1);
+      const exactLaunchCount = Number(data.exactLaunchCount || 0);
+      const topLaunches = Array.isArray(data.topLaunches) ? data.topLaunches : [];
+      const featuredDeals = Array.isArray(data.featuredDeals) ? data.featuredDeals : [];
+      const medals = ["🥇", "🥈", "🥉", "#4", "#5"];
+
+      const launchesHtml = topLaunches.length > 0
+        ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0 8px;margin:14px 0 18px;">
+            ${topLaunches.map((item: any, idx: number) => {
+              const itemSlug = encodeURIComponent(String(item.slug || ""));
+              const itemUrl = itemSlug ? `${SITE_URL}/products/${itemSlug}` : SITE_URL;
+              const cat = item.category ? String(item.category).split(",")[0].trim() : "";
+              const dealPill = item.offerDiscount
+                ? `<span style="font-size:10px;font-weight:700;color:#047857;background:#ecfdf5;padding:2px 7px;border-radius:99px;margin-left:6px;border:1px solid #a7f3d0;">${escapeHtml(String(item.offerDiscount))}</span>`
+                : "";
+              return `<tr>
+                <td style="padding:12px 14px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td style="vertical-align:middle;">
+                        <div style="font-size:14px;font-weight:800;color:#0b0f19;">
+                          <span style="margin-right:6px;">${medals[idx] || `#${idx + 1}`}</span>
+                          <a href="${itemUrl}" style="color:#0b0f19;text-decoration:none;">${escapeHtml(String(item.name || ""))}</a>
+                          ${cat ? `<span style="font-size:10px;font-weight:600;color:#2563eb;background:#eff6ff;padding:2px 7px;border-radius:99px;margin-left:6px;border:1px solid #dbeafe;">${escapeHtml(cat)}</span>` : ""}
+                          ${dealPill}
+                        </div>
+                        ${item.tagline ? `<div style="font-size:12px;color:#64748b;margin-top:4px;line-height:1.45;">${escapeHtml(String(item.tagline))}</div>` : ""}
+                      </td>
+                      <td align="right" style="vertical-align:middle;padding-left:12px;white-space:nowrap;">
+                        <span style="display:inline-block;padding:4px 10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;font-weight:800;color:#0b0f19;">
+                          ▲ ${Number(item.upvotes || 0)}
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>`;
+            }).join("")}
+          </table>`
+        : "";
+
+      const dealsHtml = featuredDeals.length > 0
+        ? `<div style="margin:18px 0 8px;padding:16px;background-color:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;">
+            <div style="font-size:11px;font-weight:800;color:#15803d;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Active Founder Deals</div>
+            ${featuredDeals.map((d: any) => {
+              const dealUrl = d.slug ? `${SITE_URL}/products/${encodeURIComponent(String(d.slug))}` : SITE_URL;
+              return `<div style="font-size:13px;color:#0f172a;margin-bottom:6px;line-height:1.45;">
+                <strong><a href="${dealUrl}" style="color:#0f172a;text-decoration:none;">${escapeHtml(String(d.name || ""))}</a></strong>:
+                <span style="color:#15803d;font-weight:700;">${escapeHtml(String(d.offerDiscount || ""))}</span>
+              </div>`;
+            }).join("")}
+          </div>`
+        : "";
+
+      const leadSentence = exactLaunchCount > 0
+        ? `Here are the top-voted launches from <strong>${exactLaunchCount} new SaaS and AI tools</strong> shipped on TopSAAS in Week ${pastWeekNumber}.`
+        : `Here are the top-voted SaaS and AI launches on TopSAAS this week.`;
+
+      const launchesText = topLaunches
+        .map((item: any, idx: number) => `${idx + 1}. ${item.name} (${item.upvotes || 0} upvotes) - ${item.tagline || ""}\n   ${SITE_URL}/products/${encodeURIComponent(String(item.slug || ""))}`)
+        .join("\n");
+
+      const dealsText = featuredDeals.length > 0
+        ? `\nActive Founder Deals:\n` +
+          featuredDeals.map((d: any) => `- ${d.name}: ${d.offerDiscount} (${SITE_URL}/products/${encodeURIComponent(String(d.slug || ""))})`).join("\n") +
+          "\n"
+        : "";
+
+      return {
+        subject: `Monday SaaS Digest: Top ${topLaunches.length || 5} Launches of Week ${pastWeekNumber}`,
+        html: wrapLayout({
+          preheader: `Discover the top-voted SaaS tools and founder deals from Week ${pastWeekNumber} on TopSAAS.`,
+          badge: `Monday Digest · W${pastWeekNumber}`,
+          tone: "blue",
+          heading: `Top SaaS Launches of Week ${pastWeekNumber}`,
+          bodyHtml: `<p style="margin:0 0 12px;color:#334155;line-height:1.55;">${leadSentence}</p>
+            ${launchesHtml}
+            ${dealsHtml}
+            <p style="margin:14px 0 0;font-size:12.5px;color:#64748b;line-height:1.5;">
+              Building a SaaS product? <a href="${SITE_URL}/submit" style="color:#2563eb;font-weight:700;text-decoration:none;">Submit your launch for free</a> or <a href="${SITE_URL}/directory-submission" style="color:#2563eb;font-weight:700;text-decoration:none;">let us submit you to 50-150+ directories</a>.
+            </p>`,
+          ctaLabel: "Browse This Week's Leaderboard",
+          ctaUrl: SITE_URL,
+          unsubscribeUrl,
+        }),
+        text: `TopSAAS Monday Digest (Week ${pastWeekNumber})\n\n${launchesText}\n${dealsText}\nExplore this week's leaderboard: ${SITE_URL}\nSubmit your SaaS: ${SITE_URL}/submit${unsubscribeUrl ? `\n\nUnsubscribe: ${unsubscribeUrl}` : ""}`,
       };
     }
 

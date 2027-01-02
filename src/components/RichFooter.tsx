@@ -1332,7 +1332,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   }}
                   className="text-xs text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer flex items-center gap-1.5"
                 >
-                  AI Crawl Analytics
+                  Founder Analytics
                 </a>
               </li>
               <li>

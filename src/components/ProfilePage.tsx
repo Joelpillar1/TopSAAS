@@ -1414,17 +1414,32 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="text-sm font-black text-neutral-950">Top Launch</h3>
                     {products.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSound('click', soundEnabled);
-                          handleSelectProfileTab('live');
-                        }}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
-                      >
-                        All launches
-                        <ArrowRight className="h-3 w-3" />
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <a
+                          href="/analytics"
+                          onClick={(e) => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                            e.preventDefault();
+                            playSound('click', soundEnabled);
+                            navigateTo('/analytics');
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-blue-gradient hover:underline transition-colors cursor-pointer"
+                        >
+                          Analytics
+                          <ArrowRight className="h-3 w-3" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSound('click', soundEnabled);
+                            handleSelectProfileTab('live');
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-neutral-500 hover:text-neutral-950 transition-colors cursor-pointer"
+                        >
+                          All launches
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </div>
                     )}
                   </div>
 
@@ -1784,7 +1799,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                   Verified Launch
                                 </div>
                                 <div className="text-[11px] text-neutral-500 truncate">
-                                  24h · Dofollow · AI Search
+                                  24h · Dofollow · 1,500+ word /blog · AI Search
                                 </div>
                               </div>
                               <button

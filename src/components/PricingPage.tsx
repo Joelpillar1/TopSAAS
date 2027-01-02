@@ -46,6 +46,7 @@ const buildComparisonRows = (promoActive: boolean): Array<{
     { feature: 'Embeddable badge (your site)', free: 'Optional (fast-track)', verified: 'Verified & Winner SVG' },
     { feature: 'Skip community upvote gate', free: false, verified: true },
     { feature: 'Category pinned placement', free: false, verified: 'Top 3 Pinned (7 Days)' },
+    { feature: 'Dedicated feature article on /blog', free: false, verified: '1,500+ word SEO story' },
     { feature: 'Included in /llms.txt (AI SEO)', free: false, verified: 'ChatGPT, Perplexity & more' },
     { feature: 'Pricing model', free: '$0 Forever', verified: promoActive ? '$5.99 One-Time (2027 Offer)' : '$29 One-Time' },
   ];
@@ -95,8 +96,8 @@ export const PricingPage: React.FC<PricingPageProps> = ({
         '@type': 'Product',
         name: 'TopSAAS Verified Launch',
         description: promoActive
-          ? 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. 2027 Offer price $5.99 one-time (standard price $29).'
-          : 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. $29 one-time.',
+          ? 'Permanent verified directory listing, 1,500+ word SEO feature article on /blog, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. 2027 Offer price $5.99 one-time (standard price $29).'
+          : 'Permanent verified directory listing, 1,500+ word SEO feature article on /blog, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. $29 one-time.',
         offers: {
           '@type': 'Offer',
           price: promoActive ? '5.99' : '29',
@@ -302,7 +303,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                 </span>
               </div>
               <p className="text-xs text-neutral-600 leading-relaxed mt-1.5 min-h-9">
-                Fast-track 24h approval, category top-3 spot (7 days), dofollow SEO backlink, and verified badge.
+                Fast-track 24h approval, 1,500+ word /blog feature article, top-3 category spot (7 days), dofollow backlink, and verified badge.
               </p>
 
               <div className="mt-4 mb-5">
@@ -350,6 +351,12 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                     <Check className="h-2.5 w-2.5 stroke-[3]" />
                   </div>
                   <span><strong>Pinned Top 3</strong> in primary category (7 Days)</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
+                    <Check className="h-2.5 w-2.5 stroke-[3]" />
+                  </div>
+                  <span><strong>1,500+ word SEO feature article</strong> on /blog</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">

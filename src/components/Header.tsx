@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Trophy, Menu, X, User as UserIcon, Zap, Plus, Rocket, Folder, Settings, LogOut, Sparkles, House, LayoutGrid, Newspaper, Send, Tag, LogIn, Search } from 'lucide-react';
+import { Trophy, Menu, X, User as UserIcon, Zap, Plus, Rocket, Folder, Settings, LogOut, Sparkles, House, LayoutGrid, Newspaper, Send, Tag, BarChart3, LogIn, Search } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 import { navigateTo } from '../utils/nav';
 import { TopSAASLogo } from './TopSAASLogo';
@@ -49,6 +49,7 @@ const MOBILE_NAV: { key: DirectoryTab; label: string; href: string; icon: React.
   { key: 'directory-submission', label: 'Directory Submission', href: '/directory-submission', icon: Send },
   { key: 'pricing', label: 'Pricing', href: '/pricing', icon: Tag },
   { key: 'blog', label: 'Blog', href: '/blog', icon: Newspaper },
+  { key: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3 },
 ];
 
 const TabSwitcher: React.FC<TabSwitcherProps> = ({ activeTab, onTabChange }) => {

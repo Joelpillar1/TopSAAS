@@ -329,7 +329,7 @@ export const LaunchProductRailCard: React.FC<LaunchProductRailCardProps> = ({
             </li>
             <li className="flex items-center gap-2.5">
               <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />
-              <span><strong>Verified Badge</strong> + /blog story</span>
+              <span><strong>Verified Badge</strong> + 1,500+ word /blog story</span>
             </li>
             <li className="flex items-center gap-2.5">
               <Check className="h-3.5 w-3.5 text-neutral-900 stroke-[2.2] shrink-0" />

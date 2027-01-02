@@ -87,8 +87,8 @@ export const pricingSeo = (): SeoCopy =>
   copy(
     'Pricing & Launch Plans | TopSAAS',
     isChristmasPromoActive()
-      ? 'Explore TopSAAS launch plans: free submission or the $5.99 Verified Launch (2027 Offer) with a dofollow backlink, verified badge, and AI search inclusion.'
-      : 'Explore TopSAAS launch plans: free submission or the $29 Verified Launch with a permanent dofollow backlink, verified badge, and AI search inclusion.',
+      ? 'Explore TopSAAS launch plans: free submission or the $5.99 Verified Launch (2027 Offer) with a 1,500+ word /blog feature, dofollow backlink, verified badge, and AI search inclusion.'
+      : 'Explore TopSAAS launch plans: free submission or the $29 Verified Launch with a 1,500+ word /blog feature, permanent dofollow backlink, verified badge, and AI search inclusion.',
     `${SITE_URL}/pricing`
   );
 

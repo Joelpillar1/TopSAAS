@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   Clock,
   Check,
+  ChevronUp,
   Copy,
   BookOpen,
   Rocket,
@@ -20,6 +22,7 @@ import { applyPageSeo } from '../utils/pageSeo';
 import { blogPostSeo } from '../utils/coreSeo';
 import { navigateTo } from '../utils/nav';
 import { playSound } from '../utils/sound';
+import { NewsletterCard } from './NewsletterCard';
 
 interface BlogDetailPageProps {
   slug: string | null;
@@ -792,46 +795,126 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
           )}
         </div>
 
-        {/* Sections outside the global frame: Launchpad CTA & Related Articles */}
-        <div className="mt-12 space-y-12">
-          {/* Mid-Article / End-of-Article CTA */}
-          <div className="rounded-2xl border border-neutral-200 bg-gradient-to-r from-ink-900 via-ink-950 to-ink-900 p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
-            <div className="space-y-1.5 text-center sm:text-left">
-              <div className="inline-flex items-center gap-1 text-xs font-bold text-blue-gradient">
-                <Rocket className="h-3.5 w-3.5" />
-                <span>TopSAAS Launchpad</span>
+        {/* Sections outside the global frame: Launchpad CTA, Newsletter & Related Articles */}
+        <div className="mt-12 space-y-10 text-left hyphens-none">
+          {/* Editorial Launchpad Showcase CTA */}
+          <div className="rounded-[26px] border border-neutral-200/90 bg-surface p-6 sm:p-8 shadow-[0_2px_20px_rgba(15,23,42,0.04)]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8">
+              {/* Left: calm editorial copy + inline actions */}
+              <div className="lg:col-span-6 space-y-3.5">
+                <div className="inline-flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+                    <Rocket className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-[13px] font-semibold text-neutral-900">TopSAAS Launchpad</span>
+                  <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10.5px] font-medium text-neutral-500">
+                    Free
+                  </span>
+                </div>
+
+                <h3 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-neutral-950">
+                  Launch your SaaS where early adopters browse
+                </h3>
+
+                <p className="text-[13px] leading-relaxed text-neutral-500 max-w-md">
+                  Join 400+ founders on the weekly leaderboard, collect real community upvotes, and earn lasting search and AI citations.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSound('click', soundEnabled);
+                      navigateTo('/submit');
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-semibold text-neutral-50 transition-opacity hover:opacity-90 cursor-pointer"
+                  >
+                    <span>Submit your product</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <a
+                    href="/directory-submission"
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      playSound('click', soundEnabled);
+                      navigateTo('/directory-submission');
+                    }}
+                    className="inline-flex items-center gap-1.5 border-b border-neutral-900 pb-0.5 text-xs font-semibold text-neutral-900 transition-opacity hover:opacity-70 cursor-pointer"
+                  >
+                    <span>Submit to 50+ directories</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
               </div>
-              <h3 className="text-lg sm:text-xl font-black text-white">
-                Building something cool?
-              </h3>
-              <p className="text-xs sm:text-sm text-neutral-300 max-w-md">
-                Submit your SaaS to the TopSAAS directory. Get discovered, climb the leaderboard, and earn high-authority backlinks.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  playSound('click', soundEnabled);
-                  navigateTo('/submit');
-                }}
-                className="btn-primary rounded-xl px-5 py-2.5 text-xs font-bold text-white shrink-0 cursor-pointer shadow-md"
-              >
-                Submit Your Product
-              </button>
-              <a
-                href="/directory-submission"
-                onClick={(e) => {
-                  e.preventDefault();
-                  playSound('click', soundEnabled);
-                  navigateTo('/directory-submission');
-                }}
-                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer"
-              >
-                Submit to 50+ Directories →
-              </a>
+
+              {/* Right: soft tinted stage with floating mini leaderboard preview */}
+              <div className="lg:col-span-6">
+                <div className="relative overflow-hidden rounded-[20px] bg-neutral-100/90 p-5 sm:p-6">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-3 flex items-center gap-1.5 opacity-60"
+                  >
+                    <span className="h-12 w-1.5 rounded-full bg-neutral-200" />
+                    <span className="h-20 w-1.5 rounded-full bg-neutral-200" />
+                    <span className="h-10 w-1.5 rounded-full bg-neutral-200" />
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1.5 opacity-60"
+                  >
+                    <span className="h-16 w-1.5 rounded-full bg-neutral-200" />
+                    <span className="h-24 w-1.5 rounded-full bg-neutral-200" />
+                    <span className="h-12 w-1.5 rounded-full bg-neutral-200" />
+                  </div>
+
+                  <div className="relative z-10 mx-auto max-w-[330px] rounded-2xl border border-neutral-200/80 bg-surface p-3.5 shadow-[0_12px_32px_rgba(15,23,42,0.07)] space-y-2.5">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-[11px] font-bold text-neutral-900">Weekly Leaderboard</span>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Live cohort
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2.5 rounded-xl border border-neutral-200/70 bg-neutral-50/70 px-3 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-black text-white">
+                          #1
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-neutral-950">Your SaaS Launch</p>
+                          <p className="truncate text-[10.5px] text-neutral-400">Dofollow · AI indexed</p>
+                        </div>
+                      </div>
+                      <span className="inline-flex flex-col items-center rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700 leading-none shrink-0">
+                        <ChevronUp className="h-3 w-3" />
+                        <span>48</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2.5 rounded-xl border border-neutral-200/60 bg-surface px-3 py-2 opacity-80">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-[11px] font-bold text-neutral-500">
+                          #2
+                        </span>
+                        <div className="min-w-0 space-y-1.5 flex-1">
+                          <span className="block h-2 w-24 rounded-full bg-neutral-200" />
+                          <span className="block h-1.5 w-16 rounded-full bg-neutral-100" />
+                        </div>
+                      </div>
+                      <span className="inline-flex flex-col items-center rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-1 text-[10px] font-bold text-neutral-500 leading-none shrink-0">
+                        <ChevronUp className="h-3 w-3" />
+                        <span>31</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+
+          <NewsletterCard source={`blog_${post.slug}`} soundEnabled={soundEnabled} />
 
           {/* Related Articles */}
           {relatedPosts.length > 0 && (

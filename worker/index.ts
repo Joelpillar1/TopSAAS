@@ -45,10 +45,11 @@ const AI_BOT_RE =
   /chatgpt-user|gptbot|claudebot|claude-web|perplexitybot|google-extended|deepseek|bytespider|applebot/i;
 
 const NOINDEX_PATH_RE =
-  /^\/(accept(\/.*)?|profile|payment-success|payment\/success|mcp\/authorize|directory-submission\/(dashboard|checkout(\/success)?)|badge(\/.*)?)$/;
+  /^\/(accept(\/.*)?|profile|analytics|payment-success|payment\/success|mcp\/authorize|directory-submission\/(dashboard|checkout(\/success)?)|badge(\/.*)?)$/;
 
 const SPA_REWRITE_PATHS = new Set([
   '/profile',
+  '/analytics',
   '/payment-success',
   '/payment/success',
   '/accept',
@@ -476,16 +477,175 @@ async function handleBadge(request: Request, env: Env, slugParam: string): Promi
 
   const style = (url.searchParams.get('style') || 'featured') as BadgeStyle;
   const theme = (url.searchParams.get('theme') || 'light') as BadgeTheme;
-  const { url: supabaseUrl, anonKey } = getSupabaseConfig(env);
-  const rank = await fetchBadgeRank(productId, supabaseUrl, anonKey);
+  const rankParam = Number(url.searchParams.get('rank'));
+  const weekParam = Number(url.searchParams.get('week'));
+  const week =
+    Number.isInteger(weekParam) && weekParam >= 1 && weekParam <= 999 ? weekParam : undefined;
 
-  return new Response(generateBadgeSvg(rank, style, theme), {
+  let rank: number;
+  if (Number.isInteger(rankParam) && rankParam >= 1 && rankParam <= 999) {
+    rank = rankParam;
+  } else {
+    const { url: supabaseUrl, anonKey } = getSupabaseConfig(env);
+    rank = await fetchBadgeRank(productId, supabaseUrl, anonKey);
+  }
+
+  return new Response(generateBadgeSvg(rank, style, theme, week), {
     status: 200,
     headers: {
       ...baseHeaders,
       'Content-Type': 'image/svg+xml; charset=utf-8',
       'Cache-Control': 'public, max-age=3600, s-maxage=3600',
       'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+async function handleNewsletterSubscribe(
+  request: Request,
+  env: Env,
+  ctx: WorkerExecutionContext
+): Promise<Response> {
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (request.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, corsHeaders);
+  }
+
+  let email = '';
+  let source = 'homepage';
+  try {
+    const body = (await request.json()) as { email?: string; source?: string };
+    email = String(body?.email || '').trim().toLowerCase();
+    const rawSource = String(body?.source || 'homepage').trim().toLowerCase();
+    if (rawSource) {
+      source = rawSource.replace(/[^a-z0-9_-]/g, '').slice(0, 48) || 'homepage';
+    }
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid JSON body' }, 400, corsHeaders);
+  }
+
+  if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
+    return jsonResponse({ ok: false, error: 'Please enter a valid email address.' }, 400, corsHeaders);
+  }
+
+  const { url: supabaseUrl, serviceOrAnonKey } = getSupabaseConfig(env);
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const nowIso = new Date().toISOString();
+
+  if (supabaseUrl && serviceRoleKey) {
+    try {
+      const supabase = createClient(supabaseUrl, serviceRoleKey);
+      const { error } = await supabase.from('newsletter_subscribers').upsert(
+        {
+          email,
+          source,
+          status: 'active',
+          updated_at: nowIso,
+          unsubscribed_at: null,
+        },
+        { onConflict: 'email' }
+      );
+      if (error) {
+        console.warn('newsletter_subscribers upsert warning:', error.message);
+      }
+    } catch (err) {
+      console.warn('newsletter_subscribers upsert error:', err);
+    }
+  }
+
+  // Sync into Systeme.io asynchronously so buyer subscribers never block the UI response
+  if (supabaseUrl && (serviceRoleKey || serviceOrAnonKey)) {
+    const authKey = serviceRoleKey || serviceOrAnonKey;
+    ctx.waitUntil(
+      fetch(`${supabaseUrl.replace(/\/$/, '')}/functions/v1/sync-systeme-contact`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${authKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, action: 'newsletter' }),
+      }).catch(() => {})
+    );
+  }
+
+  return jsonResponse({ ok: true, email }, 200, {
+    ...corsHeaders,
+    'Cache-Control': 'no-store',
+  });
+}
+
+async function handleNewsletterUnsubscribe(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const email = (url.searchParams.get('email') || '').trim().toLowerCase();
+  const isValid = Boolean(email && email.length <= 254 && EMAIL_RE.test(email));
+
+  if (isValid) {
+    const { url: supabaseUrl } = getSupabaseConfig(env);
+    const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY || '';
+    if (supabaseUrl && serviceRoleKey) {
+      try {
+        const supabase = createClient(supabaseUrl, serviceRoleKey);
+        const nowIso = new Date().toISOString();
+        await supabase.from('newsletter_subscribers').upsert(
+          {
+            email,
+            source: 'unsubscribe',
+            status: 'unsubscribed',
+            updated_at: nowIso,
+            unsubscribed_at: nowIso,
+          },
+          { onConflict: 'email' }
+        );
+      } catch (err) {
+        console.warn('newsletter unsubscribe error:', err);
+      }
+    }
+  }
+
+  const safeEmail = email
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Unsubscribed | TopSAAS</title>
+</head>
+<body style="margin:0;padding:48px 16px;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="max-width:460px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px;text-align:center;">
+    <h1 style="margin:0 0 10px;font-size:20px;font-weight:800;letter-spacing:-0.02em;">${
+      isValid ? "You're unsubscribed" : 'Invalid unsubscribe link'
+    }</h1>
+    <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#475569;">${
+      isValid
+        ? `<strong>${safeEmail}</strong> will no longer receive TopSAAS Monday Digests. Transactional launch notifications are unaffected.`
+        : 'We could not recognize the email address in this link. Reply to hello@topsaas.space and we will remove you immediately.'
+    }</p>
+    <a href="https://www.topsaas.space" style="display:inline-block;background:#0f172a;color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 18px;border-radius:10px;">Back to TopSAAS</a>
+  </div>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Cache-Control': 'no-store',
     },
   });
 }
@@ -695,6 +855,12 @@ export default {
     if (pathname === '/api/public-feed') {
       return handlePublicFeed(request, env, ctx);
     }
+    if (pathname === '/api/newsletter') {
+      return handleNewsletterSubscribe(request, env, ctx);
+    }
+    if (pathname === '/api/newsletter/unsubscribe') {
+      return handleNewsletterUnsubscribe(request, env);
+    }
     if (pathname === '/api/verify-badge') {
       return handleVerifyBadge(request);
     }
@@ -796,9 +962,13 @@ export default {
     }
 
     const scheduledDate = new Date(controller.scheduledTime || Date.now());
-    const isMondayDigestHour =
-      scheduledDate.getUTCDay() === 1 && scheduledDate.getUTCHours() === 8;
-    const mode = isMondayDigestHour ? 'all' : 'daily';
+    // Run weekly digests across Monday 08:00-14:00 UTC; idempotency keys + per-run batch caps
+    // ensure every winner, founder, and newsletter subscriber is delivered with zero duplicates or timeouts.
+    const isMondayDigestWindow =
+      scheduledDate.getUTCDay() === 1 &&
+      scheduledDate.getUTCHours() >= 8 &&
+      scheduledDate.getUTCHours() <= 14;
+    const mode = isMondayDigestWindow ? 'all' : 'daily';
 
     ctx.waitUntil(
       fetch(`${supabaseUrl.replace(/\/$/, '')}/functions/v1/email-digest`, {
