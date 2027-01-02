@@ -3,8 +3,91 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, webhook-signature',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, webhook-id, webhook-timestamp, webhook-signature',
 };
+
+const DIRECTORY_SUBMISSION_STARTER_PLAN_ID = 'plan_pfW5NEKjg49YN';
+const DIRECTORY_SUBMISSION_GROWTH_PLAN_ID = 'plan_PKnNiuXYT8Ek4';
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function timingSafeEqualBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+/**
+ * Verifies a Whop Standard Webhooks HMAC-SHA256 signature.
+ * Whop secrets (ws_...) are used as raw UTF-8 bytes per Whop docs.
+ */
+async function verifyWhopSignature(
+  secret: string,
+  rawBody: string,
+  headers: Headers
+): Promise<{ valid: boolean; reason?: string }> {
+  const msgId = headers.get('webhook-id') || '';
+  const timestamp = headers.get('webhook-timestamp') || '';
+  const sigHeader = headers.get('webhook-signature') || '';
+
+  if (!msgId || !timestamp || !sigHeader) {
+    return { valid: false, reason: 'Missing webhook signature headers' };
+  }
+
+  const tsNum = Number(timestamp);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > 300) {
+    return { valid: false, reason: 'Webhook timestamp outside 5-minute tolerance' };
+  }
+
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+
+  const signedContent = `${msgId}.${timestamp}.${rawBody}`;
+  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(signedContent));
+  const computedBytes = new Uint8Array(mac);
+  const computedB64 = bytesToBase64(computedBytes);
+
+  const candidates = sigHeader.split(/\s+/).filter(Boolean);
+  for (const part of candidates) {
+    const commaIdx = part.indexOf(',');
+    if (commaIdx === -1) continue;
+    const version = part.slice(0, commaIdx);
+    const value = part.slice(commaIdx + 1);
+    if (version !== 'v1' || !value) continue;
+    try {
+      const candidateBytes = base64ToBytes(value);
+      if (timingSafeEqualBytes(candidateBytes, computedBytes)) {
+        return { valid: true };
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  // Helpful for debugging without exposing the secret
+  console.warn('Whop webhook signature mismatch', { msgId, computedLen: computedB64.length });
+  return { valid: false, reason: 'Invalid webhook signature' };
+}
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -14,9 +97,25 @@ serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+    const webhookSecret = (Deno.env.get('WHOP_WEBHOOK_SECRET') || '').trim();
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const rawPayload = await req.text();
+
+    // Enforce cryptographic verification whenever WHOP_WEBHOOK_SECRET is configured.
+    if (webhookSecret) {
+      const check = await verifyWhopSignature(webhookSecret, rawPayload, req.headers);
+      if (!check.valid) {
+        console.warn('Rejected Whop webhook:', check.reason);
+        return new Response(JSON.stringify({ error: check.reason || 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    } else {
+      console.warn('WHOP_WEBHOOK_SECRET not set — skipping signature verification');
+    }
+
     let body: any = {};
     try {
       body = JSON.parse(rawPayload);
@@ -27,11 +126,11 @@ serve(async (req: Request) => {
       });
     }
 
-    const action = body.action || body.event || '';
+    // Modern Whop Standard Webhooks use `type`; legacy events use `action` or `event`.
+    const action = body.type || body.action || body.event || '';
     const data = body.data || body;
-    console.log(`Received Whop webhook event: ${action}`, JSON.stringify(data));
+    console.log(`Received Whop webhook event: ${action}`);
 
-    // Handle payment.succeeded or membership.went_valid
     const isPaymentSuccess =
       action === 'payment.succeeded' ||
       action === 'membership.went_valid' ||
@@ -40,28 +139,44 @@ serve(async (req: Request) => {
     if (isPaymentSuccess) {
       const metadata = data.metadata || {};
       const customFields = data.custom_fields || {};
-      const email = data.email || data.user?.email || metadata.customer_email || null;
+      const email = String(
+        data.email || data.user?.email || metadata.customer_email || ''
+      )
+        .trim()
+        .toLowerCase() || null;
       const targetProductId = metadata.target_product_id || customFields.target_product_id;
       const productName = metadata.product_name || customFields.product_name;
       const rawPlanType = String(metadata.plan_type || customFields.plan_type || '').toLowerCase();
-      const planId = String(data.plan_id || '');
+      const planId = String(data.plan_id || data.plan?.id || '');
+      const metadataOrderId = String(metadata.order_id || customFields.order_id || '').trim() || null;
+
+      const isDirectorySubmission =
+        planId === DIRECTORY_SUBMISSION_STARTER_PLAN_ID ||
+        planId === DIRECTORY_SUBMISSION_GROWTH_PLAN_ID ||
+        rawPlanType === 'directory_submission' ||
+        rawPlanType === 'directory_starter' ||
+        rawPlanType === 'directory_growth' ||
+        Boolean(metadataOrderId);
 
       const isVerifiedLaunch =
-        rawPlanType === 'onetime' ||
-        rawPlanType === 'verified_launch' ||
-        rawPlanType === 'per_product_pass' ||
-        planId === 'plan_B4wY8ei9eab1S';
+        !isDirectorySubmission &&
+        (rawPlanType === 'onetime' ||
+          rawPlanType === 'verified_launch' ||
+          rawPlanType === 'per_product_pass' ||
+          planId === 'plan_B4wY8ei9eab1S');
 
       const isWeeklyRelaunch =
-        rawPlanType === 'weekly_relaunch' ||
-        rawPlanType === 'relaunch' ||
-        planId === 'plan_81SmEHd2w16EG';
+        !isDirectorySubmission &&
+        (rawPlanType === 'weekly_relaunch' ||
+          rawPlanType === 'relaunch' ||
+          planId === 'plan_81SmEHd2w16EG');
 
       const isFeatured =
-        rawPlanType === 'featured' ||
-        rawPlanType.startsWith('featured') ||
-        planId === 'plan_YGXtgHZnspc77' ||
-        planId === 'plan_GBN00B27YgYdx';
+        !isDirectorySubmission &&
+        (rawPlanType === 'featured' ||
+          rawPlanType.startsWith('featured') ||
+          planId === 'plan_YGXtgHZnspc77' ||
+          planId === 'plan_GBN00B27YgYdx');
 
       let durationDays = 30;
       if (
@@ -80,6 +195,197 @@ serve(async (req: Request) => {
 
       const now = new Date();
       const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+
+      // ── Handle Directory Submission Orders (Starter $39 / Growth $59) ──
+      if (isDirectorySubmission) {
+        let matchedOrder: {
+          id: string;
+          product_name?: string | null;
+          product_url?: string | null;
+          email?: string | null;
+          directory_count?: number | null;
+          total_cents?: number | null;
+          status?: string | null;
+        } | null = null;
+
+        if (metadataOrderId) {
+          const { data: byId } = await supabase
+            .from('directory_submission_orders')
+            .select('id, product_name, product_url, email, directory_count, total_cents, status')
+            .eq('id', metadataOrderId)
+            .maybeSingle();
+          matchedOrder = byId;
+        }
+
+        // Fallback: match most recent pending order by buyer email (+ plan count if known).
+        if (!matchedOrder && email) {
+          const expectedCount =
+            planId === DIRECTORY_SUBMISSION_GROWTH_PLAN_ID
+              ? 50
+              : planId === DIRECTORY_SUBMISSION_STARTER_PLAN_ID
+                ? 30
+                : null;
+
+          let q = supabase
+            .from('directory_submission_orders')
+            .select('id, product_name, product_url, email, directory_count, total_cents, status')
+            .ilike('email', email)
+            .eq('status', 'pending_payment')
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+          if (expectedCount) {
+            const { data: exact } = await q.eq('directory_count', expectedCount).maybeSingle();
+            matchedOrder = exact;
+          }
+
+          if (!matchedOrder) {
+            const { data: latest } = await supabase
+              .from('directory_submission_orders')
+              .select('id, product_name, product_url, email, directory_count, total_cents, status')
+              .ilike('email', email)
+              .eq('status', 'pending_payment')
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            matchedOrder = latest;
+          }
+        }
+
+        if (matchedOrder?.id) {
+          await supabase
+            .from('directory_submission_orders')
+            .update({ status: 'paid' })
+            .eq('id', matchedOrder.id);
+          console.log(`Marked directory_submission_order ${matchedOrder.id} as paid`);
+        } else {
+          console.warn('Directory submission payment received but no matching pending order found', {
+            email,
+            planId,
+            metadataOrderId,
+          });
+        }
+
+        const recipientEmail = email || matchedOrder?.email || null;
+
+        // Ensure buyer profile (if registered) carries the directory_submission tag
+        if (recipientEmail) {
+          try {
+            const { data: prof } = await supabase
+              .from('profiles')
+              .select('id, tags, account_source')
+              .ilike('email', recipientEmail)
+              .maybeSingle();
+            if (prof?.id) {
+              const currentTags: string[] = Array.isArray(prof.tags) ? prof.tags : [];
+              const nextTags = currentTags.includes('directory_submission')
+                ? currentTags
+                : [...currentTags, 'directory_submission'];
+              await supabase
+                .from('profiles')
+                .update({
+                  tags: nextTags,
+                  account_source: prof.account_source || 'directory_submission',
+                  updated_at: now.toISOString(),
+                })
+                .eq('id', prof.id);
+              if (matchedOrder?.id) {
+                await supabase
+                  .from('directory_submission_orders')
+                  .update({ user_id: prof.id })
+                  .eq('id', matchedOrder.id)
+                  .is('user_id', null);
+              }
+            }
+          } catch (tagErr) {
+            console.warn('Could not tag directory_submission profile:', tagErr);
+          }
+
+          const dirPlanLabel =
+            planId === DIRECTORY_SUBMISSION_GROWTH_PLAN_ID ||
+            (matchedOrder?.directory_count ?? 0) >= 50
+              ? 'Directory Submission — Growth (50 directories)'
+              : 'Directory Submission — Starter (30 directories)';
+          const displayName =
+            matchedOrder?.product_name || matchedOrder?.product_url || productName || 'Your product';
+          const paymentKey = data.id || matchedOrder?.id || `${recipientEmail}-${now.toISOString().slice(0, 10)}`;
+
+          try {
+            await fetch(`${supabaseUrl}/functions/v1/send-email`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${supabaseServiceKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                type: 'payment_receipt',
+                to: recipientEmail,
+                idempotencyKey: `dir_sub_receipt:${paymentKey}`,
+                data: {
+                  planName: dirPlanLabel,
+                  productName: displayName,
+                  durationDays: 0,
+                },
+              }),
+            });
+          } catch (emailErr) {
+            console.warn('Could not send directory submission receipt:', emailErr);
+          }
+
+          try {
+            await fetch(`${supabaseUrl}/functions/v1/sync-systeme-contact`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${supabaseServiceKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                action: 'directory_submission',
+                email: recipientEmail,
+              }),
+            });
+          } catch (systemeErr) {
+            console.warn('Could not sync Systeme.io directory_submission contact:', systemeErr);
+          }
+        }
+
+        // Also record in sponsor_orders ledger for centralized payment history
+        try {
+          const rawAmount = data.final_amount ?? data.subtotal ?? data.amount;
+          const amountCents =
+            rawAmount != null && !Number.isNaN(Number(rawAmount))
+              ? Math.round(Number(rawAmount) * 100)
+              : matchedOrder?.total_cents ?? null;
+          const ledgerRow = {
+            provider: 'whop',
+            event_action: action,
+            whop_payment_id: data.id || null,
+            customer_email: recipientEmail,
+            plan_type: rawPlanType || planId || 'directory_submission',
+            placement_category: 'directory_submission',
+            duration_days: 0,
+            amount_cents: amountCents,
+            currency: data.currency || 'usd',
+            product_name: matchedOrder?.product_name || productName || null,
+            product_url: matchedOrder?.product_url || null,
+            status: 'active',
+            payload: body,
+            updated_at: now.toISOString(),
+          };
+          if (data.id) {
+            await supabase.from('sponsor_orders').upsert(ledgerRow, { onConflict: 'whop_payment_id' });
+          } else {
+            await supabase.from('sponsor_orders').insert(ledgerRow);
+          }
+        } catch (logErr) {
+          console.warn('Could not write directory submission order to ledger:', logErr);
+        }
+
+        return new Response(
+          JSON.stringify({ received: true, directorySubmissionOrderId: matchedOrder?.id || null }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
 
       // Handle Verified Launch ($9 Fast-Track)
       const targetIds = targetProductId
@@ -124,7 +430,7 @@ serve(async (req: Request) => {
         console.log(`Successfully scheduled weekly relaunch for product: ${productName || targetProductId}`);
       }
 
-      // 1. Locate product record for product-based placements.
+      // Locate product record for product-based placements.
       let productRecord = null;
       if (targetProductId) {
         const { data: p } = await supabase
@@ -154,7 +460,9 @@ serve(async (req: Request) => {
             .select('key, value')
             .in('key', ['featured_products', 'featured_product_ids']);
 
-          const settingRow = settingRows?.find((r: any) => r.key === 'featured_product_ids') || settingRows?.find((r: any) => r.key === 'featured_products');
+          const settingRow =
+            settingRows?.find((r: any) => r.key === 'featured_product_ids') ||
+            settingRows?.find((r: any) => r.key === 'featured_products');
 
           let currentFeatured: string[] = [];
           if (settingRow?.value) {
@@ -212,8 +520,7 @@ serve(async (req: Request) => {
         }
       }
 
-      // Handle Sponsor Spot (sidebar rails). Sponsors live in their own table;
-      // they are never written into the products directory.
+      // Handle Sponsor Spot (sidebar rails).
       const isSponsorPlan = !isVerifiedLaunch && !isWeeklyRelaunch && !isFeatured;
       if (isSponsorPlan) {
         const nowMs = now.getTime();
@@ -366,7 +673,7 @@ serve(async (req: Request) => {
       // Send payment confirmation email via send-email Edge Function
       if (email && supabaseUrl && supabaseServiceKey) {
         const planLabel = isVerifiedLaunch
-          ? 'Verified Launch ($19)'
+          ? 'Verified Launch ($9)'
           : isWeeklyRelaunch
             ? 'Auto Weekly Relaunch ($5/week)'
             : isFeatured
@@ -428,4 +735,3 @@ serve(async (req: Request) => {
     );
   }
 });
-

@@ -322,9 +322,10 @@ export const DirectorySubmissionCheckoutPage: React.FC<DirectorySubmissionChecko
       orderId ? `?order=${encodeURIComponent(orderId)}` : ''
     }`;
     const separator = checkoutUrl.includes('?') ? '&' : '?';
+    const orderParam = orderId ? `&metadata[order_id]=${encodeURIComponent(orderId)}` : '';
     setRedirecting(true);
     window.location.assign(
-      `${checkoutUrl}${separator}redirect_url=${encodeURIComponent(successUrl)}&email=${encodeURIComponent(cleanEmail)}`
+      `${checkoutUrl}${separator}redirect_url=${encodeURIComponent(successUrl)}&email=${encodeURIComponent(cleanEmail)}${orderParam}`
     );
   };
 
