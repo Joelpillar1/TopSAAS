@@ -115,6 +115,14 @@ const uniqueRepos: CuratedRepo[] = (() => {
 const handpickedNames = new Set(
   HANDPICKED_REPOS.map((dossier) => dossier.repoFullName.toLowerCase())
 );
+/** Editorial repos worth indexing in search engines (handpicked dossiers + build-guide foundations). */
+const indexableRepoNames = new Set<string>([
+  ...handpickedNames,
+  ...BUILD_GUIDES.map((guide) => guide.repoFullName.toLowerCase()),
+]);
+const indexableRepos = uniqueRepos.filter((repo) =>
+  indexableRepoNames.has(repo.full_name.toLowerCase())
+);
 /** Dossier copy keyed by repo, so repo pages can ship the editorial too. */
 const dossierByRepo = new Map(
   HANDPICKED_REPOS.map((dossier) => [dossier.repoFullName.toLowerCase(), dossier] as const)
@@ -477,20 +485,17 @@ ${handpickedRepos
   )
   .join('\n')}
           </ul>
-          <h2 style="font-size:1.125rem;margin:1.75rem 0 .5rem">Open source projects by category</h2>
+          <h2 style="font-size:1.125rem;margin:1.75rem 0 .5rem">Open source categories (${categories.length})</h2>
+          <p style="margin:0 0 .75rem">Interactive filters on this page cover all ${total.toLocaleString('en-US')} repositories across ${categories.length} categories.</p>
+          <ul style="margin:0;padding-left:1.25rem">
 ${categories
   .map(
-    ([category, repos]) => `          <h2 style="font-size:1.125rem;margin:1.75rem 0 .5rem">${escapeHtml(category)} (${repos.length.toLocaleString('en-US')})</h2>
-          <ul style="margin:0;padding-left:1.25rem">
-${repos
-  .map(
-    (r) =>
-      `            <li><a href="/repo/${escapeHtml(r.full_name)}" style="${linkStyle}">${escapeHtml(r.name)}</a></li>`
+    ([category, repos]) =>
+      `            <li><strong>${escapeHtml(category)}</strong> (${repos.length.toLocaleString('en-US')} repositories)</li>`
   )
   .join('\n')}
-          </ul>`
-  )
-  .join('\n')}
+          </ul>
+          <p style="margin:1.5rem 0 0">Launching your own SaaS? <a href="/submit" style="${linkStyle}">Submit your product to TopSAAS</a> or let our team handle <a href="/directory-submission" style="${linkStyle}">manual directory submissions to 50+ high-DR directories</a>.</p>
         </main>
 ${staticFooter}
       </div>
@@ -2081,7 +2086,10 @@ export function repoPrerenderPlugin(): Plugin {
       const template = fs.readFileSync(templatePath, 'utf8');
       const products = await loadPrerenderProducts();
 
-      for (const repo of uniqueRepos) {
+      // Prerender only editorial curated dossiers & build-guide foundation repos so search
+      // engines focus crawl budget on high-value pages instead of 3,800+ thin GitHub mirrors.
+      // All other /repo/* URLs continue to work interactively for visitors via the SPA fallback.
+      for (const repo of indexableRepos) {
         writePage(
           distDir,
           ['repo', ...repo.full_name.split('/')],
@@ -2119,9 +2127,9 @@ export function repoPrerenderPlugin(): Plugin {
               },
               {
                 '@type': 'ItemList',
-                name: 'Open-source SaaS starter projects',
-                numberOfItems: uniqueRepos.length,
-                itemListElement: uniqueRepos.slice(0, 100).map((repo, index) => ({
+                name: 'Curated open-source SaaS foundation dossiers',
+                numberOfItems: indexableRepos.length,
+                itemListElement: indexableRepos.map((repo, index) => ({
                   '@type': 'ListItem',
                   position: index + 1,
                   name: repo.name,
@@ -2184,10 +2192,13 @@ export function repoPrerenderPlugin(): Plugin {
         })
       );
 
-      // ── product pages, one per unique slug, plus legacy aliases ──
+      // ── product pages: canonical /products/:slug only (/product/* 308 redirects in Worker) ──
+      const writtenProductSlugs = new Set<string>();
       for (const product of products) {
-        const seo = productSeo(product);
         const slug = getProductSlug(product);
+        if (!slug || writtenProductSlugs.has(slug)) continue;
+        writtenProductSlugs.add(slug);
+        const seo = productSeo(product);
         const html = renderPage(template, {
           title: seo.title,
           description: seo.description,
@@ -2198,15 +2209,6 @@ export function repoPrerenderPlugin(): Plugin {
           jsonLdId: `product-jsonld-${product.id}`,
         });
         writePage(distDir, ['products', slug], html);
-        const aliases = new Set([
-          `product/${slug}`,
-          `product/${product.id}`,
-          `products/${product.id}`,
-        ]);
-        for (const alias of aliases) {
-          if (alias === `products/${slug}`) continue;
-          writePage(distDir, alias.split('/'), html);
-        }
       }
 
       // ── core SPA pages ──
@@ -2720,23 +2722,23 @@ ${staticFooter}
       const sitemapLastmod = new Date().toISOString();
       const corePages: SitemapEntry[] = [
         { loc: `${SITE_URL}/`, changefreq: 'daily', priority: '1.0' },
+        { loc: `${SITE_URL}/directory-submission`, changefreq: 'weekly', priority: '0.95' },
         { loc: `${SITE_URL}/categories`, changefreq: 'weekly', priority: '0.9' },
-        { loc: `${SITE_URL}/ideas`, changefreq: 'daily', priority: '0.9' },
-        { loc: `${SITE_URL}/trending`, changefreq: 'daily', priority: '0.9' },
-        { loc: `${SITE_URL}/mrr-calculator`, changefreq: 'monthly', priority: '0.7' },
-        { loc: `${SITE_URL}/llms-txt-generator`, changefreq: 'monthly', priority: '0.8' },
-        { loc: `${SITE_URL}/directory-submission`, changefreq: 'monthly', priority: '0.8' },
-        { loc: `${SITE_URL}/opensource/bentopdf`, changefreq: 'weekly', priority: '0.9' },
-        { loc: `${SITE_URL}/submit`, changefreq: 'monthly', priority: '0.7' },
-        { loc: `${SITE_URL}/pricing`, changefreq: 'monthly', priority: '0.7' },
-        { loc: `${SITE_URL}/privacy`, changefreq: 'monthly', priority: '0.3' },
-        { loc: `${SITE_URL}/terms`, changefreq: 'monthly', priority: '0.3' },
-        { loc: `${SITE_URL}/alternatives`, changefreq: 'weekly', priority: '0.8' },
+        { loc: `${SITE_URL}/pricing`, changefreq: 'weekly', priority: '0.9' },
+        { loc: `${SITE_URL}/submit`, changefreq: 'weekly', priority: '0.85' },
+        { loc: `${SITE_URL}/alternatives`, changefreq: 'weekly', priority: '0.85' },
         ...ALTERNATIVE_GUIDES.map((g) => ({
           loc: `${SITE_URL}/alternatives/${g.slug}`,
           changefreq: 'monthly' as const,
-          priority: '0.7',
+          priority: '0.8',
         })),
+        { loc: `${SITE_URL}/ideas`, changefreq: 'weekly', priority: '0.8' },
+        { loc: `${SITE_URL}/trending`, changefreq: 'daily', priority: '0.8' },
+        { loc: `${SITE_URL}/opensource/bentopdf`, changefreq: 'weekly', priority: '0.8' },
+        { loc: `${SITE_URL}/mrr-calculator`, changefreq: 'monthly', priority: '0.7' },
+        { loc: `${SITE_URL}/llms-txt-generator`, changefreq: 'monthly', priority: '0.7' },
+        { loc: `${SITE_URL}/privacy`, changefreq: 'monthly', priority: '0.3' },
+        { loc: `${SITE_URL}/terms`, changefreq: 'monthly', priority: '0.3' },
       ];
 
       const directoryPages: SitemapEntry[] = [
@@ -2757,15 +2759,15 @@ ${staticFooter}
         distDir,
         {
           pages: corePages,
-          repos: uniqueRepos.map((repo) => ({
+          repos: indexableRepos.map((repo) => ({
             loc: repoCanonicalUrl(repo.full_name),
             changefreq: 'weekly' as const,
-            priority: '0.6',
-          })),
-          products: products.map((product) => ({
-            loc: `${SITE_URL}/products/${getProductSlug(product)}`,
-            changefreq: 'weekly' as const,
             priority: '0.7',
+          })),
+          products: [...writtenProductSlugs].map((slug) => ({
+            loc: `${SITE_URL}/products/${slug}`,
+            changefreq: 'weekly' as const,
+            priority: '0.75',
           })),
           directories: directoryPages,
           guides: [
@@ -2789,7 +2791,7 @@ ${staticFooter}
       );
 
       console.log(
-        `[seo-prerender] wrote ${uniqueRepos.length} repo pages, ${DIRECTORIES.length} directory pages, ${DIRECTORY_HUBS.length} directory hubs, ${products.length} product pages, 3 guides, ${BLOG_POSTS.length} blog posts, 2 legal pages, 9 core pages and /ideas`
+        `[seo-prerender] wrote ${indexableRepos.length} curated repo dossiers, ${DIRECTORIES.length} directory pages, ${DIRECTORY_HUBS.length} directory hubs, ${writtenProductSlugs.size} canonical product pages, ${BUILD_GUIDES.length} guides, ${BLOG_POSTS.length} blog posts, 2 legal pages, 9 core pages and /ideas`
       );
     },
   };

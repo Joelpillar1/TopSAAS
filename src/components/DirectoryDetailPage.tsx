@@ -413,30 +413,41 @@ export const DirectoryDetailPage: React.FC<DirectoryDetailPageProps> = ({
         <div className="rounded-3xl bg-ink-950 px-6 py-9 text-center sm:px-10 sm:py-12">
           <Rocket className="mx-auto h-6 w-6 text-blue-gradient" />
           <h2 className="mt-3 text-2xl font-black tracking-tight text-white sm:text-3xl">
-            List on TopSAAS before you pay for directories
+            Skip filling 50 directory forms by hand
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm font-medium leading-relaxed text-neutral-300">
-            A TopSAAS listing is free, crawlable, and ranked by real upvotes. Start with the directory that keeps
-            working after launch day.
+            Let our team manually submit your startup to {directory.name} and 50+ other high-DR directories with
+            screenshot proof — or list free on TopSAAS right now.
           </p>
-          <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+          <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row sm:flex-wrap">
+            <a
+              href="/directory-submission"
+              onClick={(event) => {
+                event.preventDefault();
+                playSound('click', soundEnabled);
+                navigateTo('/directory-submission');
+              }}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-gradient px-5 py-3 text-sm font-bold text-white transition-colors bg-blue-gradient-hover sm:w-auto"
+            >
+              Submit to 50+ directories for me
+              <ArrowRight className="h-4 w-4" />
+            </a>
             <button
               type="button"
               onClick={() => {
                 playSound('click', soundEnabled);
                 onOpenSubmit();
               }}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-gradient px-5 py-3 text-sm font-bold text-white transition-colors bg-blue-gradient-hover sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/15 sm:w-auto cursor-pointer"
             >
-              Submit your SaaS free
-              <ArrowRight className="h-4 w-4" />
+              List on TopSAAS free
             </button>
             <a
               href={directory.submitUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => playSound('click', soundEnabled)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-bold text-neutral-200 transition-colors hover:bg-white/10 sm:w-auto"
             >
               Go to {directory.name}
               <ArrowUpRight className="h-4 w-4" />

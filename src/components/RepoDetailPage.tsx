@@ -531,6 +531,15 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
       el.setAttribute('href', val);
     };
 
+    const isIndexableRepo = Boolean(
+      dossier ||
+        ['refinedev/refine', 'n8n-io/n8n', 't3-oss/create-t3-app'].includes(
+          repo.full_name.toLowerCase()
+        )
+    );
+    if (!isIndexableRepo) {
+      setMeta('meta[name="robots"]', 'content', 'noindex, follow');
+    }
     setMeta('meta[name="description"]', 'content', desc);
     setMeta('meta[property="og:title"]', 'content', title);
     setMeta('meta[property="og:description"]', 'content', desc);
@@ -566,6 +575,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
     };
     if (repo.language) ld.programmingLanguage = repo.language;
     if (rawLicense) ld.license = rawLicense;
+    document.getElementById('repo-jsonld')?.remove();
     const ldEl = document.createElement('script');
     ldEl.type = 'application/ld+json';
     ldEl.id = 'repo-jsonld';
@@ -580,7 +590,7 @@ export const RepoDetailPage: React.FC<RepoDetailPageProps> = ({
       }
       ldEl.remove();
     };
-  }, [repo.name, repo.full_name, repo.html_url, ownerLogin, repo.language, repo.category, description, rawLicense]);
+  }, [repo.name, repo.full_name, repo.html_url, ownerLogin, repo.language, repo.category, description, rawLicense, dossier]);
 
   const copyText = (key: string, text: string) => {
     playSound('click', soundEnabled);

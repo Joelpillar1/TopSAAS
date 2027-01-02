@@ -808,16 +808,29 @@ export const BlogDetailPage: React.FC<BlogDetailPageProps> = ({
                 Submit your SaaS to the TopSAAS directory. Get discovered, climb the leaderboard, and earn high-authority backlinks.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                playSound('click', soundEnabled);
-                navigateTo('/submit');
-              }}
-              className="btn-primary rounded-xl px-5 py-2.5 text-xs font-bold text-white shrink-0 cursor-pointer shadow-md"
-            >
-              Submit Your Product
-            </button>
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  playSound('click', soundEnabled);
+                  navigateTo('/submit');
+                }}
+                className="btn-primary rounded-xl px-5 py-2.5 text-xs font-bold text-white shrink-0 cursor-pointer shadow-md"
+              >
+                Submit Your Product
+              </button>
+              <a
+                href="/directory-submission"
+                onClick={(e) => {
+                  e.preventDefault();
+                  playSound('click', soundEnabled);
+                  navigateTo('/directory-submission');
+                }}
+                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/15 transition-colors shrink-0 cursor-pointer"
+              >
+                Submit to 50+ Directories →
+              </a>
+            </div>
           </div>
 
           {/* Related Articles */}

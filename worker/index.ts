@@ -91,7 +91,7 @@ function jsonResponse(
 function applySecurityAndSeoHeaders(
   res: Response,
   pathname: string,
-  forceNoIndex = false
+  robotsOverride?: string
 ): Response {
   const headers = new Headers(res.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
@@ -104,7 +104,9 @@ function applySecurityAndSeoHeaders(
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   headers.set('Content-Security-Policy', "frame-ancestors 'self';");
 
-  if (forceNoIndex || NOINDEX_PATH_RE.test(pathname)) {
+  if (robotsOverride) {
+    headers.set('X-Robots-Tag', robotsOverride);
+  } else if (NOINDEX_PATH_RE.test(pathname)) {
     headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
   }
 
@@ -742,7 +744,7 @@ export default {
     if (url.hostname === 'portal.topsaas.space') {
       const rootReq = new Request(new URL('/', url.origin), request);
       const assetRes = await env.ASSETS.fetch(rootReq);
-      return applySecurityAndSeoHeaders(assetRes, pathname, true);
+      return applySecurityAndSeoHeaders(assetRes, pathname, 'noindex, nofollow, noarchive, nosnippet');
     }
 
     // 3. SPA client-only routes rewritten to root index.html (200 OK, noindex)
@@ -762,12 +764,20 @@ export default {
       return applySecurityAndSeoHeaders(assetRes, pathname);
     }
 
-    // 5. Static assets & prerendered pages (fallback to SPA index.html for dynamic /products/:slug routes)
+    // 5. Static assets & prerendered pages
+    // - Dynamic /products/:slug (newly approved listings) fall back to SPA index.html.
+    // - Non-curated /repo/* pages still work interactively for humans via SPA index.html
+    //   but emit `X-Robots-Tag: noindex, follow` so thin GitHub shells don't dilute crawl budget.
     const assetRes = await env.ASSETS.fetch(request);
-    if (assetRes.status === 404 && (pathname.startsWith('/products/') || pathname.startsWith('/product/'))) {
+    if (assetRes.status === 404 && pathname.startsWith('/products/')) {
       const rootReq = new Request(new URL('/', url.origin), request);
       const spaRes = await env.ASSETS.fetch(rootReq);
       return applySecurityAndSeoHeaders(spaRes, pathname);
+    }
+    if (assetRes.status === 404 && pathname.startsWith('/repo/')) {
+      const rootReq = new Request(new URL('/', url.origin), request);
+      const spaRes = await env.ASSETS.fetch(rootReq);
+      return applySecurityAndSeoHeaders(spaRes, pathname, 'noindex, follow');
     }
     return applySecurityAndSeoHeaders(assetRes, pathname);
   },

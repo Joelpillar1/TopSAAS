@@ -445,6 +445,17 @@ export const AlternativesDetailPage: React.FC<AlternativesDetailPageProps> = ({
             <Rocket className="h-3.5 w-3.5" />
             <span>Submit your SaaS</span>
           </a>
+          <a
+            href="/directory-submission"
+            onClick={(e) => {
+              e.preventDefault();
+              playSound('click', soundEnabled);
+              navigateTo('/directory-submission');
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/15 transition-colors cursor-pointer"
+          >
+            <span>Done-for-you 50+ Directories →</span>
+          </a>
         </div>
       </section>
 

@@ -61,6 +61,10 @@ export function resolveVercelRedirect(pathname: string): string | null {
     return EXACT_308_REDIRECTS[pathname];
   }
 
+  if (pathname.startsWith('/product/')) {
+    return `/products/${pathname.slice('/product/'.length)}`;
+  }
+
   if (pathname.startsWith('/directories/')) {
     return `/product-directory/${pathname.slice('/directories/'.length)}`;
   }
