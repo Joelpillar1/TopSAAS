@@ -12,6 +12,13 @@ const DIRECTORY_SUBMISSION_GROWTH_PLAN_ID = 'plan_PKnNiuXYT8Ek4';
 const DIRECTORY_SUBMISSION_PRIORITY_PLAN_ID = 'plan_2QS8d0kOv6uCt';
 const VERIFIED_LAUNCH_PROMO_PLAN_ID = 'plan_B4wY8ei9eab1S';
 const VERIFIED_LAUNCH_STANDARD_PLAN_ID = 'plan_weg76xbB1yJCO';
+const SPONSOR_PLAN_IDS = new Set([
+  'plan_Ux5pdAxT3WN7D', // 1-week sidebar sponsor
+  'plan_bUdLJ46TGXi2C', // 1-month sidebar sponsor
+  'plan_SMad32AkVoMeu', // 3-month sidebar sponsor
+  'plan_2uumEoGYQUKtb', // 1-year sidebar sponsor
+  'plan_GlElOrUKyLY2e', // SaaS Ideas monthly sponsor
+]);
 
 function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -150,7 +157,7 @@ serve(async (req: Request) => {
       const targetProductId = metadata.target_product_id || customFields.target_product_id;
       const productName = metadata.product_name || customFields.product_name;
       const rawPlanType = String(metadata.plan_type || customFields.plan_type || '').toLowerCase();
-      const planId = String(data.plan_id || data.plan?.id || '');
+      const planId = String(data.plan_id || data.plan?.id || data.membership?.plan_id || '');
       const metadataOrderId = String(metadata.order_id || customFields.order_id || '').trim() || null;
 
       const isDirectorySubmission =
@@ -531,8 +538,20 @@ serve(async (req: Request) => {
         }
       }
 
-      // Handle Sponsor Spot (sidebar rails).
-      const isSponsorPlan = !isVerifiedLaunch && !isWeeklyRelaunch && !isFeatured;
+      // Handle Sponsor Spot (sidebar rails) ONLY for explicitly matched sponsor plans/metadata
+      // so unrecognized or non-sponsor Whop payments never create phantom "Sponsor" cards.
+      const isSponsorPlan =
+        !isDirectorySubmission &&
+        !isVerifiedLaunch &&
+        !isWeeklyRelaunch &&
+        !isFeatured &&
+        (SPONSOR_PLAN_IDS.has(planId) ||
+          rawPlanType.includes('sponsor') ||
+          rawPlanType === '1wk' ||
+          rawPlanType === '1mo' ||
+          rawPlanType === '3mo' ||
+          rawPlanType === '1yr' ||
+          Boolean(metadata.sponsor_id || customFields.sponsor_id));
       if (isSponsorPlan) {
         const nowMs = now.getTime();
         const expiresMs = expiresAt.getTime();
@@ -545,12 +564,19 @@ serve(async (req: Request) => {
           customFields.sponsor_name ||
           productRecord?.name ||
           productName ||
-          'Sponsor';
+          '';
         const sponsorUrl =
           metadata.sponsor_url ||
           customFields.sponsor_url ||
           productRecord?.url ||
           '';
+        if (!sponsorName && !sponsorUrl && !finalProductId) {
+          console.warn('Skipping phantom sponsor row: missing name, url, and product_id', {
+            paymentId: data.id,
+            planId,
+            rawPlanType,
+          });
+        } else {
         const sponsorLogo =
           metadata.sponsor_logo ||
           customFields.sponsor_logo ||
@@ -598,7 +624,7 @@ serve(async (req: Request) => {
             {
               id: sponsorId,
               product_id: sponsorProductId,
-              name: sponsorName,
+              name: sponsorName || 'Sponsor',
               tagline: sponsorTagline,
               url: sponsorUrl,
               logo_url: sponsorLogo,
@@ -623,6 +649,7 @@ serve(async (req: Request) => {
           console.error('Error writing sponsor:', sponsorErr);
         } else {
           console.log(`Successfully activated sponsor ${sponsorId} for ${durationDays} days`);
+        }
         }
       }
 
@@ -684,7 +711,7 @@ serve(async (req: Request) => {
       // Send payment confirmation email via send-email Edge Function
       if (email && supabaseUrl && supabaseServiceKey) {
         const planLabel = isVerifiedLaunch
-          ? 'Verified Launch ($9)'
+          ? 'Verified Launch'
           : isWeeklyRelaunch
             ? 'Auto Weekly Relaunch ($5/week)'
             : isFeatured

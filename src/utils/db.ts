@@ -2419,6 +2419,10 @@ export const toDbSponsor = (sponsor: Sponsor) => ({
 /** True when a sponsor is currently visible on public rails. */
 export function isLiveSponsor(sponsor: Sponsor | null | undefined, now = Date.now()): boolean {
   if (!sponsor) return false;
+  const cleanName = (sponsor.name || '').trim().toLowerCase();
+  const cleanUrl = (sponsor.url || '').trim();
+  // Never display placeholder webhook rows with no product URL or real name
+  if (!cleanUrl && (!cleanName || cleanName === 'sponsor')) return false;
   return sponsor.status === 'active' && sponsor.expiresAt > now;
 }
 

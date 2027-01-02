@@ -244,7 +244,7 @@ export const RankBar: React.FC<{ rank: number; total: number }> = ({ rank, total
   );
 };
 
-/** KPI card: icon, label, value with a gray suffix, and an interactive mini visual. */
+/** KPI card: full-width label with quiet top-right icon, sharp tabular value, and interactive mini visual. */
 export const KpiTile: React.FC<{
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -252,22 +252,20 @@ export const KpiTile: React.FC<{
   suffix?: string;
   children?: React.ReactNode;
 }> = ({ icon: Icon, label, value, suffix, children }) => (
-  <div className="flex flex-col rounded-2xl border border-neutral-200 bg-surface p-4 shadow-2xs transition-colors hover:border-neutral-300">
-    <div className="flex items-start gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700">
-        <Icon className="h-4 w-4" />
-      </span>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-neutral-500">{label}</p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-1">
-          <span className="font-mono-num text-2xl font-black leading-none tracking-tight text-neutral-950">
-            {value}
-          </span>
-          {suffix && <span className="text-xs font-medium text-neutral-400">{suffix}</span>}
-        </p>
+  <div className="flex flex-col justify-between rounded-2xl border border-neutral-200/90 bg-surface p-5 shadow-2xs transition-colors hover:border-neutral-300">
+    <div>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[12.5px] font-medium text-neutral-500">{label}</p>
+        <Icon className="h-4 w-4 shrink-0 text-neutral-400" />
+      </div>
+      <div className="mt-2.5 flex items-baseline gap-2">
+        <span className="font-mono-num text-[28px] font-extrabold leading-none tracking-tight text-neutral-950">
+          {value}
+        </span>
+        {suffix && <span className="text-xs font-medium text-neutral-400 truncate">{suffix}</span>}
       </div>
     </div>
-    {children && <div className="mt-3">{children}</div>}
+    {children && <div className="mt-4">{children}</div>}
   </div>
 );
 

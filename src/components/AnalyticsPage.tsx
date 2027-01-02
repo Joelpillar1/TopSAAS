@@ -5,10 +5,9 @@ import {
   BarChart3,
   Check,
   ChevronUp,
-  ExternalLink,
+  Copy,
   Eye,
   Hash,
-  Megaphone,
   MessageSquare,
   MousePointerClick,
   Rocket,
@@ -26,6 +25,8 @@ import {
   MiniPoint,
   RankBar,
 } from './AnalyticsCharts';
+import { ProductLogo } from './ProductLogo';
+import { getWebsiteFavicon } from '../utils/logo';
 import { playSound } from '../utils/sound';
 import { getWeekByNumber, getWeekInfo, formatWeekDateRange } from '../utils/weeks';
 import { supabase } from '../utils/supabase';
@@ -57,8 +58,8 @@ interface AnalyticsPageProps {
 type AnalyticsPeriod = 'daily' | 'weekly';
 
 const PERIOD_OPTIONS: { id: AnalyticsPeriod; label: string }[] = [
-  { id: 'daily', label: 'Daily' },
-  { id: 'weekly', label: 'Weekly' },
+  { id: 'daily', label: '30d' },
+  { id: 'weekly', label: '8w' },
 ];
 
 const DAY_MS = 86400000;
@@ -106,13 +107,13 @@ const PeriodToggle: React.FC<{
   value: AnalyticsPeriod;
   onChange: (period: AnalyticsPeriod) => void;
 }> = ({ value, onChange }) => (
-  <div className="inline-flex shrink-0 items-center rounded-lg border border-neutral-200 bg-neutral-100 p-0.5">
+  <div className="inline-flex shrink-0 items-center rounded-lg border border-neutral-200/90 bg-neutral-100/80 p-0.5">
     {PERIOD_OPTIONS.map((option) => (
       <button
         key={option.id}
         type="button"
         onClick={() => onChange(option.id)}
-        className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer ${
+        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
           value === option.id
             ? 'bg-surface text-neutral-950 shadow-2xs'
             : 'text-neutral-500 hover:text-neutral-900'
@@ -124,12 +125,52 @@ const PeriodToggle: React.FC<{
   </div>
 );
 
-const STATUS_STYLE: Record<Sponsor['status'], string> = {
-  active: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  paused: 'border-amber-200 bg-amber-50 text-amber-700',
-  expired: 'border-neutral-200 bg-neutral-100 text-neutral-500',
-  ended: 'border-neutral-200 bg-neutral-100 text-neutral-500',
+const STATUS_META: Record<
+  Sponsor['status'],
+  { label: string; dot: string; badge: string; priority: number }
+> = {
+  active: {
+    label: 'Active',
+    dot: 'bg-emerald-500',
+    badge: 'text-emerald-700 bg-emerald-50 border-emerald-200/80',
+    priority: 0,
+  },
+  paused: {
+    label: 'Paused',
+    dot: 'bg-amber-500',
+    badge: 'text-amber-700 bg-amber-50 border-amber-200/80',
+    priority: 1,
+  },
+  expired: {
+    label: 'Expired',
+    dot: 'bg-neutral-400',
+    badge: 'text-neutral-500 bg-neutral-100 border-neutral-200/80',
+    priority: 2,
+  },
+  ended: {
+    label: 'Ended',
+    dot: 'bg-neutral-400',
+    badge: 'text-neutral-500 bg-neutral-100 border-neutral-200/80',
+    priority: 3,
+  },
 };
+
+function formatSponsorPlan(tier: Sponsor['tier']): string {
+  switch (tier) {
+    case '1mo':
+      return 'Monthly';
+    case '3mo':
+      return 'Quarterly';
+    case '1yr':
+      return 'Annual';
+    case 'paid':
+      return 'Weekly';
+    case 'trial':
+      return 'Trial';
+    default:
+      return 'Sponsor';
+  }
+}
 
 const formatDate = (ts: number) =>
   new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -156,6 +197,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const [upvoteEvents, setUpvoteEvents] = useState<UpvoteEvent[]>([]);
   const [viewEvents, setViewEvents] = useState<ViewEvent[]>([]);
   const [viewTotalsById, setViewTotalsById] = useState<Record<string, number>>({});
+  const [copiedSponsorId, setCopiedSponsorId] = useState<string | null>(null);
 
   // Also check user's own submissions directly (covers launches matched by backer_email when loaded via edge cache)
   useEffect(() => {
@@ -207,7 +249,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   );
   const [period, setPeriod] = useState<AnalyticsPeriod>('daily');
 
-  // Keep selected product valid when resolvedOwnedProducts loads asynchronously
   useEffect(() => {
     if (resolvedOwnedProducts.length === 0) {
       setSelectedProductId(null);
@@ -223,7 +264,6 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
     [resolvedOwnedProducts]
   );
 
-  // Dated click, upvote, and listing-view rows give the charts real counts (last 60 days, scoped to owned products).
   useEffect(() => {
     if (!user || resolvedOwnedProducts.length === 0) return;
     let alive = true;
@@ -264,13 +304,24 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   );
 
   const userEmail = user?.email?.trim().toLowerCase();
-  const userSponsors = useMemo(
-    () =>
-      userEmail
-        ? sponsors.filter((s) => s.contactEmail?.trim().toLowerCase() === userEmail)
-        : [],
-    [sponsors, userEmail]
-  );
+
+  // Sort active sponsors first, then paused, then most recent past campaigns
+  const userSponsors = useMemo(() => {
+    if (!userEmail) return [];
+    const now = Date.now();
+    return sponsors
+      .filter((s) => s.contactEmail?.trim().toLowerCase() === userEmail)
+      .filter((s) => Boolean((s.url || '').trim() || (s.name && s.name !== 'Sponsor')))
+      .sort((a, b) => {
+        const aEffective: Sponsor['status'] =
+          a.status === 'active' && a.expiresAt <= now ? 'expired' : a.status;
+        const bEffective: Sponsor['status'] =
+          b.status === 'active' && b.expiresAt <= now ? 'expired' : b.status;
+        const pDiff = STATUS_META[aEffective].priority - STATUS_META[bEffective].priority;
+        if (pDiff !== 0) return pDiff;
+        return (b.expiresAt || b.createdAt || 0) - (a.expiresAt || a.createdAt || 0);
+      });
+  }, [sponsors, userEmail]);
 
   const directoryTotal = useMemo(
     () => allProducts.filter((p) => !isSponsorOnlyProduct(p)).length,
@@ -377,18 +428,49 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   const sponsorStats = useMemo(() => {
     const now = Date.now();
     const clicks = userSponsors.reduce((sum, s) => sum + (s.clicks || 0), 0);
-    const activeSponsors = userSponsors.filter((s) => s.status === 'active' && s.expiresAt > now);
+    const activeList = userSponsors.filter((s) => s.status === 'active' && s.expiresAt > now);
     const trackedImpressions = userSponsors.filter((s) => typeof s.impressions === 'number');
-    const hasImpressions = trackedImpressions.length > 0;
     const impressions = trackedImpressions.reduce((sum, s) => sum + (s.impressions || 0), 0);
+    const totalElapsedDays = userSponsors.reduce((sum, s) => {
+      const start = s.startedAt || s.createdAt || now;
+      const end = Math.min(now, s.expiresAt || now);
+      return sum + Math.max(1, (end - start) / DAY_MS);
+    }, 0);
+    const avgClicksPerDay =
+      userSponsors.length > 0 ? Math.round((clicks / Math.max(1, totalElapsedDays)) * 10) / 10 : 0;
     return {
       clicks,
-      active: activeSponsors.length,
+      active: activeList.length,
+      avgClicksPerDay,
       impressions,
-      hasImpressions,
-      impressionsTracked: trackedImpressions.length,
+      hasImpressions: trackedImpressions.length > 0,
     };
   }, [userSponsors]);
+
+  const handleCopySponsorReport = async (s: Sponsor) => {
+    const now = Date.now();
+    const start = s.startedAt || s.createdAt || now;
+    const totalDays = Math.max(1, Math.round(((s.expiresAt || now) - start) / DAY_MS));
+    const elapsedDays = Math.max(
+      1,
+      Math.min(totalDays, Math.ceil((Math.min(now, s.expiresAt || now) - start) / DAY_MS))
+    );
+    const clicks = s.clicks || 0;
+    const perDay = (clicks / elapsedDays).toFixed(1);
+    const ctrLine =
+      typeof s.impressions === 'number' && s.impressions > 0
+        ? `\nImpressions: ${s.impressions.toLocaleString()} (${((clicks / s.impressions) * 100).toFixed(2)}% CTR)`
+        : '';
+    const summary = `TopSAAS Sponsor Summary: ${s.name}\nPlan: ${formatSponsorPlan(s.tier)} (${s.status})\nWindow: Day ${elapsedDays} of ${totalDays} (${formatDate(start)} to ${formatDate(s.expiresAt)})\nOutbound Clicks: ${clicks.toLocaleString()} (${perDay}/day)${ctrLine}\nURL: ${sponsorHref(s.url)}`;
+    try {
+      await navigator.clipboard.writeText(summary);
+    } catch {
+      // ignore clipboard errors
+    }
+    playSound('click', soundEnabled);
+    setCopiedSponsorId(s.id);
+    window.setTimeout(() => setCopiedSponsorId((prev) => (prev === s.id ? null : prev)), 2200);
+  };
 
   if (!user) {
     return (
@@ -396,16 +478,16 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         <div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">Analytics</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Track listing views, outbound clicks, upvotes, and sponsor performance for your launches.
+            Track listing views, outbound clicks, upvotes, and sponsor campaigns.
           </p>
         </div>
-        <div className="rounded-2xl border border-neutral-200 bg-surface p-10 text-center shadow-2xs">
+        <div className="rounded-2xl border border-neutral-200/90 bg-surface p-10 text-center shadow-2xs">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-700">
-            <BarChart3 className="h-6 w-6" />
+            <BarChart3 className="h-5 w-5" />
           </div>
-          <h2 className="mt-4 text-base font-bold text-neutral-950">Sign in to view your launch analytics</h2>
-          <p className="mt-1.5 mx-auto max-w-md text-xs sm:text-sm text-neutral-500 leading-relaxed">
-            See real-time views, clicks, upvote trends, and directory rank for every product you have launched on TopSAAS.
+          <h2 className="mt-4 text-base font-bold text-neutral-950">Sign in to view your analytics</h2>
+          <p className="mt-1.5 mx-auto max-w-sm text-xs sm:text-sm text-neutral-500 leading-relaxed">
+            Real-time clicks, views, upvotes, and sponsor campaign performance for your TopSAAS launches.
           </p>
           <button
             type="button"
@@ -413,7 +495,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               playSound('click', soundEnabled);
               onOpenSignIn();
             }}
-            className="btn-primary mt-5 inline-flex items-center rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer"
+            className="btn-primary mt-5 inline-flex items-center rounded-full px-5 py-2.5 text-xs font-semibold cursor-pointer"
           >
             Sign in with Google
           </button>
@@ -423,13 +505,13 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
   }
 
   return (
-    <div className="py-6 space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="py-6 space-y-8">
+      {/* ── Page Header ── */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">Analytics</h1>
+          <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-neutral-950">Analytics</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Live views, outbound clicks, upvotes, and sponsor results across your TopSAAS launches.
+            Performance across your launches and active sponsorships.
           </p>
         </div>
         {resolvedOwnedProducts.length > 1 && (
@@ -442,10 +524,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                   playSound('click', soundEnabled);
                   setSelectedProductId(p.id);
                 }}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   selectedProduct?.id === p.id
-                    ? 'bg-ink-950 text-white'
-                    : 'bg-surface border border-neutral-200 text-neutral-600 hover:text-neutral-950'
+                    ? 'bg-neutral-950 text-neutral-50'
+                    : 'border border-neutral-200 bg-surface text-neutral-600 hover:border-neutral-300 hover:text-neutral-950'
                 }`}
               >
                 {p.name}
@@ -455,14 +537,15 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
         )}
       </div>
 
+      {/* ── Launch Analytics ── */}
       {!selectedProduct || !productStats ? (
-        <div className="rounded-2xl border border-neutral-200 bg-surface p-10 text-center shadow-2xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-600">
+        <div className="rounded-2xl border border-neutral-200/90 bg-surface p-10 text-center shadow-2xs">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-600">
             <Rocket className="h-5 w-5" />
           </div>
-          <h2 className="mt-3 text-base font-bold text-neutral-950">No live launches under this account yet</h2>
-          <p className="mt-1 mx-auto max-w-md text-xs sm:text-sm text-neutral-500 leading-relaxed">
-            Submit your SaaS to start tracking listing views, outbound visits, upvotes, and weekly leaderboard rank.
+          <h2 className="mt-3 text-base font-bold text-neutral-950">No live launches yet</h2>
+          <p className="mt-1 mx-auto max-w-sm text-xs sm:text-sm text-neutral-500 leading-relaxed">
+            Submit your SaaS to start tracking listing views, outbound visits, upvotes, and leaderboard rank.
           </p>
           <button
             type="button"
@@ -470,25 +553,39 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               playSound('click', soundEnabled);
               onOpenSubmit();
             }}
-            className="btn-primary mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer"
+            className="btn-primary mt-4 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold cursor-pointer"
           >
             <Rocket className="h-3.5 w-3.5" />
             Launch your startup
           </button>
         </div>
       ) : (
-        <>
-          {/* Selected launch summary bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-surface px-4 py-3 shadow-2xs">
-            <div className="min-w-0 flex items-center gap-2.5 flex-wrap">
-              <span className="text-sm font-black text-neutral-950 truncate">{selectedProduct.name}</span>
-              <span className="inline-flex items-center rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] font-semibold text-neutral-600">
-                {productStats.launchLabel}
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500">
-                <MessageSquare className="h-3.5 w-3.5 text-neutral-400" />
-                {productStats.comments} {productStats.comments === 1 ? 'comment' : 'comments'}
-              </span>
+        <section className="space-y-4">
+          {/* Minimal selected launch strip */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200/90 bg-surface px-4 py-3 shadow-2xs">
+            <div className="flex min-w-0 items-center gap-3">
+              <ProductLogo
+                src={selectedProduct.logoUrl || getWebsiteFavicon(selectedProduct.url)}
+                alt={selectedProduct.name}
+                width={34}
+                height={34}
+                containerClassName="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200/80 bg-surface"
+                iconClassName="h-4 w-4 text-neutral-400"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-bold text-neutral-950">
+                    {selectedProduct.name}
+                  </span>
+                  {productStats.comments > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-500">
+                      <MessageSquare className="h-3 w-3 text-neutral-400" />
+                      {productStats.comments}
+                    </span>
+                  )}
+                </div>
+                <p className="truncate text-[11.5px] text-neutral-500">{productStats.launchLabel}</p>
+              </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -499,10 +596,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                     playSound('click', soundEnabled);
                     onShareProduct(selectedProduct);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
                 >
                   <Share2 className="h-3.5 w-3.5 text-neutral-500" />
-                  <span>Launch Kit</span>
+                  <span>Share</span>
                 </button>
               )}
               {onOpenProduct && (
@@ -512,25 +609,25 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                     playSound('click', soundEnabled);
                     onOpenProduct(selectedProduct);
                   }}
-                  className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 bg-surface px-3 py-1.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-surface px-3.5 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition-colors cursor-pointer"
                 >
-                  <span>View listing</span>
+                  <span>View</span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-neutral-500" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* Unblurred Live KPI strip */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Balanced 2x2 KPI Grid — generous breathing room inside 3-column layout */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <KpiTile
               icon={MousePointerClick}
               label="Outbound clicks"
               value={productStats.clicks.toLocaleString()}
               suffix={
                 productStats.clicks30 > 0
-                  ? `/ +${productStats.clicks30.toLocaleString()} last 30d`
-                  : '/ all time'
+                  ? `+${productStats.clicks30.toLocaleString()} last 30d`
+                  : 'all time'
               }
             >
               <AreaSparkline data={productStats.dailyClickPoints} unit="clicks" />
@@ -542,10 +639,10 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               value={productStats.viewsTotal.toLocaleString()}
               suffix={
                 productStats.ctr !== null
-                  ? `/ ${productStats.ctr}% CTR`
+                  ? `${productStats.ctr}% CTR`
                   : productStats.views30 > 0
-                    ? `/ +${productStats.views30.toLocaleString()} last 30d`
-                    : '/ page visits'
+                    ? `+${productStats.views30.toLocaleString()} last 30d`
+                    : 'page visits'
               }
             >
               <AreaSparkline data={productStats.dailyViewPoints} unit="views" />
@@ -553,12 +650,12 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
 
             <KpiTile
               icon={ChevronUp}
-              label="Community upvotes"
+              label="Upvotes"
               value={productStats.upvotes.toLocaleString()}
               suffix={
                 productStats.upvotes30 > 0
-                  ? `/ +${productStats.upvotes30.toLocaleString()} last 30d`
-                  : '/ all time'
+                  ? `+${productStats.upvotes30.toLocaleString()} last 30d`
+                  : 'all time'
               }
             >
               <MiniBars data={productStats.dailyUpvotePoints} unit="upvotes" />
@@ -568,21 +665,16 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               icon={Hash}
               label="Directory rank"
               value={`#${productStats.rank}`}
-              suffix={`/ ${directoryTotal.toLocaleString()} listed`}
+              suffix={`of ${directoryTotal.toLocaleString()} listed`}
             >
               <RankBar rank={productStats.rank} total={directoryTotal} />
             </KpiTile>
           </div>
 
-          {/* Main trend chart */}
-          <div className="rounded-2xl border border-neutral-200 bg-surface p-4 shadow-2xs sm:p-5">
+          {/* Main Trend Chart */}
+          <div className="rounded-2xl border border-neutral-200/90 bg-surface p-5 shadow-2xs sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-bold text-neutral-950">Clicks and upvotes</h2>
-                <p className="text-[11px] text-neutral-500 mt-0.5">
-                  Hover or drag across bars to inspect each {period === 'daily' ? 'day' : 'week'}.
-                </p>
-              </div>
+              <h2 className="text-sm font-bold text-neutral-950">Clicks &amp; upvotes</h2>
               <PeriodToggle
                 value={period}
                 onChange={(next) => {
@@ -596,7 +688,7 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
                 points={productStats.points}
                 barName="Clicks"
                 lineName="Upvotes"
-                emptyMessage="No dated clicks or upvotes recorded in this window yet. Share your Launch Kit to drive new traffic."
+                emptyMessage="No clicks or upvotes recorded in this window yet."
               />
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3 text-[11px] font-medium text-neutral-500">
@@ -613,234 +705,263 @@ export const AnalyticsPage: React.FC<AnalyticsPageProps> = ({
               <span>{productStats.launchLabel}</span>
             </div>
           </div>
-
-          {/* Editorial growth showcase card */}
-          <div className="text-left hyphens-none rounded-[26px] border border-neutral-200/90 bg-surface p-5 sm:p-7 shadow-[0_2px_20px_rgba(15,23,42,0.04)]">
-            <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8">
-              {/* Left: editorial hierarchy + clean inline actions */}
-              <div className="lg:col-span-6 space-y-3.5">
-                <div className="inline-flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
-                    <TrendingUp className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="text-[13px] font-semibold text-neutral-900">TopSAAS Growth</span>
-                  <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10.5px] font-medium text-neutral-500">
-                    {productStats.paid ? '50–150+ dirs' : 'Verified'}
-                  </span>
-                </div>
-
-                <h3 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.025em] leading-[1.15] text-neutral-950">
-                  {productStats.paid
-                    ? `Multiply ${selectedProduct.name}'s backlinks and AI citations`
-                    : `Turn views into steady clicks for ${selectedProduct.name}`}
-                </h3>
-
-                <p className="text-[13px] leading-relaxed text-neutral-500 max-w-md">
-                  {productStats.paid
-                    ? 'Let our team manually submit your startup to 50 to 150+ vetted directories with screenshot proof and live portal tracking.'
-                    : 'Unlock a permanent dofollow backlink and priority placement with Verified Launch, or let us handle 50 to 150+ manual directory submissions.'}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-4 pt-1">
-                  {!productStats.paid ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playSound('click', soundEnabled);
-                        onOpenPricing();
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-semibold text-neutral-50 transition-opacity hover:opacity-90 cursor-pointer"
-                    >
-                      <span>Upgrade launch</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  ) : (
-                    onOpenDirectorySubmission && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playSound('click', soundEnabled);
-                          onOpenDirectorySubmission();
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-semibold text-neutral-50 transition-opacity hover:opacity-90 cursor-pointer"
-                      >
-                        <span>Submit to 50+ directories</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    )
-                  )}
-
-                  {!productStats.paid && onOpenDirectorySubmission && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playSound('click', soundEnabled);
-                        onOpenDirectorySubmission();
-                      }}
-                      className="inline-flex items-center gap-1.5 border-b border-neutral-900 pb-0.5 text-xs font-semibold text-neutral-900 transition-opacity hover:opacity-70 cursor-pointer"
-                    >
-                      <span>Submit to 50+ directories</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Right: soft tinted showcase stage with floating mini UI preview */}
-              <div className="lg:col-span-6">
-                <div className="relative overflow-hidden rounded-[20px] bg-blue-50/90 p-5 sm:p-6">
-                  {/* Subtle decorative rhythm bars in background */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-3 flex items-center gap-1.5 opacity-45"
-                  >
-                    <span className="h-14 w-1.5 rounded-full bg-blue-200" />
-                    <span className="h-24 w-1.5 rounded-full bg-blue-200" />
-                    <span className="h-10 w-1.5 rounded-full bg-blue-200" />
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1.5 opacity-45"
-                  >
-                    <span className="h-20 w-1.5 rounded-full bg-blue-200" />
-                    <span className="h-12 w-1.5 rounded-full bg-blue-200" />
-                    <span className="h-16 w-1.5 rounded-full bg-blue-200" />
-                  </div>
-
-                  {/* Floating mini preview card */}
-                  <div className="relative z-10 mx-auto max-w-[330px] rounded-2xl border border-neutral-200/80 bg-surface p-4 shadow-[0_12px_32px_rgba(15,23,42,0.08)] space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-black text-blue-600">
-                          {(selectedProduct.name[0] || 'T').toUpperCase()}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-neutral-950">
-                            {selectedProduct.name}
-                          </p>
-                          <p className="text-[10.5px] text-neutral-400">Growth checklist</p>
-                        </div>
-                      </div>
-                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 shrink-0">
-                        Dofollow
-                      </span>
-                    </div>
-
-                    <div className="space-y-2 border-t border-neutral-100 pt-2.5">
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-100/70 px-3 py-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
-                            <Check className="h-2.5 w-2.5 stroke-[3]" />
-                          </span>
-                          <span className="truncate text-[11.5px] font-semibold text-neutral-800">
-                            Verified listing &amp; /llms.txt
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-medium text-neutral-400 shrink-0">24h</span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-100/70 px-3 py-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                            <Check className="h-2.5 w-2.5 stroke-[3]" />
-                          </span>
-                          <span className="truncate text-[11.5px] font-semibold text-neutral-800">
-                            Manual directory submissions
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-semibold text-blue-600 shrink-0">50–150+</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
+        </section>
       )}
 
-      {/* Sponsor campaigns: recorded numbers only */}
+      {/* ── Sponsorships (clean unified executive strip + active-first rows) ── */}
       {userSponsors.length > 0 && (
-        <section className="space-y-4 pt-2">
+        <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-black text-neutral-950">Sponsor campaigns</h2>
+            <h2 className="text-base font-bold tracking-tight text-neutral-950">Sponsorships</h2>
             <button
               type="button"
               onClick={() => {
                 playSound('click', soundEnabled);
                 onOpenPricing();
               }}
-              className="text-xs font-bold text-blue-gradient hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-gradient hover:underline cursor-pointer"
             >
-              Book another spot →
+              <span>Book a spot</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiTile
-              icon={MousePointerClick}
-              label="Sponsor clicks"
-              value={sponsorStats.clicks.toLocaleString()}
-              suffix="/ all campaigns"
-            />
-            <KpiTile
-              icon={Megaphone}
-              label="Active campaigns"
-              value={String(sponsorStats.active)}
-              suffix={`/ ${userSponsors.length} total`}
-            />
-            {sponsorStats.hasImpressions && (
-              <KpiTile
-                icon={Eye}
-                label="Impressions"
-                value={sponsorStats.impressions.toLocaleString()}
-                suffix={`/ ${sponsorStats.impressionsTracked} of ${userSponsors.length} tracked`}
-              />
-            )}
-          </div>
+          {/* Unified 3-column summary card (zero awkward grid holes or cramped boxes) */}
+          <div className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-surface shadow-2xs">
+            <div className="grid grid-cols-1 divide-y divide-neutral-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="px-5 py-4">
+                <p className="text-[12px] font-medium text-neutral-500">Outbound clicks</p>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="font-mono-num text-2xl font-extrabold tracking-tight text-neutral-950">
+                    {sponsorStats.clicks.toLocaleString()}
+                  </span>
+                  <span className="text-[11.5px] font-medium text-neutral-400">verified</span>
+                </div>
+              </div>
 
-          <div className="divide-y divide-neutral-100 overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-2xs">
-            {userSponsors.map((s) => (
-              <a
-                key={s.id}
-                href={sponsorHref(s.url)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-neutral-50"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-bold text-neutral-950">{s.name}</span>
-                    <span
-                      className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold capitalize ${STATUS_STYLE[s.status]}`}
-                    >
-                      {s.status}
-                    </span>
-                    <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] font-bold capitalize text-neutral-600">
-                      {s.tier}
-                    </span>
+              <div className="px-5 py-4">
+                <p className="text-[12px] font-medium text-neutral-500">Active spots</p>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="font-mono-num text-2xl font-extrabold tracking-tight text-neutral-950">
+                    {sponsorStats.active}
+                  </span>
+                  <span className="text-[11.5px] font-medium text-neutral-400">
+                    of {userSponsors.length} {userSponsors.length === 1 ? 'campaign' : 'campaigns'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="px-5 py-4">
+                <p className="text-[12px] font-medium text-neutral-500">
+                  {sponsorStats.hasImpressions ? 'Impressions' : 'Daily pace'}
+                </p>
+                <div className="mt-1.5 flex items-baseline gap-1.5">
+                  <span className="font-mono-num text-2xl font-extrabold tracking-tight text-neutral-950">
+                    {sponsorStats.hasImpressions
+                      ? sponsorStats.impressions.toLocaleString()
+                      : sponsorStats.avgClicksPerDay}
+                  </span>
+                  <span className="text-[11.5px] font-medium text-neutral-400">
+                    {sponsorStats.hasImpressions ? 'tracked' : 'clicks / day'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Clean active-first campaign rows inside the same unified container */}
+            <div className="divide-y divide-neutral-100 border-t border-neutral-100">
+              {userSponsors.map((s) => {
+                const now = Date.now();
+                const effectiveStatus: Sponsor['status'] =
+                  s.status === 'active' && s.expiresAt <= now ? 'expired' : s.status;
+                const statusInfo = STATUS_META[effectiveStatus];
+                const isActive = effectiveStatus === 'active';
+                const start = s.startedAt || s.createdAt || now;
+                const totalDays = Math.max(1, Math.round(((s.expiresAt || now) - start) / DAY_MS));
+                const elapsedDays = Math.max(
+                  1,
+                  Math.min(totalDays, Math.ceil((Math.min(now, s.expiresAt || now) - start) / DAY_MS))
+                );
+                const pct = Math.max(3, Math.min(100, Math.round((elapsedDays / totalDays) * 100)));
+                const clicks = s.clicks || 0;
+                const copied = copiedSponsorId === s.id;
+                const logoSrc = s.logoUrl || (s.url ? getWebsiteFavicon(s.url) : '') || '';
+
+                return (
+                  <div
+                    key={s.id}
+                    className={`flex flex-col gap-3.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between transition-colors ${
+                      isActive ? 'bg-surface' : 'bg-neutral-50/40'
+                    }`}
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <ProductLogo
+                        src={logoSrc}
+                        alt={s.name}
+                        width={36}
+                        height={36}
+                        containerClassName="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-neutral-200/80 bg-surface"
+                        iconClassName="h-4 w-4 text-neutral-400"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={sponsorHref(s.url)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 truncate text-sm font-bold text-neutral-950 hover:text-blue-gradient transition-colors"
+                          >
+                            <span className="truncate">{s.name}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
+                          </a>
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${statusInfo.badge}`}
+                          >
+                            <span className={`h-1.5 w-1.5 rounded-full ${statusInfo.dot}`} />
+                            {statusInfo.label}
+                          </span>
+                          <span className="text-[11px] font-medium text-neutral-400">
+                            {formatSponsorPlan(s.tier)}
+                          </span>
+                        </div>
+
+                        <div className="mt-2 max-w-[320px]">
+                          <div className="h-1 w-full overflow-hidden rounded-full bg-neutral-100">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                isActive ? 'bg-blue-gradient' : 'bg-neutral-300'
+                              }`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <p className="mt-1.5 text-[11.5px] text-neutral-500">
+                            {isActive
+                              ? `Day ${elapsedDays} of ${totalDays} · Ends ${formatDate(s.expiresAt)}`
+                              : `${statusInfo.label} ${formatDate(s.expiresAt)}`}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 pl-12 sm:pl-0 sm:justify-end shrink-0">
+                      <div className="text-left sm:text-right">
+                        <span className="font-mono-num text-lg font-extrabold text-neutral-950">
+                          {clicks.toLocaleString()}
+                        </span>
+                        <span className="ml-1.5 text-xs font-medium text-neutral-400">
+                          {clicks === 1 ? 'click' : 'clicks'}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopySponsorReport(s)}
+                        title="Copy campaign summary"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-neutral-600 hover:border-neutral-300 hover:text-neutral-950 transition-colors cursor-pointer"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-600 stroke-[2.5]" />
+                            <span className="text-emerald-700">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3 text-neutral-400" />
+                            <span>Summary</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                  <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
-                    {s.status === 'ended'
-                      ? `Ended ${formatDate(s.expiresAt)}`
-                      : s.status === 'expired'
-                        ? `Expired ${formatDate(s.expiresAt)}`
-                        : `Expires ${formatDate(s.expiresAt)}`}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="font-mono-num text-sm font-black text-neutral-950">
-                    {(s.clicks || 0).toLocaleString()}
-                  </p>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-                    Clicks
-                  </p>
-                </div>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-neutral-400" />
-              </a>
-            ))}
+                );
+              })}
+            </div>
           </div>
         </section>
+      )}
+
+      {/* ── Editorial growth card: shown only for unverified free launches (keep paid dashboards ad-free) ── */}
+      {selectedProduct && productStats && !productStats.paid && userSponsors.length === 0 && (
+        <div className="text-left hyphens-none rounded-[26px] border border-neutral-200/90 bg-surface p-5 sm:p-7 shadow-[0_2px_20px_rgba(15,23,42,0.04)]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8">
+            <div className="lg:col-span-6 space-y-3.5">
+              <div className="inline-flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                </span>
+                <span className="text-[13px] font-semibold text-neutral-900">TopSAAS Growth</span>
+              </div>
+
+              <h3 className="text-[22px] sm:text-[25px] font-bold tracking-[-0.025em] leading-[1.15] text-neutral-950">
+                Turn views into steady clicks for {selectedProduct.name}
+              </h3>
+
+              <p className="text-[13px] leading-relaxed text-neutral-500 max-w-md">
+                Unlock a permanent dofollow backlink and 1,500+ word /blog feature with Verified Launch, or let us handle 50 to 150+ manual directory submissions.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSound('click', soundEnabled);
+                    onOpenPricing();
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-semibold text-neutral-50 transition-opacity hover:opacity-90 cursor-pointer"
+                >
+                  <span>Upgrade launch</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                {onOpenDirectorySubmission && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSound('click', soundEnabled);
+                      onOpenDirectorySubmission();
+                    }}
+                    className="inline-flex items-center gap-1.5 border-b border-neutral-900 pb-0.5 text-xs font-semibold text-neutral-900 transition-opacity hover:opacity-70 cursor-pointer"
+                  >
+                    <span>Submit to 50+ directories</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="relative overflow-hidden rounded-[20px] bg-blue-50/90 p-5 sm:p-6">
+                <div className="relative z-10 mx-auto max-w-[320px] rounded-2xl border border-neutral-200/80 bg-surface p-4 shadow-[0_12px_32px_rgba(15,23,42,0.08)] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-bold text-neutral-950">{selectedProduct.name}</span>
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 shrink-0">
+                      Dofollow
+                    </span>
+                  </div>
+                  <div className="space-y-2 border-t border-neutral-100 pt-2.5">
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-100/70 px-3 py-2">
+                      <span className="inline-flex items-center gap-2 text-[11.5px] font-semibold text-neutral-800">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                        Verified + 1,500+ word /blog
+                      </span>
+                      <span className="text-[10px] font-medium text-neutral-400">24h</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-neutral-100/70 px-3 py-2">
+                      <span className="inline-flex items-center gap-2 text-[11.5px] font-semibold text-neutral-800">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </span>
+                        Manual directory submissions
+                      </span>
+                      <span className="text-[10px] font-semibold text-blue-600">50–150+</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

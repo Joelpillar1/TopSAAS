@@ -564,6 +564,12 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                   <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                     <Check className="h-2.5 w-2.5 stroke-[3]" />
                   </div>
+                  <span>Live click &amp; ROI tracking at <strong>/analytics</strong></span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
+                    <Check className="h-2.5 w-2.5 stroke-[3]" />
+                  </div>
                   <span>Instant activation upon checkout</span>
                 </li>
               </ul>
@@ -628,6 +634,18 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                     <Check className="h-2.5 w-2.5 stroke-[3]" />
                   </div>
                   <span><strong>Priority Placement</strong> above all organic cards</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
+                    <Check className="h-2.5 w-2.5 stroke-[3]" />
+                  </div>
+                  <span><strong>Monday Digest Feature:</strong> Mentioned in weekly newsletter</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
+                    <Check className="h-2.5 w-2.5 stroke-[3]" />
+                  </div>
+                  <span><strong>Live Sponsor ROI Dashboard</strong> + shareable report</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">

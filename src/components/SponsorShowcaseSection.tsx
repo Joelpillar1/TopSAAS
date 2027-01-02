@@ -1,8 +1,9 @@
 import React from 'react';
-import { Check, ArrowUpRight, Clock } from 'lucide-react';
+import { Check, ArrowUpRight, Clock, BarChart3 } from 'lucide-react';
 import { playSound } from '../utils/sound';
 import { WHOP_LINKS } from '../utils/whop';
 import { appendTrackkitParams } from '../utils/trackkit';
+import { navigateTo } from '../utils/nav';
 import { AdPlacementPreview } from './AdPlacementPreview';
 
 interface SponsorShowcaseSectionProps {
@@ -116,6 +117,12 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
                 </div>
                 <span>Golden Verified Sponsor partner badge</span>
               </li>
+              <li className="flex items-center gap-2.5">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
+                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                </div>
+                <span>Live click tracking &amp; ROI view at /analytics</span>
+              </li>
             </ul>
           </div>
 
@@ -175,6 +182,18 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
                 <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                   <Check className="h-2.5 w-2.5 stroke-[3]" />
                 </div>
+                <span><strong>Monday Digest Feature:</strong> Weekly newsletter mention</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
+                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                </div>
+                <span><strong>Live Sponsor ROI Dashboard</strong> + shareable report</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
+                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                </div>
                 <span><strong>Save 28%</strong> compared to the weekly rate</span>
               </li>
             </ul>
@@ -193,6 +212,34 @@ export const SponsorShowcaseSection: React.FC<SponsorShowcaseSectionProps> = ({
             <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
         </div>
+      </div>
+
+      {/* Live Sponsor ROI Strip */}
+      <div className="max-w-3xl mx-auto mt-6 rounded-2xl border border-neutral-200/90 bg-neutral-50/70 px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-gradient">
+            <BarChart3 className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="text-xs font-bold text-neutral-950">Transparent live ROI tracking included</p>
+            <p className="text-[11.5px] text-neutral-500">
+              Every sponsor sees live clicks, daily velocity, remaining days, and a 1-click shareable team report.
+            </p>
+          </div>
+        </div>
+        <a
+          href="/analytics"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            playSound('click', soundEnabled);
+            navigateTo('/analytics');
+          }}
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-blue-gradient hover:underline cursor-pointer"
+        >
+          <span>Open Analytics</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </a>
       </div>
     </div>
   );

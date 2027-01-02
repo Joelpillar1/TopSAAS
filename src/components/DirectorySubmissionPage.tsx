@@ -112,8 +112,8 @@ const AUDIENCE_CARDS: {
     icon: Rocket,
     eyebrow: 'Indie hackers',
     title: 'Spend launch week shipping',
-    body: 'Submitting to 50 sites means 50 accounts, 50 tailored descriptions, image uploads, and endless confirmation emails. Hand the entire checklist off in 5 minutes.',
-    outcome: 'Save roughly 8 hours per launch',
+    body: 'Submitting to 50 to 150 sites means dozens of accounts, tailored descriptions, image uploads, and confirmation emails. Hand the entire checklist off in 5 minutes.',
+    outcome: 'Save 10 to 20 hours per launch',
   },
   {
     icon: Bot,
@@ -188,10 +188,11 @@ const STEPS: { number: string; title: string; body: string; visual: React.ReactN
 ];
 
 const DIY_ROWS: { label: string; diy: string; us: string }[] = [
-  { label: 'Time spent', diy: 'Roughly 6 to 10 hours of manual work', us: 'About 5 minutes to submit your order' },
+  { label: 'Time spent', diy: 'Roughly 10 to 20 hours of manual work', us: 'About 5 minutes to submit your order' },
+  { label: 'Pacing & safety', diy: 'Rushed blasts that look unnatural to search engines', us: 'Steady 14 to 21 day natural drip-feed pacing' },
   { label: 'Descriptions', diy: 'Rewrite taglines and blurbs for each site', us: 'Tailored from your product site for every listing' },
   { label: 'Accounts & email', diy: 'Create logins and confirm dozens of emails', us: 'Signups and verification emails handled for you' },
-  { label: 'Follow-ups', diy: 'Check each directory manually for weeks', us: 'Status tracked with email alerts when live' },
+  { label: 'Follow-ups', diy: 'Check each directory manually for weeks', us: 'Live portal tracker with email alerts when live' },
   { label: 'Verification', diy: 'Easy to lose track of what was submitted', us: 'Screenshot proof attached to every submission' },
   { label: 'Closed sites', diy: 'Waste time hitting dead or paused forms', us: 'Replaced with another active dofollow directory' },
 ];
@@ -220,15 +221,15 @@ const TRUST_POINTS: { icon: typeof ShieldCheck; title: string; body: string }[] 
 ];
 
 const INCLUDED = [
-  '30 or 50 hand-made submissions',
+  '50, 100, or 150 hand-made submissions',
+  'Natural 14 to 21 day drip-feed pacing',
   'Highest-DR dofollow directories first',
   'Screenshot proof for every form',
+  'Private live portal at portal.topsaas.space',
   'Verification emails handled for you',
-  'Live status tracking per directory',
   'Footer badge wall setup snippet',
   'Replacement credit for closed sites',
   'Email notification on approvals',
-  'Zero subscriptions or hidden fees',
 ];
 
 const BADGE_WALL_SNIPPET = `<footer>
@@ -932,6 +933,150 @@ export const DirectorySubmissionPage: React.FC<DirectorySubmissionPageProps> = (
           <p className="mt-3 text-[11.5px] font-medium text-neutral-500">
             Showing top {visibleDirectories.length} matching directories sorted by Ahrefs Domain Rating.
           </p>
+        </section>
+
+        {/* ── Live Client Portal Preview & 14-21 Day Drip-Feed Pacing ── */}
+        <section className="mt-20 lg:mt-28">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-[11px] font-black uppercase tracking-[0.16em] text-blue-gradient">
+              Live client portal &amp; pacing
+            </p>
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-neutral-950 sm:text-4xl">
+              Watch every submission land live at portal.topsaas.space.
+            </h2>
+            <p className="mt-3 text-sm font-medium text-neutral-600 sm:text-[15.5px]">
+              No black-box spreadsheets. After checkout, sign in with your Google email to inspect live status,
+              Ahrefs DR, screenshot proof, and approved listing links as we drip-feed your submissions naturally over 14 to 21 days.
+            </p>
+          </div>
+
+          {/* Browser-framed Portal Preview */}
+          <div className="mx-auto mt-10 max-w-5xl rounded-3xl bg-neutral-100 p-2">
+            <div className="overflow-hidden rounded-[22px] border border-neutral-200/80 bg-surface shadow-sm">
+              {/* Window Chrome */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200/80 bg-neutral-50/90 px-4 py-3 sm:px-6">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
+                  <span className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 font-mono text-[11px] font-semibold text-neutral-600">
+                    <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                    <span>portal.topsaas.space</span>
+                  </span>
+                </div>
+                <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[10.5px] font-bold text-blue-700">
+                  Sample client tracker
+                </span>
+              </div>
+
+              {/* Portal KPI Strip */}
+              <div className="grid grid-cols-2 gap-3 border-b border-neutral-100 p-4 sm:grid-cols-4 sm:p-5">
+                <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-3">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-neutral-400">Progress</p>
+                  <p className="mt-1 font-mono-num text-lg font-black text-neutral-950">68 / 100</p>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
+                    <div className="h-full w-[68%] rounded-full bg-blue-gradient" />
+                  </div>
+                </div>
+                <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-3">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-neutral-400">Live links</p>
+                  <p className="mt-1 font-mono-num text-lg font-black text-emerald-600">42 approved</p>
+                  <p className="mt-1 text-[11px] font-medium text-neutral-500">Avg DR {AVG_DR} dofollow</p>
+                </div>
+                <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-3">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-neutral-400">Drip-feed pace</p>
+                  <p className="mt-1 text-base font-black text-neutral-950">14–21 days</p>
+                  <p className="mt-1 text-[11px] font-medium text-neutral-500">~5–7 manual / day</p>
+                </div>
+                <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-3">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-neutral-400">Verification</p>
+                  <p className="mt-1 text-base font-black text-neutral-950">100% proof</p>
+                  <p className="mt-1 text-[11px] font-medium text-neutral-500">Screenshot on every row</p>
+                </div>
+              </div>
+
+              {/* Sample Submission Rows from Real High-DR Catalog */}
+              <div className="divide-y divide-neutral-100">
+                {OFFER_DIRECTORIES.slice(0, 5).map((dir, idx) => {
+                  const rowMeta = [
+                    { status: 'Live', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500', day: 'Day 1', proof: 'Live URL + Proof' },
+                    { status: 'Live', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500', day: 'Day 2', proof: 'Live URL + Proof' },
+                    { status: 'In review', pill: 'border-amber-200 bg-amber-50 text-amber-700', dot: 'bg-amber-500', day: 'Day 5', proof: 'Screenshot attached' },
+                    { status: 'Submitted', pill: 'border-blue-200 bg-blue-50 text-blue-700', dot: 'bg-blue-500', day: 'Day 8', proof: 'Screenshot attached' },
+                    { status: 'Drip-queued', pill: 'border-neutral-200 bg-neutral-100 text-neutral-600', dot: 'bg-neutral-400', day: 'Day 12', proof: 'Scheduled batch' },
+                  ][idx];
+                  return (
+                    <div
+                      key={`portal-preview-${dir.slug}`}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <DirectoryFavicon url={dir.siteUrl} name={dir.name} className="h-8 w-8" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-[13px] font-bold text-neutral-950">{dir.name}</span>
+                            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono-num text-[10.5px] font-black text-neutral-800">
+                              DR {dir.dr}
+                            </span>
+                            <span className="hidden rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 sm:inline-block">
+                              Dofollow
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
+                            {rowMeta.day} · {rowMeta.proof}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="hidden items-center gap-1 rounded-lg border border-neutral-200 bg-surface px-2 py-1 text-[11px] font-semibold text-neutral-600 sm:inline-flex">
+                          <Camera className="h-3 w-3 text-neutral-400" />
+                          <span>Proof</span>
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${rowMeta.pill}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${rowMeta.dot}`} />
+                          {rowMeta.status}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 3-Card Natural Drip-Feed & Deliverable Guarantee Strip */}
+          <div className="mx-auto mt-6 grid max-w-5xl gap-4 md:grid-cols-3">
+            {[
+              {
+                icon: Clock,
+                title: '14–21 day natural drip-feed',
+                body: 'Instead of blasting 100 links in an hour, we pace manual submissions evenly over 2 to 3 weeks so Google indexes your backlinks naturally.',
+              },
+              {
+                icon: Camera,
+                title: 'Screenshot proof per site',
+                body: 'Every submitted row inside portal.topsaas.space carries a verification screenshot, exact date submitted, and direct live link once approved.',
+              },
+              {
+                icon: ShieldCheck,
+                title: '48h kickoff & replacement policy',
+                body: 'Manual work begins within 48 business hours (24h on Priority). Closed or paused sites are swapped free for active dofollow directories.',
+              },
+            ].map((item) => (
+              <div key={item.title} className="rounded-3xl bg-neutral-100 p-2">
+                <div className="h-full rounded-[20px] border border-neutral-200/70 bg-surface p-5 shadow-2xs">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50">
+                    <item.icon className="h-4.5 w-4.5 text-blue-gradient" />
+                  </span>
+                  <h3 className="mt-3.5 text-[15px] font-black tracking-tight text-neutral-950">{item.title}</h3>
+                  <p className="mt-1.5 text-[12.5px] font-medium leading-relaxed text-neutral-600">{item.body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* ── Pricing ── */}
