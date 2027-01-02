@@ -13,6 +13,8 @@ import {
   generateBadgeSvg,
 } from '../api/badge/[...slug]';
 import { recordReferralClick, resolveReferralRedirect } from '../api/r';
+import { handleMcpRequest } from '../api/mcp';
+import { handleOAuthRequest } from '../api/oauth';
 import { resolveVercelRedirect } from './redirects';
 
 interface WorkerAssetsBinding {
@@ -23,6 +25,8 @@ export interface Env {
   ASSETS: WorkerAssetsBinding;
   OPENAI_API_KEY?: string;
   AHREFS_API_KEY?: string;
+  PUBLIC_SITE_URL?: string;
+  SITE_URL?: string;
   SUPABASE_URL?: string;
   VITE_SUPABASE_URL?: string;
   NEXT_PUBLIC_SUPABASE_URL?: string;
@@ -41,13 +45,14 @@ const AI_BOT_RE =
   /chatgpt-user|gptbot|claudebot|claude-web|perplexitybot|google-extended|deepseek|bytespider|applebot/i;
 
 const NOINDEX_PATH_RE =
-  /^\/(accept(\/.*)?|profile|payment-success|payment\/success|directory-submission\/(dashboard|checkout(\/success)?)|badge(\/.*)?)$/;
+  /^\/(accept(\/.*)?|profile|payment-success|payment\/success|mcp\/authorize|directory-submission\/(dashboard|checkout(\/success)?)|badge(\/.*)?)$/;
 
 const SPA_REWRITE_PATHS = new Set([
   '/profile',
   '/payment-success',
   '/payment/success',
   '/accept',
+  '/mcp/authorize',
   '/directory-submission/dashboard',
   '/directory-submission/checkout',
   '/directory-submission/checkout/success',
@@ -114,6 +119,31 @@ function applySecurityAndSeoHeaders(
     statusText: res.statusText,
     headers,
   });
+}
+
+function syncEnvToProcessEnv(env: Env): void {
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+  if (!proc?.env) return;
+  const keys: (keyof Env)[] = [
+    'OPENAI_API_KEY',
+    'AHREFS_API_KEY',
+    'PUBLIC_SITE_URL',
+    'SITE_URL',
+    'SUPABASE_URL',
+    'VITE_SUPABASE_URL',
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'SUPABASE_SERVICE_ROLE_KEY',
+    'SUPABASE_ANON_KEY',
+    'VITE_SUPABASE_ANON_KEY',
+    'VITE_SUPABASE_PUBLISHABLE_KEY',
+    'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+  ];
+  for (const key of keys) {
+    const val = env[key];
+    if (typeof val === 'string' && val.length > 0 && !proc.env[key]) {
+      proc.env[key] = val;
+    }
+  }
 }
 
 async function handleDomainRating(request: Request, env: Env): Promise<Response> {
@@ -612,7 +642,7 @@ async function handlePublicFeed(
     headers: {
       ...corsHeaders,
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=180, s-maxage=300, stale-while-revalidate=3600',
+      'Cache-Control': 'public, max-age=600, s-maxage=1800, stale-while-revalidate=86400',
       'X-Robots-Tag': 'noindex, nofollow',
     },
   });
@@ -668,6 +698,17 @@ export default {
     }
     if (pathname === '/api/domain-rating') {
       return handleDomainRating(request, env);
+    }
+    if (pathname === '/api/mcp') {
+      syncEnvToProcessEnv(env);
+      return handleMcpRequest(request);
+    }
+    if (
+      pathname.startsWith('/api/oauth') ||
+      pathname.startsWith('/.well-known/oauth-')
+    ) {
+      syncEnvToProcessEnv(env);
+      return handleOAuthRequest(request);
     }
     if (pathname === '/api/autofill-submission') {
       return handleAutofill(request, env);

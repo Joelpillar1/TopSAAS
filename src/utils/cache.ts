@@ -14,15 +14,15 @@ interface CacheEntry<T> {
 const memoryStore = new Map<string, CacheEntry<unknown>>();
 
 export const CACHE_TTL = {
-  PRODUCTS: 15 * 60 * 1000,         // 15 minutes for directory products
-  PRODUCT_DETAIL: 15 * 60 * 1000,   // 15 minutes for single product full details
+  PRODUCTS: 30 * 60 * 1000,         // 30 minutes for directory products
+  PRODUCT_DETAIL: 30 * 60 * 1000,   // 30 minutes for single product full details
   SUBMISSIONS: 5 * 60 * 1000,       // 5 minutes for submissions queue
   SUBMISSION_DETAIL: 15 * 60 * 1000,// 15 minutes for single submission review
-  UPVOTE_COUNTS: 10 * 60 * 1000,    // 10 minutes for upvote counts & stats
-  SPONSORS: 15 * 60 * 1000,         // 15 minutes for active sponsors
-  SPONSOR_RAILS: 15 * 60 * 1000,    // 15 minutes for sponsor rails toggle
-  FEATURED: 10 * 60 * 1000,         // 10 minutes for featured product position
-  COMMENTS: 10 * 60 * 1000,         // 10 minutes for comments
+  UPVOTE_COUNTS: 20 * 60 * 1000,    // 20 minutes for upvote counts & stats
+  SPONSORS: 30 * 60 * 1000,         // 30 minutes for active sponsors
+  SPONSOR_RAILS: 30 * 60 * 1000,    // 30 minutes for sponsor rails toggle
+  FEATURED: 15 * 60 * 1000,         // 15 minutes for featured product position
+  COMMENTS: 20 * 60 * 1000,         // 20 minutes for comments
 };
 
 /**
