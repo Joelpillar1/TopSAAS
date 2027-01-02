@@ -260,22 +260,42 @@ export const ProductRow: React.FC<ProductRowProps> = ({
           </div>
         </div>
 
-        {/* Right: Standalone Upvote Card */}
-        {onUpvote && (
-          <button
-            type="button"
-            onClick={handleUpvote}
-            title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
-            className={`flex flex-col items-center justify-center rounded-xl border py-2 w-12 shrink-0 transition-all cursor-pointer active:scale-95 ${
-              upvoted
-                ? 'border-mint-500 bg-blue-gradient text-white shadow-2xs'
-                : 'border-neutral-200 bg-surface text-neutral-800 hover:border-neutral-400 shadow-2xs'
-            }`}
-          >
-            <ChevronUp className={`h-4 w-4 ${upvoted ? 'text-white' : 'text-neutral-900 fill-neutral-900'}`} />
-            <span className="text-xs font-black font-mono-num leading-tight">{product.upvotes ?? 0}</span>
-          </button>
-        )}
+        {/* Right: Direct Visit + Upvote */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {outboundHref && (
+            <a
+              href={outboundHref}
+              target="_blank"
+              rel="noopener"
+              onClick={(e) => {
+                e.stopPropagation();
+                playSound('click', soundEnabled);
+                trackOutboundClick(product.id, product.url, product.name, onTrackClick);
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              title={`Visit ${product.name}`}
+              aria-label={`Visit ${product.name}`}
+              className="flex h-10 w-9 items-center justify-center rounded-xl border border-neutral-200 bg-surface text-neutral-500 hover:border-blue-300 hover:text-blue-gradient transition-colors cursor-pointer"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
+          {onUpvote && (
+            <button
+              type="button"
+              onClick={handleUpvote}
+              title={upvoted ? 'Remove your upvote' : 'Upvote this product'}
+              className={`flex flex-col items-center justify-center rounded-xl border py-2 w-12 shrink-0 transition-all cursor-pointer active:scale-95 ${
+                upvoted
+                  ? 'border-mint-500 bg-blue-gradient text-white shadow-2xs'
+                  : 'border-neutral-200 bg-surface text-neutral-800 hover:border-neutral-400 shadow-2xs'
+              }`}
+            >
+              <ChevronUp className={`h-4 w-4 ${upvoted ? 'text-white' : 'text-neutral-900 fill-neutral-900'}`} />
+              <span className="text-xs font-black font-mono-num leading-tight">{product.upvotes ?? 0}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ─── DESKTOP VIEW (sm:): Clean horizontal 1-row layout ─── */}
@@ -397,7 +417,7 @@ export const ProductRow: React.FC<ProductRowProps> = ({
               onKeyDown={(e) => e.stopPropagation()}
               title={`Visit ${product.name}`}
               aria-label={`Visit ${product.name}`}
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200/90 bg-surface text-neutral-500 shadow-2xs group-hover:border-blue-300/80 group-hover:text-blue-gradient hover:bg-blue-50/70 transition-colors cursor-pointer"
             >
               <ExternalLink className="h-3.5 w-3.5" />
             </a>

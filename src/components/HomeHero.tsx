@@ -225,8 +225,8 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
           }
         `}</style>
 
-        <p className="mt-3.5 text-xs sm:text-sm font-medium text-neutral-500 max-w-lg">
-          Get your startup discovered by early adopters and indexed by Google, Bing, AI search, and LLMs.
+        <p className="mt-3 text-xs sm:text-sm font-medium text-neutral-500 max-w-lg">
+          Launch your SaaS to early adopters, earn high-DR backlinks, and get recommended across Google, Bing, ChatGPT, and Perplexity.
         </p>
 
         {/* Community avatar stack + trust line */}

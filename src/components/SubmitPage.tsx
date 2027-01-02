@@ -1636,9 +1636,15 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         <div ref={panelRef}>
           {/* ── Intro ── */}
           <div className="mb-5 pt-1">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">Submit your website</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-neutral-950">Submit your website</h1>
+              <span className="inline-flex items-center gap-1 rounded-full border border-blue-200/90 bg-blue-50/80 px-2.5 py-0.5 text-[11px] font-bold text-blue-gradient">
+                <Zap className="h-3 w-3 shrink-0" />
+                Takes ~60 sec
+              </span>
+            </div>
             <p className="mt-1 text-[13px] sm:text-sm font-medium text-neutral-500">
-              Four quick steps: product details, media & links, founder profile, and launch options.
+              Paste your URL to auto-fill details in seconds, then jump straight to Launch — Media &amp; Founder steps are optional.
             </p>
           </div>
 
@@ -1689,7 +1695,14 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                   >
                     {isCompleted ? <Check className="h-3 w-3" strokeWidth={3.5} /> : i + 1}
                   </span>
-                  <span className="hidden xs:inline sm:inline truncate">{label}</span>
+                  <span className="hidden xs:inline sm:inline truncate">
+                    {label}
+                    {(i === 1 || i === 2) && (
+                      <span className={`hidden md:inline ml-1 text-[10px] font-semibold ${active ? 'text-white/70' : 'text-neutral-400'}`}>
+                        (Opt)
+                      </span>
+                    )}
+                  </span>
                 </button>
               );
             })}
@@ -3089,13 +3102,25 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
             )}
 
             {step < STEPS.length - 1 ? (
-              <button
-                type="button"
-                onClick={handleNext}
-                className="btn-primary px-5 py-2.5 text-xs font-bold"
-              >
-                Continue
-              </button>
+              <>
+                {isStepComplete(0) && (
+                  <button
+                    type="button"
+                    onClick={() => handleTabClick(STEPS.length - 1)}
+                    className="btn-secondary inline-flex items-center gap-1 px-3.5 py-2.5 text-xs font-bold text-blue-gradient border-blue-200/90 hover:border-blue-400 cursor-pointer"
+                  >
+                    <span>Skip to Launch</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="btn-primary px-5 py-2.5 text-xs font-bold"
+                >
+                  Continue
+                </button>
+              </>
             ) : isSignedIn ? (
               submissionPlan === 'paid_19' ? (
                 <button

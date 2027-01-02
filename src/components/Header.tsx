@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Trophy, Menu, X, User as UserIcon, Zap, Plus, Rocket, Folder, Settings, LogOut, Sparkles, House, LayoutGrid, Lightbulb, Calculator, Newspaper, Send, BarChart3, Tag, LogIn, Search } from 'lucide-react';
+import { Trophy, Menu, X, User as UserIcon, Zap, Plus, Rocket, Folder, Settings, LogOut, Sparkles, House, LayoutGrid, Newspaper, Send, Tag, LogIn, Search } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 import { navigateTo } from '../utils/nav';
 import { TopSAASLogo } from './TopSAASLogo';
@@ -36,23 +36,19 @@ interface TabSwitcherProps {
 
 // Top-level sections in the top bar with real URLs for copyable links & SEO
 const TABS: { key: DirectoryTab; label: string; href: string }[] = [
-  { key: 'directory', label: 'Directory', href: '/' },
+  { key: 'directory', label: 'Launchpad', href: '/' },
   { key: 'categories', label: 'Categories', href: '/categories' },
-  { key: 'saas-ideas', label: 'SaaS Ideas', href: '/ideas' },
-  { key: 'mrr-calculator', label: 'MRR Calculator', href: '/mrr-calculator' },
+  { key: 'pricing', label: 'Pricing', href: '/pricing' },
   { key: 'blog', label: 'Blog', href: '/blog' },
 ];
 
 // Mobile side-drawer items: mirrors the desktop left side rail
 const MOBILE_NAV: { key: DirectoryTab; label: string; href: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { key: 'directory', label: 'Home', href: '/', icon: House },
+  { key: 'directory', label: 'Launchpad', href: '/', icon: House },
   { key: 'categories', label: 'Categories', href: '/categories', icon: LayoutGrid },
-  { key: 'saas-ideas', label: 'SaaS Ideas', href: '/ideas', icon: Lightbulb },
-  { key: 'mrr-calculator', label: 'MRR Calculator', href: '/mrr-calculator', icon: Calculator },
-  { key: 'blog', label: 'Blog', href: '/blog', icon: Newspaper },
   { key: 'directory-submission', label: 'Directory Submission', href: '/directory-submission', icon: Send },
-  { key: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3 },
   { key: 'pricing', label: 'Pricing', href: '/pricing', icon: Tag },
+  { key: 'blog', label: 'Blog', href: '/blog', icon: Newspaper },
 ];
 
 const TabSwitcher: React.FC<TabSwitcherProps> = ({ activeTab, onTabChange }) => {

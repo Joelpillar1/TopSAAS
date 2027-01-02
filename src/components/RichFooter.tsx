@@ -1307,6 +1307,48 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                   llms.txt Generator
                 </a>
               </li>
+              <li>
+                <a
+                  href="/mrr-calculator"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    playSound('click', soundEnabled);
+                    navigateTo('/mrr-calculator');
+                  }}
+                  className="text-xs text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  MRR Calculator
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/analytics"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    playSound('click', soundEnabled);
+                    navigateTo('/analytics');
+                  }}
+                  className="text-xs text-neutral-600 hover:text-neutral-950 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  AI Crawl Analytics
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/directory-submission"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    playSound('click', soundEnabled);
+                    navigateTo('/directory-submission');
+                  }}
+                  className="text-xs font-semibold text-blue-gradient hover:underline transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  Directory Submission Service
+                </a>
+              </li>
             </ul>
           </div>
 

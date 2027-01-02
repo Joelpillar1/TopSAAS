@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   House,
   LayoutGrid,
-  Lightbulb,
-  Calculator,
   Newspaper,
   Send,
   Tag,
@@ -14,7 +12,6 @@ import {
   Folder,
   Settings,
   LogOut,
-  BarChart3,
   Search,
 } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
@@ -56,14 +53,11 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: 'home', label: 'Home', href: '/', icon: House, tab: 'directory' },
+  { key: 'home', label: 'Launchpad', href: '/', icon: House, tab: 'directory' },
   { key: 'categories', label: 'Categories', href: '/categories', icon: LayoutGrid, tab: 'categories' },
-  { key: 'ideas', label: 'SaaS Ideas', href: '/ideas', icon: Lightbulb, tab: 'saas-ideas' },
-  { key: 'mrr', label: 'MRR Calculator', href: '/mrr-calculator', icon: Calculator, tab: 'mrr-calculator' },
-  { key: 'blog', label: 'Blog', href: '/blog', icon: Newspaper, tab: 'blog' },
   { key: 'directory-submission', label: 'Directory Submission', href: '/directory-submission', icon: Send, tab: 'directory-submission' },
-  { key: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3, tab: 'analytics' },
   { key: 'pricing', label: 'Pricing', href: '/pricing', icon: Tag, tab: 'pricing' },
+  { key: 'blog', label: 'Blog', href: '/blog', icon: Newspaper, tab: 'blog' },
   { key: 'profile', label: 'Profile', href: '/profile', icon: UserIcon, action: 'profile' },
 ];
 
@@ -157,15 +151,15 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
               // can block on first-time AudioContext creation.
               window.setTimeout(() => playSound('click', soundEnabled), 60);
             }}
-            className="mt-6 flex w-full items-center gap-3 rounded-xl border border-neutral-200 bg-surface px-3 py-2.5 text-[14px] font-semibold text-neutral-500 transition-all cursor-pointer hover:border-neutral-300 hover:text-neutral-950 hover:shadow-2xs"
+            className="mt-5 flex w-full items-center gap-2.5 rounded-xl border border-neutral-200 bg-surface px-3 py-2 text-[13.5px] font-medium text-neutral-500 transition-all cursor-pointer hover:border-neutral-300 hover:text-neutral-950 hover:shadow-2xs"
           >
-            <Search className="h-[18px] w-[18px] shrink-0 text-neutral-400" />
+            <Search className="h-[16px] w-[16px] shrink-0 text-neutral-400" />
             <span className="truncate">Search apps</span>
           </button>
         )}
 
         {/* Main navigation */}
-        <nav className={`${onOpenSearch ? 'mt-2' : 'mt-7'} flex flex-col gap-0.5`} aria-label="Main navigation">
+        <nav className={`${onOpenSearch ? 'mt-4' : 'mt-7'} flex flex-col gap-1.5`} aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = Boolean(
@@ -192,15 +186,15 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
                   }
                   if (item.tab) onTabChange(item.tab);
                 }}
-                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] cursor-pointer ${active
-                  ? 'bg-neutral-200 font-bold text-neutral-950 shadow-2xs'
+                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] cursor-pointer ${active
+                  ? 'bg-neutral-100 font-semibold text-neutral-950 shadow-2xs'
                   : isSubmission
-                    ? 'font-bold text-white bg-ink-800 hover:bg-neutral-700 shadow-xs transition-colors duration-100'
-                    : 'font-semibold text-neutral-600 card-menu-hover hover:text-neutral-950'
+                    ? 'my-0.5 font-semibold text-white bg-ink-800 hover:bg-neutral-700 shadow-xs transition-colors duration-100'
+                    : 'font-medium text-neutral-600 card-menu-hover hover:text-neutral-950'
                   }`}
               >
                 <Icon
-                  className={`h-[18px] w-[18px] shrink-0 transition-colors ${active ? 'text-neutral-900' : isSubmission ? 'text-white' : 'text-neutral-400 group-hover:text-neutral-700'
+                  className={`h-[17px] w-[17px] shrink-0 transition-colors ${active ? 'text-neutral-950' : isSubmission ? 'text-white' : 'text-neutral-400 group-hover:text-neutral-700'
                     }`}
                 />
                 <span className="truncate">{item.label}</span>
@@ -217,7 +211,7 @@ export const SideNavRail: React.FC<SideNavRailProps> = ({
             e.preventDefault();
             onOpenSubmit();
           }}
-          className="btn-primary mt-4 w-full min-h-[48px] px-4 py-3.5 text-sm font-extrabold"
+          className="btn-primary mt-5 w-full min-h-[44px] px-4 py-3 text-[13.5px] font-bold"
         >
           <span>Launch your startup</span>
           <Rocket className="h-4 w-4 shrink-0" />

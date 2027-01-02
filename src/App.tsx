@@ -5158,6 +5158,26 @@ export default function App() {
                   <div className="flex items-center justify-between gap-2.5">
                     {/* Category chips */}
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none min-w-0 flex-1" role="navigation" aria-label="Browse by category">
+                      {totalDealsCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playSound('click', soundEnabled);
+                            setStealsOnly((prev) => !prev);
+                            setCurrentPage(1);
+                          }}
+                          className={`sm:hidden flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${stealsOnly
+                            ? 'border-amber-400/70 bg-amber-50 text-amber-800 ring-1 ring-amber-400/40'
+                            : 'border-neutral-200 bg-surface text-neutral-600 hover:border-amber-300'
+                            }`}
+                        >
+                          <Flame className={`h-3 w-3 shrink-0 ${stealsOnly ? 'text-amber-500 fill-amber-500/30' : 'text-amber-500'}`} />
+                          <span className="whitespace-nowrap">Deals</span>
+                          <span className="rounded-md bg-amber-500/15 px-1 py-px text-[9px] font-black font-mono-num text-amber-700">
+                            {totalDealsCount}
+                          </span>
+                        </button>
+                      )}
                       {(['All', ...(selectedCategory !== 'All' && !directoryCategories.includes(selectedCategory) ? [selectedCategory] : []), ...directoryCategories] as Category[]).map((cat) => {
                         const count = getCategoryProductCount(cat, weekScopedProducts);
                         const active = selectedCategory === cat;
