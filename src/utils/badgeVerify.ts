@@ -4,17 +4,13 @@ import { supabase } from './supabase';
  * Markers that prove the TopSAAS badge snippet is present in a page's HTML or scripts.
  */
 const BADGE_MARKERS: RegExp[] = [
-  /topsaas/i, // Any mention of topsaas (URL, alt, class, id, text, href)
+  /topsaas\.space/i,
+  /featured\s*(on|at|by)?\s*top\s*saas/i,
+  /TopSAAS\s*Type/i,
+  /topsaas/i,
   /top-saas/i,
   /top_saas/i,
-  /top\s+saas/i,
   /top[^\w<]{0,10}saas/i, // handles SVG markup like Top</tspan><tspan>SAAS
-  /\/badge/i, // /badge/, /badges/, /badge?style=
-  /badge\.(svg|png|webp|jpg|jpeg)/i,
-  /featured\s*(on|at|by)?\s*topsaas/i,
-  /Share(?:%20|\s+)Badge/i,
-  /TopSAAS\s*Type/i,
-  /topsaas\.space/i,
 ];
 
 export function containsBadge(html: string): boolean {

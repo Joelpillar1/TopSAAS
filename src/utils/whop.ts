@@ -1,14 +1,24 @@
 import { supabase } from './supabase';
 import { getTrackkitAttribution, appendTrackkitParams } from './trackkit';
+import { isChristmasPromoActive } from './verifiedLaunchPricing';
+
+function getStandardVerifiedCheckoutUrl(): string {
+  const envUrl = import.meta.env.VITE_WHOP_LINK_VERIFIED_STANDARD;
+  if (typeof envUrl === 'string' && envUrl.trim().includes('whop.com/')) {
+    return envUrl.trim();
+  }
+  return WHOP_LINKS.verifiedLaunchStandard;
+}
 
 export const WHOP_LINKS = {
   // Weekly Relaunch ($5/week)
   weeklyRelaunch: 'https://whop.com/checkout/plan_81SmEHd2w16EG',
 
-  // $9 Per Product Pass / One-Time Verified Launch
+  // One-Time Verified Launch: $5.99 New Year Offer through Jan 7, 2027 -> $29 standard (plan_weg76xbB1yJCO) on Jan 8
   oneTime: 'https://whop.com/checkout/plan_B4wY8ei9eab1S',
   perProductPass: 'https://whop.com/checkout/plan_B4wY8ei9eab1S',
   verifiedLaunch: 'https://whop.com/checkout/plan_B4wY8ei9eab1S',
+  verifiedLaunchStandard: 'https://whop.com/checkout/plan_weg76xbB1yJCO',
 
   // Sponsor Spot (Sidebar Rails: $10/wk & $29/mo)
   sponsor1wk: 'https://whop.com/checkout/plan_Ux5pdAxT3WN7D',
@@ -175,8 +185,9 @@ export async function getWhopCheckoutUrlFromSupabase(
   if (planKey === 'sponsor_1mo') return WHOP_LINKS.sponsor1mo;
   if (planKey === 'saas_ideas_monthly') return WHOP_LINKS.saasIdeasMonthly;
   if (planKey === 'weekly_relaunch') return WHOP_LINKS.weeklyRelaunch;
-  if (planKey === 'onetime') return WHOP_LINKS.oneTime;
-  if (planKey === 'per_product_pass') return WHOP_LINKS.perProductPass;
+  if (planKey === 'onetime' || planKey === 'per_product_pass') {
+    return isChristmasPromoActive() ? WHOP_LINKS.oneTime : getStandardVerifiedCheckoutUrl();
+  }
 
   // 4. Fallback to Vite env variables if provided
   const envUrl =
@@ -190,7 +201,9 @@ export async function getWhopCheckoutUrlFromSupabase(
     return envUrl.trim();
   }
 
-  return planKey === 'onetime' ? WHOP_LINKS.oneTime : WHOP_LINKS.sponsor1mo;
+  return planKey === 'onetime'
+    ? (isChristmasPromoActive() ? WHOP_LINKS.oneTime : getStandardVerifiedCheckoutUrl())
+    : WHOP_LINKS.sponsor1mo;
 }
 
 /**
@@ -206,6 +219,19 @@ export async function createCheckoutSession(
   const returnUrl = `${window.location.origin}/payment-success?plan=${planType}&product=${encodeURIComponent(
     productName
   )}${targetProductId ? `&target_product_id=${targetProductId}` : ''}${options.sponsorId ? `&sponsor_id=${encodeURIComponent(options.sponsorId)}` : ''}`;
+
+  // For One-Time Verified Launch, resolve directly using the promo cutoff so the
+  // $5.99 New Year Offer (plan_B4wY8ei9eab1S) stays active through Jan 7, 2027
+  // and switches cleanly to the $29 standard plan (plan_weg76xbB1yJCO) on Jan 8.
+  if (planKey === 'onetime') {
+    const baseLink = isChristmasPromoActive()
+      ? WHOP_LINKS.oneTime
+      : getStandardVerifiedCheckoutUrl();
+    const redirectUrl = encodeURIComponent(returnUrl);
+    const separator = baseLink.includes('?') ? '&' : '?';
+    const directUrl = `${baseLink}${separator}redirect_url=${redirectUrl}${customerEmail ? `&email=${encodeURIComponent(customerEmail)}` : ''}${targetProductId ? `&metadata[target_product_id]=${encodeURIComponent(targetProductId)}` : ''}${productName ? `&metadata[product_name]=${encodeURIComponent(productName)}` : ''}&metadata[plan_type]=verified_launch`;
+    return { checkout_url: appendTrackkitParams(directUrl) };
+  }
 
   // For SaaS Ideas Monthly sponsor, directly use the direct-to-checkout Whop link
   if (planKey === 'saas_ideas_monthly') {
@@ -257,7 +283,7 @@ export async function createCheckoutSession(
     planKey === 'saas_ideas_monthly'
       ? WHOP_LINKS.saasIdeasMonthly
       : planKey === 'onetime'
-      ? WHOP_LINKS.oneTime
+      ? (isChristmasPromoActive() ? WHOP_LINKS.oneTime : getStandardVerifiedCheckoutUrl())
       : planKey === 'weekly_relaunch'
       ? WHOP_LINKS.weeklyRelaunch
       : WHOP_LINKS.sponsor1mo;

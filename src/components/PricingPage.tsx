@@ -43,12 +43,11 @@ const buildComparisonRows = (promoActive: boolean): Array<{
     { feature: 'Review & approval queue', free: '7–14 days', verified: 'Under 24 hours' },
     { feature: 'SEO backlink type', free: 'nofollow', verified: 'dofollow (permanent)' },
     { feature: 'Verified badge (directory card)', free: false, verified: true },
-    { feature: 'Embeddable badge (your site)', free: false, verified: true },
-    { feature: 'Auto Weekly Relaunch', free: '+$5/week toggle', verified: '+$5/week optional' },
+    { feature: 'Embeddable badge (your site)', free: 'Optional (fast-track)', verified: 'Verified & Winner SVG' },
+    { feature: 'Skip community upvote gate', free: false, verified: true },
     { feature: 'Category pinned placement', free: false, verified: 'Top 3 Pinned (7 Days)' },
-    { feature: '1,000+ word story on /blog', free: false, verified: 'Included' },
     { feature: 'Included in /llms.txt (AI SEO)', free: false, verified: 'ChatGPT, Perplexity & more' },
-    { feature: 'Pricing model', free: '$0 Forever', verified: promoActive ? '$5.99 One-Time (2027 Offer)' : '$9 One-Time' },
+    { feature: 'Pricing model', free: '$0 Forever', verified: promoActive ? '$5.99 One-Time (2027 Offer)' : '$29 One-Time' },
   ];
 
 export const PricingPage: React.FC<PricingPageProps> = ({
@@ -61,7 +60,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({
   activeSponsorCount = 0,
 }) => {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
-  const [freeWeeklyRelaunch, setFreeWeeklyRelaunch] = useState(false);
   const [isIncludesOpen, setIsIncludesOpen] = useState(false);
   const [telemetry, setTelemetry] = useState(DEFAULT_AI_CRAWL_TELEMETRY);
   const DISCOVERY_TARGETS = ['Search Engine', 'LLMs', 'Humans'] as const;
@@ -97,11 +95,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({
         '@type': 'Product',
         name: 'TopSAAS Verified Launch',
         description: promoActive
-          ? 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. 2027 Offer price $5.99 one-time (standard price $9).'
-          : 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. $9 one-time.',
+          ? 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. 2027 Offer price $5.99 one-time (standard price $29).'
+          : 'Permanent verified directory listing, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. $29 one-time.',
         offers: {
           '@type': 'Offer',
-          price: promoActive ? '5.99' : '9',
+          price: promoActive ? '5.99' : '29',
           priceCurrency: 'USD',
           availability: 'https://schema.org/InStock',
           url: 'https://www.topsaas.space/pricing',
@@ -207,7 +205,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
             Get started for free
           </h1>
           <p className="text-xs sm:text-sm text-neutral-500 mt-2 max-w-lg mx-auto">
-            Submit your SaaS for free, or upgrade to our one-time Verified Launch for 24h approval, category top-3 placement, auto weekly relaunch, dofollow SEO backlink, and verified badge.
+            Submit your SaaS for free, or upgrade to a one-time Verified Launch for under-24h approval, category top-3 placement, permanent dofollow SEO backlink, and verified badge.
           </p>
         </div>
 
@@ -233,42 +231,6 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                 <span className="text-xs text-neutral-500 font-medium font-sans">/forever</span>
               </div>
 
-              {/* $5 Weekly Relaunch Optional Toggle */}
-              <div
-                onClick={() => {
-                  playSound('click', soundEnabled);
-                  setFreeWeeklyRelaunch((prev) => !prev);
-                }}
-                className={`mb-5 p-3 rounded-xl border transition-all cursor-pointer select-none ${freeWeeklyRelaunch
-                    ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/30'
-                    : 'border-neutral-200/90 bg-neutral-50/70 hover:border-neutral-300'
-                  }`}
-              >
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-sm shrink-0">🚀</span>
-                    <div className="min-w-0">
-                      <p className="text-[11.5px] font-bold text-neutral-950 flex items-center gap-1.5">
-                        <span>Auto Weekly Relaunch</span>
-                        <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded bg-blue-100 text-blue-gradient">+$5/wk</span>
-                      </p>
-                      <p className="text-[10.5px] text-neutral-500 truncate">
-                        Re-enters leaderboard every Sunday
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${freeWeeklyRelaunch ? 'bg-blue-gradient' : 'bg-neutral-300'
-                      }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-surface shadow-sm transition-transform duration-200 ${freeWeeklyRelaunch ? 'translate-x-4' : 'translate-x-0'
-                        }`}
-                    />
-                  </span>
-                </div>
-              </div>
-
               <ul className="space-y-3 text-xs sm:text-[13px] text-neutral-700 font-medium mb-6">
                 <li className="flex items-center gap-2.5">
                   <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
@@ -286,13 +248,13 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                   <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                     <Check className="h-2.5 w-2.5 stroke-[3]" />
                   </div>
-                  <span>Dedicated product profile page</span>
+                  <span>Embed TopSAAS badge to skip upvote gate</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                     <Check className="h-2.5 w-2.5 stroke-[3]" />
                   </div>
-                  <span>Standard community review queue</span>
+                  <span>Standard community review queue (7–14 days)</span>
                 </li>
                 <li className="flex items-center gap-2.5 text-neutral-400">
                   <div className="h-4.5 w-4.5 rounded-full bg-neutral-200 text-neutral-500 flex items-center justify-center shrink-0">
@@ -316,17 +278,13 @@ export const PricingPage: React.FC<PricingPageProps> = ({
               onClick={() => {
                 playSound('click', soundEnabled);
                 try {
-                  if (freeWeeklyRelaunch) {
-                    localStorage.setItem('topsaas_submit_auto_relaunch', 'true');
-                  } else {
-                    localStorage.removeItem('topsaas_submit_auto_relaunch');
-                  }
+                  localStorage.removeItem('topsaas_submit_auto_relaunch');
                 } catch { }
-                onOpenSubmit(freeWeeklyRelaunch ? 'free_relaunch' : 'free');
+                onOpenSubmit('free');
               }}
               className="mt-auto w-full rounded-xl border border-neutral-200 bg-surface hover:bg-neutral-50 hover:border-neutral-300 text-neutral-900 py-3 px-4 text-xs font-bold flex items-center justify-between transition-all cursor-pointer shadow-2xs"
             >
-              <span>{freeWeeklyRelaunch ? 'Submit with Relaunch — $5' : 'Launch for Free'}</span>
+              <span>Launch for Free</span>
               <ArrowUpRight className="h-3.5 w-3.5 text-neutral-500" />
             </button>
           </div>
@@ -397,7 +355,13 @@ export const PricingPage: React.FC<PricingPageProps> = ({
                   <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
                     <Check className="h-2.5 w-2.5 stroke-[3]" />
                   </div>
-                  <span><strong>1,000+ word story on /blog</strong> &amp; /llms.txt indexing</span>
+                  <span><strong>AI Search Indexed</strong> (/llms.txt &amp; Schema.org)</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">
+                    <Check className="h-2.5 w-2.5 stroke-[3]" />
+                  </div>
+                  <span>No badge or upvote gate required</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <div className="h-4.5 w-4.5 rounded-full bg-blue-gradient text-white flex items-center justify-center shrink-0">

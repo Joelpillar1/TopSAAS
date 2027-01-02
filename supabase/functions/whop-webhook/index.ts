@@ -9,6 +9,9 @@ const corsHeaders = {
 
 const DIRECTORY_SUBMISSION_STARTER_PLAN_ID = 'plan_pfW5NEKjg49YN';
 const DIRECTORY_SUBMISSION_GROWTH_PLAN_ID = 'plan_PKnNiuXYT8Ek4';
+const DIRECTORY_SUBMISSION_PRIORITY_PLAN_ID = 'plan_2QS8d0kOv6uCt';
+const VERIFIED_LAUNCH_PROMO_PLAN_ID = 'plan_B4wY8ei9eab1S';
+const VERIFIED_LAUNCH_STANDARD_PLAN_ID = 'plan_weg76xbB1yJCO';
 
 function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -153,9 +156,11 @@ serve(async (req: Request) => {
       const isDirectorySubmission =
         planId === DIRECTORY_SUBMISSION_STARTER_PLAN_ID ||
         planId === DIRECTORY_SUBMISSION_GROWTH_PLAN_ID ||
+        planId === DIRECTORY_SUBMISSION_PRIORITY_PLAN_ID ||
         rawPlanType === 'directory_submission' ||
         rawPlanType === 'directory_starter' ||
         rawPlanType === 'directory_growth' ||
+        rawPlanType === 'directory_priority' ||
         Boolean(metadataOrderId);
 
       const isVerifiedLaunch =
@@ -163,7 +168,8 @@ serve(async (req: Request) => {
         (rawPlanType === 'onetime' ||
           rawPlanType === 'verified_launch' ||
           rawPlanType === 'per_product_pass' ||
-          planId === 'plan_B4wY8ei9eab1S');
+          planId === VERIFIED_LAUNCH_PROMO_PLAN_ID ||
+          planId === VERIFIED_LAUNCH_STANDARD_PLAN_ID);
 
       const isWeeklyRelaunch =
         !isDirectorySubmission &&
@@ -196,7 +202,7 @@ serve(async (req: Request) => {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
 
-      // ── Handle Directory Submission Orders (Starter $39 / Growth $59) ──
+      // ── Handle Directory Submission Orders (Starter $99 / Growth $179 / Priority $349) ──
       if (isDirectorySubmission) {
         let matchedOrder: {
           id: string;
@@ -220,11 +226,13 @@ serve(async (req: Request) => {
         // Fallback: match most recent pending order by buyer email (+ plan count if known).
         if (!matchedOrder && email) {
           const expectedCount =
-            planId === DIRECTORY_SUBMISSION_GROWTH_PLAN_ID
-              ? 50
-              : planId === DIRECTORY_SUBMISSION_STARTER_PLAN_ID
-                ? 30
-                : null;
+            planId === DIRECTORY_SUBMISSION_PRIORITY_PLAN_ID
+              ? 150
+              : planId === DIRECTORY_SUBMISSION_GROWTH_PLAN_ID
+                ? 100
+                : planId === DIRECTORY_SUBMISSION_STARTER_PLAN_ID
+                  ? 50
+                  : null;
 
           let q = supabase
             .from('directory_submission_orders')
@@ -302,10 +310,13 @@ serve(async (req: Request) => {
           }
 
           const dirPlanLabel =
-            planId === DIRECTORY_SUBMISSION_GROWTH_PLAN_ID ||
-            (matchedOrder?.directory_count ?? 0) >= 50
-              ? 'Directory Submission — Growth (50 directories)'
-              : 'Directory Submission — Starter (30 directories)';
+            planId === DIRECTORY_SUBMISSION_PRIORITY_PLAN_ID ||
+            (matchedOrder?.directory_count ?? 0) >= 150
+              ? 'Directory Submission — Priority (150 directories)'
+              : planId === DIRECTORY_SUBMISSION_GROWTH_PLAN_ID ||
+                  (matchedOrder?.directory_count ?? 0) >= 100
+                ? 'Directory Submission — Growth (100 directories)'
+                : 'Directory Submission — Starter (50 directories)';
           const displayName =
             matchedOrder?.product_name || matchedOrder?.product_url || productName || 'Your product';
           const paymentKey = data.id || matchedOrder?.id || `${recipientEmail}-${now.toISOString().slice(0, 10)}`;

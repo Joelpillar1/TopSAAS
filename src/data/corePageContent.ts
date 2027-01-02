@@ -107,12 +107,12 @@ export const MRR_FAQS: CoreFaq[] = [
 
 export const PRICING_FAQS: CoreFaq[] = [
   {
-    q: 'What is the difference between Free and the $9 Verified Launch?',
-    a: 'Free submissions enter a manual queue that takes 7–14 days, with a standard nofollow backlink. The $9 Verified Launch (normally $15) gives you fast-track review within 24 hours, permanent high-authority DoFollow backlink, official Verified Mint Badge on card & profile, category top-3 pinned spot (7 Days), a dedicated 1,000+ word story on /blog, and /llms.txt AI search inclusion (ChatGPT, Perplexity and more).',
+    q: 'What is the difference between Free and Verified Launch?',
+    a: 'Free submissions enter a manual queue that takes 7–14 days, with a standard nofollow backlink (or embed our badge on your site to skip the upvote gate). Verified Launch ($29 one-time; $5.99 during the 2027 New Year Offer through Jan 7) gives you under-24h review, a permanent high-authority DoFollow backlink, official Verified Mint Badge, category Top-3 pinned spot (7 days), no badge or upvote gate required, and /llms.txt AI search inclusion.',
   },
   {
-    q: 'Is the $9 Verified Launch a recurring subscription?',
-    a: 'No! The Verified Launch is a simple one-time payment of $9 per product (limited offer from $15). You get permanent lifetime directory listing, verified badge, and dofollow backlink with zero recurring subscription fees.',
+    q: 'Is Verified Launch a recurring subscription?',
+    a: 'No. Verified Launch is a single one-time payment per product ($29 standard; $5.99 during the 2027 New Year Offer). You get a permanent lifetime directory listing, verified badge, and dofollow backlink with zero recurring fees.',
   },
   {
     q: 'What is the difference between Featured Spot and Sidebar Sponsor?',
@@ -158,7 +158,7 @@ export const DIRECTORY_SUBMISSION_FAQS: CoreFaq[] = [
   },
   {
     q: 'How much does it cost?',
-    a: 'There are two plans. 30 directories cost $39. 50 directories cost $59. You pay once. There is no subscription.',
+    a: 'There are three one-time plans: Starter (50 directories for $99), Growth (100 directories for $179 with 14–21 day drip-feed and a free Verified Launch on TopSAAS), and Priority (150 directories for $349 with 24h kickoff and a 30-day Sidebar Sponsor slot). Zero subscriptions.',
   },
   {
     q: 'What do you need from me?',

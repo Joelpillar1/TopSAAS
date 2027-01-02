@@ -100,10 +100,15 @@ serve(async (req: Request) => {
       planKey = '1yr';
     }
 
+    const isNewYearPromoActive = Date.now() < Date.UTC(2027, 0, 7, 23, 59, 59);
+    const verifiedCheckoutUrl = isNewYearPromoActive
+      ? 'https://whop.com/checkout/plan_B4wY8ei9eab1S'
+      : 'https://whop.com/checkout/plan_weg76xbB1yJCO';
+
     const defaultCheckoutUrls: Record<string, string> = {
       weekly_relaunch: 'https://whop.com/checkout/plan_81SmEHd2w16EG',
-      onetime: 'https://whop.com/checkout/plan_B4wY8ei9eab1S',
-      per_product_pass: 'https://whop.com/checkout/plan_B4wY8ei9eab1S',
+      onetime: verifiedCheckoutUrl,
+      per_product_pass: verifiedCheckoutUrl,
       sponsor_1wk: 'https://whop.com/checkout/plan_Ux5pdAxT3WN7D',
       '1wk': 'https://whop.com/checkout/plan_Ux5pdAxT3WN7D',
       featured_1wk: 'https://whop.com/checkout/plan_YGXtgHZnspc77',

@@ -298,7 +298,7 @@ export const PaymentSuccess: React.FC<PaymentSuccessProps> = ({
         steps: [
           'Priority under 24-hour review — your launch is prioritized at the front of the queue (or already verified live).',
           'Your Official Verified Mint Badge, permanent dofollow SEO backlink, and Top 3 category pin (7 days) are enabled.',
-          'A 1,000+ word feature story on /blog and /llms.txt AI search indexing are queued for your startup.',
+          'Your product is indexed in /llms.txt and Schema.org structured data for AI search engines (ChatGPT, Perplexity & Claude).',
         ],
         iconBgClass: 'bg-emerald-100 border-emerald-300 text-emerald-600',
         badgeClass: 'bg-emerald-50 border-emerald-200 text-emerald-700',

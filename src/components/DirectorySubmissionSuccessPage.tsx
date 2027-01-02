@@ -22,8 +22,9 @@ interface ReceiptSummary {
 }
 
 const planLabel = (order: ReceiptSummary): string => {
-  if (order.totalCents >= 5900 || order.directoryCount >= 50) return 'Growth · 50 directories';
-  if (order.totalCents >= 3900 || order.directoryCount >= 30) return 'Starter · 30 directories';
+  if (order.totalCents >= 34900 || order.directoryCount >= 150) return 'Priority · 150 directories';
+  if (order.totalCents >= 17900 || order.directoryCount >= 100) return 'Growth · 100 directories';
+  if (order.totalCents >= 9900 || order.directoryCount >= 50) return 'Starter · 50 directories';
   return `${order.directoryCount} directories`;
 };
 

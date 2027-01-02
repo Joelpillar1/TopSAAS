@@ -105,8 +105,9 @@ const NAV_ITEMS: { key: DashboardView; label: string; icon: typeof Home }[] = [
 ];
 
 const formatPlanLabel = (order: DirectorySubmissionOrder): string => {
-  if (order.totalCents >= 5900 || order.directoryCount >= 50) return 'Growth (50)';
-  if (order.totalCents >= 3900 || order.directoryCount >= 30) return 'Starter (30)';
+  if (order.totalCents >= 34900 || order.directoryCount >= 150) return 'Priority (150)';
+  if (order.totalCents >= 17900 || order.directoryCount >= 100) return 'Growth (100)';
+  if (order.totalCents >= 9900 || order.directoryCount >= 50) return 'Starter (50)';
   return `${order.directoryCount} dirs`;
 };
 

@@ -128,14 +128,17 @@ const STEPS: { number: string; title: string; body: string; visual: React.ReactN
   {
     number: '01',
     title: 'Choose a plan',
-    body: 'Pick 30 directories ($39) or 50 directories ($59). One-time payment with no subscription or auto-renewal.',
+    body: 'Pick 50 ($99), 100 ($179), or 150 ($349) directories. One-time payment with no subscription or auto-renewal.',
     visual: (
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-lg border border-neutral-200 bg-surface px-2.5 py-1 font-mono-num text-[11px] font-bold text-neutral-700 shadow-2xs">
-          $39 · 30 dirs
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="rounded-lg border border-neutral-200 bg-surface px-2 py-1 font-mono-num text-[10.5px] font-bold text-neutral-700 shadow-2xs">
+          $99 · 50
         </span>
-        <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono-num text-[11px] font-bold text-blue-gradient shadow-2xs">
-          $59 · 50 dirs
+        <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 font-mono-num text-[10.5px] font-bold text-blue-gradient shadow-2xs">
+          $179 · 100
+        </span>
+        <span className="rounded-lg border border-neutral-200 bg-surface px-2 py-1 font-mono-num text-[10.5px] font-bold text-neutral-700 shadow-2xs">
+          $349 · 150
         </span>
       </div>
     ),
@@ -936,24 +939,30 @@ export const DirectorySubmissionPage: React.FC<DirectorySubmissionPageProps> = (
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-[11px] font-black uppercase tracking-[0.16em] text-blue-gradient">Simple pricing</p>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-neutral-950 sm:text-4xl">
-              Two packages. One-time payment.
+              Three packages. One-time payment.
             </h2>
             <p className="mt-2 text-sm font-medium text-neutral-600 sm:text-[15.5px]">
-              Choose the number of directory submissions you want. Zero recurring charges.
+              Choose how many curated dofollow directories you want. Zero recurring charges.
             </p>
           </div>
 
-          <div className="mx-auto mt-10 grid max-w-4xl gap-5 md:grid-cols-2">
+          <div className="mx-auto mt-10 grid max-w-5xl gap-5 lg:grid-cols-3">
             {DIRECTORY_SUBMISSION_PLANS.map((p) => {
               const popular = !!p.popular;
               const cardContent = (
-                <div className="flex h-full flex-col rounded-[22px] border border-neutral-200/80 bg-surface p-6 shadow-2xs sm:p-8">
+                <div className="flex h-full flex-col rounded-[22px] border border-neutral-200/80 bg-surface p-6 shadow-2xs sm:p-7">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-black uppercase tracking-wider text-neutral-600">{p.name}</h3>
-                      {popular && (
-                        <span className="rounded-full bg-blue-gradient px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
-                          Most popular
+                      {p.badge && (
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide ${
+                            popular
+                              ? 'bg-blue-gradient text-white'
+                              : 'border border-neutral-200 bg-neutral-100 text-neutral-700'
+                          }`}
+                        >
+                          {p.badge}
                         </span>
                       )}
                     </div>
@@ -968,34 +977,27 @@ export const DirectorySubmissionPage: React.FC<DirectorySubmissionPageProps> = (
                   </div>
 
                   <p className="mt-2 text-sm font-extrabold text-neutral-900">{p.count} hand-made submissions</p>
-                  <p className="mt-1.5 text-[13.5px] font-medium leading-relaxed text-neutral-600">{p.blurb}</p>
+                  <p className="mt-1.5 text-[13px] font-medium leading-relaxed text-neutral-600">{p.blurb}</p>
 
                   <ul className="mt-6 flex-1 space-y-2.5 border-t border-neutral-100 pt-5 text-[13px] font-medium text-neutral-700">
-                    <li className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-gradient" />
-                      <span>{p.count} manual directory submissions</span>
-                    </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-gradient" />
                       <span>Top {p.count} dofollow directories by Domain Rating</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-gradient" />
-                      <span>Screenshot proof and full status report</span>
+                      <span>Screenshot proof &amp; private live portal tracker</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-gradient" />
                       <span>Email notifications when listings go live</span>
                     </li>
-                    {popular && (
-                      <li className="flex items-start gap-2.5">
+                    {(p.extraPerks || []).map((perk) => (
+                      <li key={perk} className="flex items-start gap-2.5">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-gradient" />
-                        <span>
-                          <strong className="font-bold text-neutral-950">Priority queue:</strong> started before
-                          standard orders
-                        </span>
+                        <span className="font-semibold text-neutral-900">{perk}</span>
                       </li>
-                    )}
+                    ))}
                   </ul>
 
                   <button
@@ -1037,7 +1039,7 @@ export const DirectorySubmissionPage: React.FC<DirectorySubmissionPageProps> = (
           </div>
 
           {/* Included + Guarantee tray */}
-          <div className="mx-auto mt-6 max-w-4xl rounded-3xl bg-neutral-100 p-2">
+          <div className="mx-auto mt-6 max-w-5xl rounded-3xl bg-neutral-100 p-2">
             <div className="rounded-[20px] border border-neutral-200/70 bg-surface p-5 sm:p-6">
               <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-neutral-500">
                 <Layers className="h-3.5 w-3.5 text-blue-gradient" />
@@ -1317,12 +1319,31 @@ export const DirectorySubmissionPage: React.FC<DirectorySubmissionPageProps> = (
                   Pick a one-time package today. A real person starts submitting your product within 48 business hours.
                 </p>
 
-                {/* Two crisp glass plan buttons */}
-                <div className="mx-auto mt-9 grid max-w-xl gap-3 sm:grid-cols-2">
+                {/* Three crisp glass plan buttons */}
+                <div className="mx-auto mt-9 grid max-w-3xl gap-3 sm:grid-cols-3">
                   <button
                     type="button"
-                    onClick={() => openOrder(DIRECTORY_SUBMISSION_PLANS[1]?.id ?? DIRECTORY_SUBMISSION_PLANS[0].id)}
-                    className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl bg-white px-5 py-4 text-left text-neutral-950 shadow-[0_14px_34px_rgba(255,255,255,0.12)] transition-all hover:-translate-y-0.5 hover:bg-neutral-100 cursor-pointer"
+                    onClick={() => openOrder('starter')}
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-4 text-left text-white backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.08] cursor-pointer"
+                  >
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                        Starter
+                      </span>
+                      <p className="mt-0.5 text-sm font-black tracking-tight text-white">
+                        50 dirs · $99
+                      </p>
+                      <p className="text-[11px] font-semibold text-neutral-400">$1.98 per listing</p>
+                    </div>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-white transition-transform group-hover:translate-x-0.5">
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openOrder('growth')}
+                    className="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl bg-white px-4 py-4 text-left text-neutral-950 shadow-[0_14px_34px_rgba(255,255,255,0.12)] transition-all hover:-translate-y-0.5 hover:bg-neutral-100 cursor-pointer"
                   >
                     <div>
                       <div className="flex items-center gap-1.5">
@@ -1334,31 +1355,31 @@ export const DirectorySubmissionPage: React.FC<DirectorySubmissionPageProps> = (
                         </span>
                       </div>
                       <p className="mt-0.5 text-sm font-black tracking-tight text-neutral-950">
-                        50 directories · $59
+                        100 dirs · $179
                       </p>
-                      <p className="text-[11px] font-semibold text-neutral-500">$1.18 per submission</p>
+                      <p className="text-[11px] font-semibold text-neutral-500">$1.79 per listing</p>
                     </div>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-white transition-transform group-hover:translate-x-0.5">
-                      <ArrowRight className="h-4 w-4" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-white transition-transform group-hover:translate-x-0.5">
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => openOrder(DIRECTORY_SUBMISSION_PLANS[0].id)}
-                    className="group flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/[0.04] px-5 py-4 text-left text-white backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.08] cursor-pointer"
+                    onClick={() => openOrder('priority')}
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-4 text-left text-white backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.08] cursor-pointer"
                   >
                     <div>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                        Starter
+                        Priority
                       </span>
                       <p className="mt-0.5 text-sm font-black tracking-tight text-white">
-                        30 directories · $39
+                        150 dirs · $349
                       </p>
-                      <p className="text-[11px] font-semibold text-neutral-400">$1.30 per submission</p>
+                      <p className="text-[11px] font-semibold text-neutral-400">24h kickoff</p>
                     </div>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-white transition-transform group-hover:translate-x-0.5">
-                      <ArrowRight className="h-4 w-4" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-white transition-transform group-hover:translate-x-0.5">
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                   </button>
                 </div>

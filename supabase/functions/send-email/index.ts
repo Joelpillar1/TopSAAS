@@ -295,7 +295,10 @@ function buildEmailContent(
                   }
                 </ul>
               </div>
-              <p style="margin:0;">We will notify you again the moment ${escapeHtml(productName)} goes live.</p>`,
+              <p style="margin:0 0 14px;">We will notify you again the moment ${escapeHtml(productName)} goes live.</p>
+              <div style="margin:14px 0 0;padding:12px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:13px;color:#1e3a8a;">
+                <strong>Want 50+ high-DR backlinks before launch day?</strong> Skip filling forms by hand — <a href="https://www.topsaas.space/directory-submission" style="color:#1d4ed8;font-weight:700;text-decoration:underline;">let our team manually submit ${escapeHtml(productName)} to 50+ curated directories &rarr;</a>
+              </div>`,
             ctaLabel: "View Launch Countdown",
             ctaUrl: productUrl,
           }),
@@ -314,9 +317,12 @@ function buildEmailContent(
             <p style="margin:0 0 12px;">Share your listing with your community to start climbing the weekly leaderboard with upvotes and visits.</p>
             ${
               isVerified
-                ? `<p style="margin:0;">Your <strong>Verified Mint Badge</strong> and permanent DoFollow backlink are active. You can grab your embeddable badge anytime from your profile.</p>`
+                ? `<p style="margin:0 0 14px;">Your <strong>Verified Mint Badge</strong> and permanent DoFollow backlink are active. You can grab your embeddable badge anytime from your profile.</p>`
                 : ""
-            }`,
+            }
+            <div style="margin:14px 0 0;padding:12px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:13px;color:#1e3a8a;">
+              <strong>Keep the momentum going:</strong> Want ${escapeHtml(productName)} listed on 50+ more high-DR directories with screenshot proof? <a href="https://www.topsaas.space/directory-submission" style="color:#1d4ed8;font-weight:700;text-decoration:underline;">Let our team handle directory submissions &rarr;</a>
+            </div>`,
           ctaLabel: `View ${productName} Live`,
           ctaUrl: productUrl,
         }),
@@ -431,7 +437,10 @@ function buildEmailContent(
           tone: "green",
           heading: title,
           bodyHtml: `<p style="margin:0 0 12px;">Momentum is building for <strong>${escapeHtml(productName)}</strong> on TopSAAS.</p>
-            <p style="margin:0;">Keep sharing your listing to climb even higher in this week's leaderboard.</p>`,
+            <p style="margin:0 0 14px;">Keep sharing your listing to climb even higher in this week's leaderboard.</p>
+            <div style="margin:14px 0 0;padding:12px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:13px;color:#1e3a8a;">
+              <strong>Multiply your SEO backlinks:</strong> <a href="https://www.topsaas.space/directory-submission" style="color:#1d4ed8;font-weight:700;text-decoration:underline;">Have our team submit ${escapeHtml(productName)} to 50+ high-DR directories &rarr;</a>
+            </div>`,
           ctaLabel: "View Listing",
           ctaUrl: productUrl,
         }),

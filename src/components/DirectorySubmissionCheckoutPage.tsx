@@ -42,9 +42,11 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const getCheckoutUrl = (planId: DirectorySubmissionPlanId): string => {
   const env = import.meta.env;
   const raw =
-    planId === 'growth'
-      ? env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_GROWTH || env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_URL
-      : env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_STARTER || env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_URL;
+    planId === 'priority'
+      ? env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_PRIORITY || env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_URL
+      : planId === 'growth'
+        ? env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_GROWTH || env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_URL
+        : env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_STARTER || env.VITE_DIRECTORY_SUBMISSION_CHECKOUT_URL;
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
     if (/^https:\/\//i.test(trimmed)) return trimmed;
@@ -159,7 +161,13 @@ export const DirectorySubmissionCheckoutPage: React.FC<DirectorySubmissionChecko
         setError('This draft is already paid. Check your email for the order details.');
         return;
       }
-      setPlanId(order.directoryCount >= 50 || order.totalCents >= 5900 ? 'growth' : 'starter');
+      setPlanId(
+        order.directoryCount >= 150 || order.totalCents >= 34900
+          ? 'priority'
+          : order.directoryCount >= 100 || order.totalCents >= 17900
+            ? 'growth'
+            : 'starter'
+      );
       setContactName(order.contactName || '');
       setEmail(order.email || '');
       setProductName(order.productName || '');

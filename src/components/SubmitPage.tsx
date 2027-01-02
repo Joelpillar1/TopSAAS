@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { AlertCircle, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, ExternalLink, Loader2, Search, SlidersHorizontal, Video, X, Tag, Percent, Gift, Sparkles, Trash2, GripVertical, Star, ShieldCheck, CheckCircle2, Lock, Zap, Flame, Globe, Award, FileText, TrendingUp, ArrowRight } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, Copy, ExternalLink, Loader2, Search, SlidersHorizontal, Video, X, Tag, Percent, Gift, Sparkles, Trash2, GripVertical, Star, ShieldCheck, CheckCircle2, Lock, Zap, Flame, Globe, Award, FileText, TrendingUp, ArrowRight } from 'lucide-react';
 import { Category, PricingModel, Product, ProductSocial, SUBMISSION_CATEGORIES, SubmitProductDetails, WebsiteSubmission } from '../types';
 import { getWebsiteFavicon } from '../utils/logo';
 import { playSound } from '../utils/sound';
@@ -18,6 +18,8 @@ import { applyPageSeo } from '../utils/pageSeo';
 import { submitSeo } from '../utils/coreSeo';
 import { useChristmasPromoActive, useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 import { ProductLogo } from './ProductLogo';
+import { verifyBadgeViaEdge } from '../utils/badgeVerify';
+import { navigateTo } from '../utils/nav';
 import { fetchLiveWeeklyLaunchCounts, loadProducts, isProductUpvoted, isSponsorOnlyProduct } from '../utils/db';
 import { supabase } from '../utils/supabase';
 import {
@@ -428,8 +430,60 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
   const [isAddingShots, setIsAddingShots] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
 
-  const [launched, setLaunched] = useState<{ id: string; name: string } | null>(null);
+  const [launched, setLaunched] = useState<{ id: string; name: string; url?: string } | null>(null);
   const [isUpgrading, setIsUpgrading] = useState(false);
+  const [badgeVerified, setBadgeVerified] = useState(false);
+  const [isCheckingBadge, setIsCheckingBadge] = useState(false);
+  const [badgeCheckMessage, setBadgeCheckMessage] = useState<string | null>(null);
+  const [badgeSnippetCopied, setBadgeSnippetCopied] = useState(false);
+
+  // Reset badge verification whenever the product URL changes
+  useEffect(() => {
+    setBadgeVerified(false);
+    setBadgeCheckMessage(null);
+  }, [form.url]);
+
+  const BADGE_EMBED_SNIPPET =
+    '<a href="https://www.topsaas.space" target="_blank" rel="noopener"><img src="https://www.topsaas.space/Share%20Badge/TopSAAS%20Type%202%20-%20light.png" alt="Featured on TopSAAS" width="200" height="49" /></a>';
+
+  const handleCopyBadgeSnippet = () => {
+    try {
+      navigator.clipboard.writeText(BADGE_EMBED_SNIPPET);
+      setBadgeSnippetCopied(true);
+      playSound('click', soundEnabled);
+      setTimeout(() => setBadgeSnippetCopied(false), 2200);
+    } catch { }
+  };
+
+  const handleVerifyLiveBadge = async () => {
+    const check = normalizeUrl(form.url);
+    if (!check.ok) {
+      setBadgeCheckMessage('Enter a valid website URL on Step 1 first.');
+      return;
+    }
+    setIsCheckingBadge(true);
+    setBadgeCheckMessage(null);
+    playSound('click', soundEnabled);
+    try {
+      const result = await verifyBadgeViaEdge(check.value);
+      if (result.verified) {
+        setBadgeVerified(true);
+        setBadgeCheckMessage('TopSAAS badge verified on your site! Community upvote gate unlocked.');
+        playSound('success', soundEnabled);
+      } else {
+        setBadgeVerified(false);
+        setBadgeCheckMessage(
+          result.reason || 'TopSAAS badge was not detected yet. Deploy the snippet to your homepage and try again.'
+        );
+        playSound('error', soundEnabled);
+      }
+    } catch {
+      setBadgeVerified(false);
+      setBadgeCheckMessage('Could not reach your site right now. Make sure it is live and publicly accessible.');
+    } finally {
+      setIsCheckingBadge(false);
+    }
+  };
   const [showAdvancedDetails, setShowAdvancedDetails] = useState<boolean>(() => {
     return Boolean(form.problemItSolves || form.solution || form.uniqueSellingPoint);
   });
@@ -980,7 +1034,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
       return;
     }
 
-    if (submissionPlan === 'free' && !isUpvoteRequirementMet) {
+    if (submissionPlan === 'free' && !isUpvoteRequirementMet && !badgeVerified) {
       playSound('click', soundEnabled);
       setIsUpvoteModalOpen(true);
       return;
@@ -1312,7 +1366,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         socials: socials.length > 0 ? socials : undefined,
         creatorName: form.creatorName.trim() || defaultCreatorName || undefined,
         creatorXHandle: normalizeTwitterHandle(form.creatorXHandle) || undefined,
-        creatorAvatar: form.creatorAvatar || defaultCreatorAvatar || undefined,
+        creatorAvatar: resolvedCreatorAvatar || defaultCreatorAvatar || undefined,
         creatorRole: form.creatorRole.trim() || undefined,
         targetAudience: form.targetAudience.trim() || undefined,
         pricingModel: form.pricingModel || undefined,
@@ -1346,7 +1400,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         confetti({ particleCount: 90, spread: 70, origin: { y: 0.55 }, colors: ['#ffffff', '#66cc88', '#9aa5b1'] });
       } catch { }
       clearDraft((form as any).id, userId);
-      setLaunched({ id: newId, name: form.name.trim() });
+      setLaunched({ id: newId, name: form.name.trim(), url: check.value });
       return newId;
     } catch {
       setBanner('Something went wrong while submitting. Please try again.');
@@ -1527,10 +1581,10 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-50 border border-blue-200/90 text-blue-gradient">
-                  <FileText className="h-3 w-3 stroke-[2.5]" />
+                  <ShieldCheck className="h-3 w-3 stroke-[2.5]" />
                 </div>
                 <span className="text-xs text-neutral-800 leading-tight">
-                  <strong className="text-neutral-950 font-bold">1,000+ Word Story</strong> on /blog
+                  <strong className="text-neutral-950 font-bold">Embeddable Verified &amp; Winner</strong> SVG badges
                 </span>
               </div>
 
@@ -1594,6 +1648,37 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                 <span>Zero recurring fees</span>
               </div>
             </div>
+          </div>
+
+          {/* ── 2.5 Done-For-You Directory Submission Order Bump ── */}
+          <div className="mt-4 rounded-2xl border border-neutral-200 bg-surface p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 text-[10px] font-bold text-blue-gradient">
+                <Globe className="h-3 w-3" />
+                <span>Done-For-You Backlinks</span>
+              </div>
+              <h3 className="text-sm sm:text-base font-black text-neutral-950 tracking-tight">
+                Want 50–150 high-DR backlinks for {launched.name} while you wait?
+              </h3>
+              <p className="text-xs text-neutral-600 leading-relaxed">
+                Skip filling forms by hand. Our team manually submits {launched.name} to 50, 100, or 150 curated dofollow directories with live screenshot proof in your private portal.
+              </p>
+            </div>
+            <a
+              href={`/directory-submission/checkout?plan=growth${launched.url ? `&url=${encodeURIComponent(launched.url)}` : ''}`}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                playSound('click', soundEnabled);
+                navigateTo(
+                  `/directory-submission/checkout?plan=growth${launched.url ? `&url=${encodeURIComponent(launched.url)}` : ''}`
+                );
+              }}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-ink-950 px-4 py-2.5 text-xs font-bold text-white hover:bg-ink-800 transition-colors cursor-pointer"
+            >
+              <span>Explore Directory Plans</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
           </div>
 
           {/* ── 3. Secondary Navigation Links ── */}
@@ -2975,7 +3060,7 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                             <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
                               <Check className="h-3 w-3 stroke-[3]" />
                             </div>
-                            <span><strong>1,000+ word story on /blog</strong></span>
+                            <span><strong>No badge or upvote gate</strong> required</span>
                           </li>
                           <li className="flex items-start gap-2.5 leading-snug">
                             <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-gradient border border-blue-500/40 text-white mt-0.5">
@@ -3028,51 +3113,76 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
                 />
               </div>
 
-              {/* Weekly Relaunch Add-on (only shown for free plan, as it is already included in $19 plan) */}
-              {submissionPlan !== 'paid_19' && (
-                <div
-                  onClick={() => {
-                    playSound('click', soundEnabled);
-                    setAutoRelaunch((prev) => !prev);
-                  }}
-                  className={`rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer select-none ${autoRelaunch
-                    ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500/30 shadow-xs'
-                    : 'border-neutral-200 bg-surface hover:border-neutral-300'
-                    }`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-gradient flex items-center justify-center shrink-0 text-xl font-bold">
-                        🚀
+              {/* Optional DR Fast-Track: Embed & Verify TopSAAS Badge (for Free plan) */}
+              {submissionPlan === 'free' && (
+                <div className="rounded-2xl border border-neutral-200 bg-neutral-50/70 p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 text-blue-gradient shrink-0" />
+                        <span className="text-xs sm:text-sm font-bold text-neutral-950">
+                          Optional: Embed TopSAAS badge to skip the upvote gate
+                        </span>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-black text-neutral-950">Auto Weekly Relaunch</span>
-                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-gradient">
-                            +$5 / week
-                          </span>
-                        </div>
-                        <p className="text-xs text-neutral-600 mt-1 leading-relaxed">
-                          Relaunch into active weekly voting rounds every Sunday automatically. Re-engage the community, reset weekly votes, and get fresh homepage exposure every week.
-                        </p>
-                        {autoRelaunch && (
-                          <p className="text-[11px] font-semibold text-blue-gradient mt-1 flex items-center gap-1">
-                            <Check className="h-3 w-3 stroke-[3]" />
-                            <span>Selected: Payment of $5 will be prompted when you click Submit</span>
-                          </p>
-                        )}
-                      </div>
+                      <p className="text-[11px] sm:text-xs text-neutral-600">
+                        Paste this badge anywhere on your homepage, then click Verify to unlock instant free submission without supporting 5 launches.
+                      </p>
                     </div>
-                    {/* Switch */}
-                    <span
-                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${autoRelaunch ? 'bg-blue-gradient' : 'bg-neutral-300'
-                        }`}
+                    {badgeVerified && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Badge Verified
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-neutral-200 bg-surface p-2.5 flex items-center justify-between gap-2">
+                    <code className="text-[11px] font-mono text-neutral-700 truncate select-all">
+                      {BADGE_EMBED_SNIPPET}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={handleCopyBadgeSnippet}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-[11px] font-bold text-neutral-700 hover:bg-neutral-100 transition-colors cursor-pointer"
                     >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface shadow-xs transition-transform ${autoRelaunch ? 'translate-x-4.5' : 'translate-x-1'
-                          }`}
-                      />
-                    </span>
+                      {badgeSnippetCopied ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-600" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          <span>Copy HTML</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleVerifyLiveBadge}
+                      disabled={isCheckingBadge || !form.url.trim()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-surface px-3.5 py-2 text-xs font-bold text-neutral-900 hover:border-blue-400 hover:text-blue-gradient transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      {isCheckingBadge ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <span>Checking site...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          <span>{badgeVerified ? 'Re-verify badge' : 'Verify badge on my site'}</span>
+                        </>
+                      )}
+                    </button>
+                    {badgeCheckMessage && (
+                      <p className={`text-[11px] font-semibold ${badgeVerified ? 'text-emerald-700' : 'text-amber-700'}`}>
+                        {badgeCheckMessage}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}

@@ -88,7 +88,7 @@ export const pricingSeo = (): SeoCopy =>
     'Pricing & Launch Plans | TopSAAS',
     isChristmasPromoActive()
       ? 'Explore TopSAAS launch plans: free submission or the $5.99 Verified Launch (2027 Offer) with a dofollow backlink, verified badge, and AI search inclusion.'
-      : 'Explore TopSAAS launch plans: free submission or the $9 Verified Launch with a dofollow backlink, verified badge, and AI search inclusion.',
+      : 'Explore TopSAAS launch plans: free submission or the $29 Verified Launch with a permanent dofollow backlink, verified badge, and AI search inclusion.',
     `${SITE_URL}/pricing`
   );
 
@@ -137,7 +137,7 @@ export const blogPostSeo = (post: BlogPost): SeoCopy =>
 export const directorySubmissionSeo = (): SeoCopy =>
   copy(
     'Directory Submission Service: We Submit Your SaaS by Hand | TopSAAS',
-    'We submit your SaaS to 30 or 50 dofollow directories by hand, track every listing, and email you when it goes live. 30 directories for $39, 50 for $59. One-time payment.',
+    'We submit your SaaS to 50, 100, or 150 dofollow directories by hand, track every listing live, and email you when it goes live. Starter $99, Growth $179, Priority $349. One-time payment.',
     `${SITE_URL}/directory-submission`
   );
 
