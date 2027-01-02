@@ -108,11 +108,11 @@ export const MRR_FAQS: CoreFaq[] = [
 export const PRICING_FAQS: CoreFaq[] = [
   {
     q: 'What is the difference between Free and Verified Launch?',
-    a: 'Free submissions enter a manual queue that takes 7–14 days, with a standard nofollow backlink (or embed our badge on your site to skip the upvote gate). Verified Launch ($29 one-time; $5.99 during the 2027 New Year Offer through Jan 7) gives you under-24h review, a 1,500+ word SEO feature article published on /blog, a permanent high-authority DoFollow backlink, official Verified Mint Badge, category Top-3 pinned spot (7 days), no badge or upvote gate required, and /llms.txt AI search inclusion.',
+    a: 'Free submissions enter a manual queue that takes 7–14 days, with a standard nofollow backlink (or embed our badge on your site to skip the upvote gate). Verified Launch ($15 one-time; $5.99 during the 2027 New Year Offer through Jan 7) gives you under-24h review, a 1,500+ word SEO feature article published on /blog, a permanent high-authority DoFollow backlink, official Verified Mint Badge, category Top-3 pinned spot (7 days), no badge or upvote gate required, and /llms.txt AI search inclusion.',
   },
   {
     q: 'Is Verified Launch a recurring subscription?',
-    a: 'No. Verified Launch is a single one-time payment per product ($29 standard; $5.99 during the 2027 New Year Offer). You get a permanent lifetime directory listing, verified badge, and dofollow backlink with zero recurring fees.',
+    a: 'No. Verified Launch is a single one-time payment per product ($15 standard; $5.99 during the 2027 New Year Offer). You get a permanent lifetime directory listing, verified badge, and dofollow backlink with zero recurring fees.',
   },
   {
     q: 'What is the difference between Featured Spot and Sidebar Sponsor?',

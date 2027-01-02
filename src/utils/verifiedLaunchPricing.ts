@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
  *
  * The 2027 New Year Offer sells Verified Launch for $5.99 until the end of
  * January 7, 2027 (23:59:59 UTC). After that, it automatically switches to
- * the new $29 standard Verified Launch price across the entire site.
+ * the $15 standard Verified Launch price across the entire site.
  */
 export const CHRISTMAS_SALE_END_TIMESTAMP = Date.UTC(2027, 0, 7, 23, 59, 59);
 
 export const VERIFIED_LAUNCH_PROMO_PRICE_USD = 5.99;
-export const VERIFIED_LAUNCH_STANDARD_PRICE_USD = 29;
+export const VERIFIED_LAUNCH_STANDARD_PRICE_USD = 15;
 
 export function isChristmasPromoActive(now: number = Date.now()): boolean {
   return now < CHRISTMAS_SALE_END_TIMESTAMP;
@@ -52,7 +52,7 @@ export function useChristmasPromoActive(): boolean {
   return active;
 }
 
-/** Live price label for the one-time Verified Launch ($5.99 during the promo, then $29). */
+/** Live price label for the one-time Verified Launch ($5.99 during the promo, then $15). */
 export function useVerifiedLaunchPriceLabel(): string {
   const promoActive = useChristmasPromoActive();
   return formatUsdPrice(

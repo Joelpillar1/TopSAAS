@@ -939,7 +939,7 @@ function buildEmailContent(
         <p style="margin:0 0 12px;">If you want to push <strong>${escapeHtml(productName)}</strong> higher and capture more clicks while Week ${weekNumber} is active, here are two ways to stand out:</p>
         <ul style="margin:0 0 16px;padding-left:18px;">
           <li style="margin-bottom:8px;"><strong>Featured or Sidebar Sponsor Spot</strong> (<a href="${SITE_URL}/pricing" style="color:#2563eb;text-decoration:none;">topsaas.space/pricing</a>) — pins ${escapeHtml(productName)} above the fold on the homepage and directory rails so every visitor sees it first.</li>
-          <li style="margin-bottom:8px;"><strong>$9 Verified Launch (one-time)</strong> (<a href="${SITE_URL}/profile?tab=live" style="color:#2563eb;text-decoration:none;">upgrade in dashboard</a>) — locks in a <strong>permanent dofollow SEO backlink</strong>, indexes you in <code>/llms.txt</code> &amp; Schema.org for <strong>ChatGPT, Perplexity, Claude &amp; Google</strong>, and gives you a 7-day spotlight.</li>
+          <li style="margin-bottom:8px;"><strong>Verified Launch (one-time)</strong> (<a href="${SITE_URL}/profile?tab=live" style="color:#2563eb;text-decoration:none;">upgrade in dashboard</a>) — locks in a <strong>permanent dofollow SEO backlink</strong>, a <strong>1,500+ word /blog feature article</strong>, indexes you in <code>/llms.txt</code> &amp; Schema.org for <strong>ChatGPT, Perplexity, Claude &amp; Google</strong>, and gives you a 7-day Top 3 category spotlight.</li>
         </ul>
         <p style="margin:0;">Happy to help if you have any questions—just hit reply.<br/>— Joel, TopSAAS</p>
       `;
@@ -956,7 +956,7 @@ function buildEmailContent(
           ctaLabel: `Upgrade or Sponsor ${productName} →`,
           ctaUrl: `${SITE_URL}/profile?tab=live`,
         }),
-        text: `${textGreeting}\n\n${productName} is live in Week ${weekNumber} on TopSAAS (${productUrl}).\nStats: Rank #${rank || "—"} | ${upvotes} upvotes | ${clicks} clicks\n\nTwo ways to boost ${productName}:\n1. Featured or Sidebar Sponsor Spot: ${SITE_URL}/pricing\n2. $9 Verified Launch (one-time dofollow backlink + /llms.txt AI indexing): ${SITE_URL}/profile?tab=live\n\n— Joel, TopSAAS`,
+        text: `${textGreeting}\n\n${productName} is live in Week ${weekNumber} on TopSAAS (${productUrl}).\nStats: Rank #${rank || "—"} | ${upvotes} upvotes | ${clicks} clicks\n\nTwo ways to boost ${productName}:\n1. Featured or Sidebar Sponsor Spot: ${SITE_URL}/pricing\n2. Verified Launch (one-time dofollow backlink + 1,500+ word /blog feature + /llms.txt AI indexing): ${SITE_URL}/profile?tab=live\n\n— Joel, TopSAAS`,
       };
     }
 

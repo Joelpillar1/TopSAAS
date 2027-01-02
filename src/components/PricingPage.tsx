@@ -48,7 +48,7 @@ const buildComparisonRows = (promoActive: boolean): Array<{
     { feature: 'Category pinned placement', free: false, verified: 'Top 3 Pinned (7 Days)' },
     { feature: 'Dedicated feature article on /blog', free: false, verified: '1,500+ word SEO story' },
     { feature: 'Included in /llms.txt (AI SEO)', free: false, verified: 'ChatGPT, Perplexity & more' },
-    { feature: 'Pricing model', free: '$0 Forever', verified: promoActive ? '$5.99 One-Time (2027 Offer)' : '$29 One-Time' },
+    { feature: 'Pricing model', free: '$0 Forever', verified: promoActive ? '$5.99 One-Time (2027 Offer)' : '$15 One-Time' },
   ];
 
 export const PricingPage: React.FC<PricingPageProps> = ({
@@ -96,11 +96,11 @@ export const PricingPage: React.FC<PricingPageProps> = ({
         '@type': 'Product',
         name: 'TopSAAS Verified Launch',
         description: promoActive
-          ? 'Permanent verified directory listing, 1,500+ word SEO feature article on /blog, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. 2027 Offer price $5.99 one-time (standard price $29).'
-          : 'Permanent verified directory listing, 1,500+ word SEO feature article on /blog, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. $29 one-time.',
+          ? 'Permanent verified directory listing, 1,500+ word SEO feature article on /blog, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. 2027 Offer price $5.99 one-time (standard price $15).'
+          : 'Permanent verified directory listing, 1,500+ word SEO feature article on /blog, high-authority dofollow backlink, verified badge, top 3 category placement (7 Days), and /llms.txt AI search inclusion. $15 one-time.',
         offers: {
           '@type': 'Offer',
-          price: promoActive ? '5.99' : '29',
+          price: promoActive ? '5.99' : '15',
           priceCurrency: 'USD',
           availability: 'https://schema.org/InStock',
           url: 'https://www.topsaas.space/pricing',
@@ -290,7 +290,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({
             </button>
           </div>
 
-          {/* Card 2: Verified Launch ($9 / Product · One-time) — Highlighted */}
+          {/* Card 2: Verified Launch ($15 / Product · One-time; $5.99 2027 Offer) — Highlighted */}
           <div className="rounded-2xl border border-blue-600 pricing-gradient-card bg-gradient-to-b from-blue-50/60 via-slate-50/40 to-surface p-5 sm:p-6 shadow-xl shadow-blue-500/10 ring-2 ring-blue-600 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between gap-2">

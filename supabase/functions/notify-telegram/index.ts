@@ -157,7 +157,7 @@ Deno.serve(async (req: Request) => {
 
     const isVerified = Boolean(submission.verified);
     const isRelaunch = Boolean(submission.auto_relaunch_paid);
-    const tierBadge = isVerified ? "💎 Verified Launch ($9)" : "🆓 Free Queue";
+    const tierBadge = isVerified ? "💎 Verified Launch" : "🆓 Free Queue";
     const name = escapeHtml(submission.name || "Untitled Product");
     const category = escapeHtml(submission.category || "Uncategorized");
     const url = escapeHtml(submission.url || "");

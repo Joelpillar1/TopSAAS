@@ -14,7 +14,7 @@ export const WHOP_LINKS = {
   // Weekly Relaunch ($5/week)
   weeklyRelaunch: 'https://whop.com/checkout/plan_81SmEHd2w16EG',
 
-  // One-Time Verified Launch: $5.99 New Year Offer through Jan 7, 2027 -> $29 standard (plan_weg76xbB1yJCO) on Jan 8
+  // One-Time Verified Launch: $5.99 New Year Offer through Jan 7, 2027 -> $15 standard (plan_weg76xbB1yJCO) on Jan 8
   oneTime: 'https://whop.com/checkout/plan_B4wY8ei9eab1S',
   perProductPass: 'https://whop.com/checkout/plan_B4wY8ei9eab1S',
   verifiedLaunch: 'https://whop.com/checkout/plan_B4wY8ei9eab1S',
@@ -222,7 +222,7 @@ export async function createCheckoutSession(
 
   // For One-Time Verified Launch, resolve directly using the promo cutoff so the
   // $5.99 New Year Offer (plan_B4wY8ei9eab1S) stays active through Jan 7, 2027
-  // and switches cleanly to the $29 standard plan (plan_weg76xbB1yJCO) on Jan 8.
+  // and switches cleanly to the $15 standard plan (plan_weg76xbB1yJCO) on Jan 8.
   if (planKey === 'onetime') {
     const baseLink = isChristmasPromoActive()
       ? WHOP_LINKS.oneTime
