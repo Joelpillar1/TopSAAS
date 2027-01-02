@@ -11,7 +11,7 @@ import { playSound } from '../utils/sound';
 import { navigateTo } from '../utils/nav';
 import { AiAgentsSection } from './AiAgentsSection';
 import { TopSAASLogo } from './TopSAASLogo';
-import { ALTERNATIVE_GUIDES } from '../data/alternatives';
+import { ALTERNATIVES_FOOTER_LINKS } from '../data/alternativesNav';
 
 /** Machine-readable endpoints shown as their own footer column. */
 const MACHINE_FILES = [
@@ -420,8 +420,8 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                       />
                     </a>
                     <div className="inline-flex items-center shrink-0 transition-opacity hover:opacity-80 [&_img]:h-8 sm:[&_img]:h-9 [&_img]:w-auto [&_img]:max-w-full">
-                      <a href="https://daniellaunches.com" target="_blank">
-                        <img src="https://daniellaunches.com/badge-light.svg" alt="Featured on DanielLaunches" width="220" height="48" />
+                      <a href="https://daniellaunches.com" target="_blank" rel="noopener noreferrer">
+                        <img src="https://daniellaunches.com/badge-light.svg" alt="Featured on DanielLaunches" width="220" height="48" loading="lazy" decoding="async" />
                       </a>
                     </div>
                     <a
@@ -907,8 +907,8 @@ export const RichFooter: React.FC<RichFooterProps> = ({
                       />
                     </a>
                     <div className="inline-flex items-center shrink-0 transition-opacity hover:opacity-80 [&_img]:h-8 sm:[&_img]:h-9 [&_img]:w-auto [&_img]:max-w-full">
-                      <a href="https://daniellaunches.com" target="_blank">
-                        <img src="https://daniellaunches.com/badge-light.svg" alt="Featured on DanielLaunches" width="220" height="48" />
+                      <a href="https://daniellaunches.com" target="_blank" rel="noopener noreferrer">
+                        <img src="https://daniellaunches.com/badge-light.svg" alt="Featured on DanielLaunches" width="220" height="48" loading="lazy" decoding="async" />
                       </a>
                     </div>
                     <a
@@ -1405,7 +1405,7 @@ export const RichFooter: React.FC<RichFooterProps> = ({
             </a>
           </div>
           <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-2">
-            {ALTERNATIVE_GUIDES.map((guide) => (
+            {ALTERNATIVES_FOOTER_LINKS.map((guide) => (
               <li key={guide.slug} className="min-w-0">
                 <a
                   href={`/alternatives/${guide.slug}`}

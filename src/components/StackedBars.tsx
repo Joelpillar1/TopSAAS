@@ -1,5 +1,4 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
-import { animate, motion, useMotionValue } from "framer-motion";
 import "./StackedBars.css";
 
 /* ══ Stacked bars ═════════════════════════════════════════
@@ -28,7 +27,6 @@ export interface StackedBarPoint {
 const SEG_GAP = 2;
 const LIFT = 2; // air between the baseline and the stack
 const TIP_W = 148;
-const SPRING = { type: "spring" as const, stiffness: 380, damping: 34 };
 
 const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
 
@@ -125,40 +123,33 @@ export function StackedBars({
     setGen((value) => value + 1);
   }, [total]);
 
-  /* ring and tooltip: placed at once when they appear, glide after */
-  const ringX = useMotionValue(0);
-  const ringY = useMotionValue(0);
-  const ringH = useMotionValue(0);
-  const tipX = useMotionValue(0);
+  /* ring and tooltip: placed at once when they appear, glide smoothly via CSS after */
   const was = useRef<number | null>(null);
-  const stackKey = totals.join(",");
+  const [glide, setGlide] = useState(false);
   useEffect(() => {
     if (at === null || at >= n) {
       was.current = null;
+      setGlide(false);
       return;
     }
+    setGlide(was.current !== null);
+    was.current = at;
+  }, [at, n]);
+
+  const activeGeom = (() => {
+    if (at === null || at >= n) return null;
     const up = seen ? layout[at].top : 0;
     const left = at * (bw + g);
     const x = left - 3;
     const y = height - 1 - LIFT - up - 2;
     const h = up + LIFT + 8;
-    /* beside the column: right while it fits there, else left */
     const right = left + bw + 8;
     const tx =
       right + TIP_W <= cw || left - 8 - TIP_W < 0
         ? Math.max(0, Math.min(cw - TIP_W, right))
         : Math.max(0, left - 8 - TIP_W);
-    const go = (mv: typeof ringX, v: number) => {
-      if (was.current === null) mv.set(v);
-      else animate(mv, v, SPRING);
-    };
-    go(ringX, x);
-    go(ringY, y);
-    go(ringH, h);
-    go(tipX, tx);
-    was.current = at;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [at, n, bw, g, seen, height, stackKey, cw]);
+    return { x, y, h, tx };
+  })();
 
   const pick = (e: ReactPointerEvent) => {
     const box = plot.current?.getBoundingClientRect();
@@ -248,33 +239,42 @@ export function StackedBars({
           </div>
         ))}
 
-        <motion.span
-          className="sb-ring"
-          aria-hidden
-          style={{ x: ringX, y: ringY, height: ringH, width: bw + 6 }}
-        />
+        {activeGeom && (
+          <span
+            className="sb-ring"
+            data-glide={glide ? "" : undefined}
+            aria-hidden
+            style={{
+              transform: `translate3d(${activeGeom.x}px, ${activeGeom.y}px, 0)`,
+              height: activeGeom.h,
+              width: bw + 6,
+            }}
+          />
+        )}
 
-        <motion.div className="sb-tip" style={{ x: tipX, width: TIP_W }} aria-hidden={!cur}>
-          {cur && at !== null && (
-            <>
-              <div className="sb-tip-head">
-                <span>{cur.caption}</span>
-                <b>{fmt(totals[at])}</b>
-              </div>
-              {series.map((entry) => {
-                const v = cur.values[entry.key] ?? 0;
-                if (v <= 0) return null;
-                return (
-                  <div className="sb-tip-row" key={entry.key}>
-                    <i style={{ "--c": entry.color } as CSSProperties} />
-                    <span>{entry.label}</span>
-                    <b>{fmt(v)}</b>
-                  </div>
-                );
-              })}
-            </>
-          )}
-        </motion.div>
+        {activeGeom && cur && at !== null && (
+          <div
+            className="sb-tip"
+            data-glide={glide ? "" : undefined}
+            style={{ transform: `translate3d(${activeGeom.tx}px, 0, 0)`, width: TIP_W }}
+          >
+            <div className="sb-tip-head">
+              <span>{cur.caption}</span>
+              <b>{fmt(totals[at])}</b>
+            </div>
+            {series.map((entry) => {
+              const v = cur.values[entry.key] ?? 0;
+              if (v <= 0) return null;
+              return (
+                <div className="sb-tip-row" key={entry.key}>
+                  <i style={{ "--c": entry.color } as CSSProperties} />
+                  <span>{entry.label}</span>
+                  <b>{fmt(v)}</b>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="sb-axis">

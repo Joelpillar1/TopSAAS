@@ -6,18 +6,14 @@ import { Category, Product, WebsiteSubmission, Comment, SubmitProductDetails, Sp
 import { HeroClaimBanner } from './components/HeroClaimBanner';
 import { BorderBeam } from './components/BorderBeam';
 import { HomeHero } from './components/HomeHero';
-import { HowItWorksModal } from './components/HowItWorksModal';
-import { ShareModal } from './components/ShareModal';
 import { NewYearGiftPromo } from './components/NewYearGiftPromo';
 import { CHRISTMAS_SALE_END_TIMESTAMP } from './utils/verifiedLaunchPricing';
 import { SiteReviewWidget } from './components/SiteReviewWidget';
 import { Pagination } from './components/Pagination';
 import { RichFooter } from './components/RichFooter';
 import { Header, DirectoryTab } from './components/Header';
-import { SignInModal } from './components/SignInModal';
 import { LegalTab } from './components/LegalModal';
 import { playSound } from './utils/sound';
-import confetti from 'canvas-confetti';
 import { supabase } from './utils/supabase';
 import { loadProducts, loadProductById, loadSubmissions, loadPublicFeedFromEdge, SUBMISSION_QUEUE_COLUMNS, invalidateCache, saveAllProducts, saveProductRanksDirect, debouncedSyncProducts, toggleUpvote, getUserUpvotes, getUpvoteStats, checkIsAdmin, getGlobalFeaturedProduct, setGlobalFeaturedProduct, setGlobalFeaturedProducts, setProductFeaturedPosition, LOCAL_FEATURED_PRODUCTS_KEY, LOCAL_FEATURED_POSITIONS_MAP_KEY, insertProductDirect, updateProductDirect, fetchComments, addComment, getCachedCommentsSync, submissionToProduct, publishedProductId, isProductUpvoted, getGuestUpvotes, saveGuestUpvotes, incrementProductUpvotesDirect, loadSponsors, createSponsor, updateSponsor, endSponsor, endSponsorsForProduct, toggleSponsorPause, incrementSponsorClicks, sponsorToDisplayProduct, isLiveSponsor, getSponsorRailsEnabled, setSponsorRailsEnabled, LOCAL_SPONSOR_RAILS_KEY, getSponsorOrder, setSponsorOrder, sortSponsorsByOrder, LOCAL_SPONSOR_ORDER_KEY, getFeaturedPosition, setFeaturedPosition, LOCAL_FEATURED_POSITION_KEY, loadSubmissionById, isSponsorOnlyProduct, getProductSlug, matchesProductIdentifier, LOCAL_SAAS_IDEAS_FEATURED_PRODUCT_KEY, LOCAL_SAAS_IDEAS_FEATURED_EXPIRY_KEY, getSaaSIdeasFeaturedConfig, setSaaSIdeasFeaturedProduct, loadPaidOrders, updatePaidOrderStatus, deletePaidOrder, cacheProductsSnapshot } from './utils/db';
 import { trackGoal } from './utils/trackkit';
@@ -27,10 +23,16 @@ import { uploadScreenshotToStorage } from './utils/storage';
 import { sendEmailNotification } from './utils/email';
 import { notifyTelegramNewSubmission } from './utils/telegram';
 import { Trophy, X, Plus, ShieldCheck, Loader2, Star, MessageCircle, Flame, Search, ArrowUpRight } from 'lucide-react';
-import { FeaturedSpotModal } from './components/FeaturedSpotModal';
-import { SaaSIdeasSponsorModal } from './components/SaaSIdeasSponsorModal';
-import { ProductPage } from './components/ProductPage';
-import { BadgeRoute } from './components/BadgeRoute';
+
+// Lazy-load heavy modals and standalone routes so they stay out of the homepage bundle
+const HowItWorksModal = React.lazy(() => import('./components/HowItWorksModal').then((m) => ({ default: m.HowItWorksModal })));
+const ShareModal = React.lazy(() => import('./components/ShareModal').then((m) => ({ default: m.ShareModal })));
+const SignInModal = React.lazy(() => import('./components/SignInModal').then((m) => ({ default: m.SignInModal })));
+const FeaturedSpotModal = React.lazy(() => import('./components/FeaturedSpotModal').then((m) => ({ default: m.FeaturedSpotModal })));
+const SaaSIdeasSponsorModal = React.lazy(() => import('./components/SaaSIdeasSponsorModal').then((m) => ({ default: m.SaaSIdeasSponsorModal })));
+const VerifiedLaunchModal = React.lazy(() => import('./components/VerifiedLaunchModal').then((m) => ({ default: m.VerifiedLaunchModal })));
+const ProductPage = React.lazy(() => import('./components/ProductPage').then((m) => ({ default: m.ProductPage })));
+const BadgeRoute = React.lazy(() => import('./components/BadgeRoute').then((m) => ({ default: m.BadgeRoute })));
 
 // Preloadable lazy-route loaders so idle/hover prefetching eliminates navigation wait
 const loadAdminAcceptPage = () => import('./components/AdminAcceptPage');
@@ -92,14 +94,13 @@ import { IdeasSponsorCard, IDEAS_SPONSOR_SLOTS } from './components/IdeasSponsor
 import { SaaSIdeasMobileSponsor } from './components/SaaSIdeasMobileSponsor';
 import { SaaSOpportunityCard } from './components/SaaSOpportunityCard';
 import { FEATURED_SIDEBAR_OPPORTUNITIES } from './data/saasOpportunities';
-import { getDirectoryHub } from './data/directories';
-import { getSortedBlogPosts } from './data/blogPosts';
+import { isDirectoryHubSlug } from './data/directoryHubSlugs';
+import { LATEST_BLOG_PREVIEWS } from './data/blogPreviewIndex';
 import { ProductRow, timeAgo } from './components/ProductRow';
 import { SponsorTile } from './components/SponsorTile';
 import { HeroSponsorRails, DIRECTORY_MOBILE_SLOTS } from './components/HeroSponsorRails';
 import { SideNavRail } from './components/SideNavRail';
 import { ProductSearchModal, openProductSearchModal } from './components/ProductSearchModal';
-import { VerifiedLaunchModal } from './components/VerifiedLaunchModal';
 import { useSmartStickyTop } from './utils/useSmartStickyTop';
 import { WeeklyLaunchView } from './components/WeeklyLaunchView';
 import { CenterWeekTopBar } from './components/CenterWeekTopBar';
@@ -321,7 +322,7 @@ export default function App() {
         const directorySlug = decodeURIComponent(
           path.replace(/^\/(?:product-directory|directories)\//, '')
         );
-        return getDirectoryHub(directorySlug) ? '/product-directory' : '/product-directory-detail';
+        return isDirectoryHubSlug(directorySlug) ? '/product-directory' : '/product-directory-detail';
       }
       if (path === '/trending' || hash === '#trending' || hash === '#/trending') {
         return 'trending';
@@ -880,7 +881,7 @@ export default function App() {
       const m = window.location.pathname.match(/^\/(?:product-directory|directories)\/([^/]+)$/);
       if (m) {
         const candidate = decodeURIComponent(m[1]);
-        if (getDirectoryHub(candidate)) return candidate;
+        if (isDirectoryHubSlug(candidate)) return candidate;
       }
     }
     return null;
@@ -890,7 +891,7 @@ export default function App() {
       const m = window.location.pathname.match(/^\/(?:product-directory|directories)\/([^/]+)$/);
       if (m) {
         const candidate = decodeURIComponent(m[1]);
-        if (!getDirectoryHub(candidate)) return candidate;
+        if (!isDirectoryHubSlug(candidate)) return candidate;
       }
     }
     return null;
@@ -966,7 +967,7 @@ export default function App() {
       } else if (/^\/(?:product-directory|directories)\//.test(path)) {
         const dm = path.match(/^\/(?:product-directory|directories)\/([^/]+)$/);
         const candidate = dm ? decodeURIComponent(dm[1]) : null;
-        if (candidate && getDirectoryHub(candidate)) {
+        if (candidate && isDirectoryHubSlug(candidate)) {
           setCurrentRoute('/product-directory');
           setDirectoryHubSlug(candidate);
           setDirectorySlug(null);
@@ -3848,49 +3849,65 @@ export default function App() {
 
   const globalModals = (
     <>
-      <SignInModal
-        isOpen={isSignInModalOpen}
-        onClose={() => setIsSignInModalOpen(false)}
-        onSignIn={handleSignIn}
-      />
-      <FeaturedSpotModal
-        isOpen={isFeaturedSpotModalOpen}
-        onClose={() => setIsFeaturedSpotModalOpen(false)}
-        products={products}
-        user={user}
-        mode={featuredModalMode}
-        featuredProductIds={featuredProductIds}
-        initialTier={featuredInitialTier}
-        soundEnabled={soundEnabled}
-        onActivateSponsor={handleActivateSponsorTrial}
-        onActivateFeatured={handleActivateFeatured}
-        onOpenSignInModal={() => {
-          setIsFeaturedSpotModalOpen(false);
-          setIsSignInModalOpen(true);
-        }}
-        onOpenSubmitModal={() => {
-          setIsFeaturedSpotModalOpen(false);
-          handleOpenSubmit();
-        }}
-      />
-      <ShareModal
-        product={shareProduct}
-        isOpen={!!shareProduct}
-        onClose={() => setShareProduct(null)}
-        soundEnabled={soundEnabled}
-      />
-      <VerifiedLaunchModal
-        isOpen={isVerifiedLaunchModalOpen}
-        onClose={() => setIsVerifiedLaunchModalOpen(false)}
-        user={user}
-        allProducts={products}
-        allSubmissions={submissions}
-        soundEnabled={soundEnabled}
-        onOpenSubmit={() => {
-          setIsVerifiedLaunchModalOpen(false);
-          handleOpenSubmit();
-        }}
-      />
+      {isSignInModalOpen && (
+        <React.Suspense fallback={null}>
+          <SignInModal
+            isOpen={isSignInModalOpen}
+            onClose={() => setIsSignInModalOpen(false)}
+            onSignIn={handleSignIn}
+          />
+        </React.Suspense>
+      )}
+      {isFeaturedSpotModalOpen && (
+        <React.Suspense fallback={null}>
+          <FeaturedSpotModal
+            isOpen={isFeaturedSpotModalOpen}
+            onClose={() => setIsFeaturedSpotModalOpen(false)}
+            products={products}
+            user={user}
+            mode={featuredModalMode}
+            featuredProductIds={featuredProductIds}
+            initialTier={featuredInitialTier}
+            soundEnabled={soundEnabled}
+            onActivateSponsor={handleActivateSponsorTrial}
+            onActivateFeatured={handleActivateFeatured}
+            onOpenSignInModal={() => {
+              setIsFeaturedSpotModalOpen(false);
+              setIsSignInModalOpen(true);
+            }}
+            onOpenSubmitModal={() => {
+              setIsFeaturedSpotModalOpen(false);
+              handleOpenSubmit();
+            }}
+          />
+        </React.Suspense>
+      )}
+      {!!shareProduct && (
+        <React.Suspense fallback={null}>
+          <ShareModal
+            product={shareProduct}
+            isOpen={!!shareProduct}
+            onClose={() => setShareProduct(null)}
+            soundEnabled={soundEnabled}
+          />
+        </React.Suspense>
+      )}
+      {isVerifiedLaunchModalOpen && (
+        <React.Suspense fallback={null}>
+          <VerifiedLaunchModal
+            isOpen={isVerifiedLaunchModalOpen}
+            onClose={() => setIsVerifiedLaunchModalOpen(false)}
+            user={user}
+            allProducts={products}
+            allSubmissions={submissions}
+            soundEnabled={soundEnabled}
+            onOpenSubmit={() => {
+              setIsVerifiedLaunchModalOpen(false);
+              handleOpenSubmit();
+            }}
+          />
+        </React.Suspense>
+      )}
       {siteReviewWidget}
     </>
   );
@@ -4111,11 +4128,13 @@ export default function App() {
   // 1.0 STANDALONE SVG BADGE ROUTE (/badge/:id)
   if (currentRoute === 'badge') {
     return (
-      <BadgeRoute
-        productId={productRouteId || ''}
-        products={products}
-        submissions={submissions}
-      />
+      <React.Suspense fallback={null}>
+        <BadgeRoute
+          productId={productRouteId || ''}
+          products={products}
+          submissions={submissions}
+        />
+      </React.Suspense>
     );
   }
 
@@ -4335,48 +4354,50 @@ export default function App() {
               />
             }
           >
-            <ProductPage
-              product={ownedProduct}
-              topProduct={topProduct || product}
-              allProducts={sortedByRankProducts.map((p, idx) => ({ ...markOwnership(p), rank: idx + 1 }))}
-              sponsors={sortSponsorsByOrder(
-                sponsors.filter((s) => isLiveSponsor(s) && s.productId !== product.id),
-                sponsorOrderIds
-              ).map(sponsorToDisplayProduct)}
-              onOpenFeaturedSpotModal={() => {
-                setFeaturedModalMode('sponsor');
-                setIsFeaturedSpotModalOpen(true);
-              }}
-              comments={comments.filter((c) => c.productId === product.id)}
-              soundEnabled={soundEnabled}
-              isSignedIn={!!user}
-              isAdmin={isAdmin}
-              userId={user?.id}
-              isOwner={isProductOwner}
-              userName={submitterName}
-              userEmail={user?.email}
-              userAvatar={user?.user_metadata?.avatar_url || user?.user_metadata?.picture}
-              onOpenSignIn={() => setIsSignInModalOpen(true)}
-              onAddComment={handleAddComment}
-              onBack={() => {
-                setCurrentRoute('/');
-                try { window.history.pushState('', document.title, '/'); } catch { }
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onSelectProduct={(p) => {
-                setCurrentRoute('product');
-                const slug = getProductSlug(p);
-                setProductRouteId(slug || p.id);
-                try { window.history.pushState({}, p.name, `/products/${encodeURIComponent(slug || p.id)}`); } catch { }
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onShare={handleOpenShare}
-              onTrackClick={handleTrackClick}
-              onUpvote={handleUpvote}
-              isUpvoted={isProductUpvoted(product.id, userUpvotes)}
-              commentCounts={commentCounts}
-              isProductUpvotedFn={(id) => isProductUpvoted(id, userUpvotes)}
-            />
+            <React.Suspense fallback={<SkeletonProductPage />}>
+              <ProductPage
+                product={ownedProduct}
+                topProduct={topProduct || product}
+                allProducts={sortedByRankProducts.map((p, idx) => ({ ...markOwnership(p), rank: idx + 1 }))}
+                sponsors={sortSponsorsByOrder(
+                  sponsors.filter((s) => isLiveSponsor(s) && s.productId !== product.id),
+                  sponsorOrderIds
+                ).map(sponsorToDisplayProduct)}
+                onOpenFeaturedSpotModal={() => {
+                  setFeaturedModalMode('sponsor');
+                  setIsFeaturedSpotModalOpen(true);
+                }}
+                comments={comments.filter((c) => c.productId === product.id)}
+                soundEnabled={soundEnabled}
+                isSignedIn={!!user}
+                isAdmin={isAdmin}
+                userId={user?.id}
+                isOwner={isProductOwner}
+                userName={submitterName}
+                userEmail={user?.email}
+                userAvatar={user?.user_metadata?.avatar_url || user?.user_metadata?.picture}
+                onOpenSignIn={() => setIsSignInModalOpen(true)}
+                onAddComment={handleAddComment}
+                onBack={() => {
+                  setCurrentRoute('/');
+                  try { window.history.pushState('', document.title, '/'); } catch { }
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onSelectProduct={(p) => {
+                  setCurrentRoute('product');
+                  const slug = getProductSlug(p);
+                  setProductRouteId(slug || p.id);
+                  try { window.history.pushState({}, p.name, `/products/${encodeURIComponent(slug || p.id)}`); } catch { }
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onShare={handleOpenShare}
+                onTrackClick={handleTrackClick}
+                onUpvote={handleUpvote}
+                isUpvoted={isProductUpvoted(product.id, userUpvotes)}
+                commentCounts={commentCounts}
+                isProductUpvotedFn={(id) => isProductUpvoted(id, userUpvotes)}
+              />
+            </React.Suspense>
           </HeroSponsorRails>
         </main>
         {globalModals}
@@ -4658,11 +4679,15 @@ export default function App() {
           />
         </React.Suspense>
 
-        <SignInModal
-          isOpen={isSignInModalOpen}
-          onClose={() => setIsSignInModalOpen(false)}
-          onSignIn={handleSignIn}
-        />
+        {isSignInModalOpen && (
+          <React.Suspense fallback={null}>
+            <SignInModal
+              isOpen={isSignInModalOpen}
+              onClose={() => setIsSignInModalOpen(false)}
+              onSignIn={handleSignIn}
+            />
+          </React.Suspense>
+        )}
       </div>
     );
   }
@@ -4818,11 +4843,15 @@ export default function App() {
             onSignInRequest={() => setIsSignInModalOpen(true)}
           />
         </React.Suspense>
-        <SignInModal
-          isOpen={isSignInModalOpen}
-          onClose={() => setIsSignInModalOpen(false)}
-          onSignIn={handleSignIn}
-        />
+        {isSignInModalOpen && (
+          <React.Suspense fallback={null}>
+            <SignInModal
+              isOpen={isSignInModalOpen}
+              onClose={() => setIsSignInModalOpen(false)}
+              onSignIn={handleSignIn}
+            />
+          </React.Suspense>
+        )}
       </>
     );
   }
@@ -5170,16 +5199,20 @@ export default function App() {
                               const rect = e.currentTarget.getBoundingClientRect();
                               const x = (rect.left + rect.width / 2) / window.innerWidth;
                               const y = (rect.top + rect.height / 2) / window.innerHeight;
-                              confetti({
-                                particleCount: 24,
-                                spread: 50,
-                                origin: { x, y },
-                                colors: ['#66cc88', '#f59e0b', '#38bdf8', '#fbbf24'],
-                                ticks: 120,
-                                gravity: 1.1,
-                                scalar: 0.8,
-                                disableForReducedMotion: true,
-                              });
+                              void import('canvas-confetti')
+                                .then(({ default: confetti }) => {
+                                  confetti({
+                                    particleCount: 24,
+                                    spread: 50,
+                                    origin: { x, y },
+                                    colors: ['#66cc88', '#f59e0b', '#38bdf8', '#fbbf24'],
+                                    ticks: 120,
+                                    gravity: 1.1,
+                                    scalar: 0.8,
+                                    disableForReducedMotion: true,
+                                  });
+                                })
+                                .catch(() => {});
                             } catch { }
                           }
                           setStealsOnly((prev) => !prev);
@@ -5600,7 +5633,7 @@ export default function App() {
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
-                  {getSortedBlogPosts().slice(0, 3).map((post) => (
+                  {LATEST_BLOG_PREVIEWS.map((post) => (
                     <article
                       key={post.slug}
                       onClick={() => {
@@ -5723,75 +5756,99 @@ export default function App() {
         onSelectProduct={handleOpenProduct}
       />
 
-      <SignInModal
-        isOpen={isSignInModalOpen}
-        onClose={() => setIsSignInModalOpen(false)}
-        onSignIn={handleSignIn}
-      />
+      {isSignInModalOpen && (
+        <React.Suspense fallback={null}>
+          <SignInModal
+            isOpen={isSignInModalOpen}
+            onClose={() => setIsSignInModalOpen(false)}
+            onSignIn={handleSignIn}
+          />
+        </React.Suspense>
+      )}
 
-      <VerifiedLaunchModal
-        isOpen={isVerifiedLaunchModalOpen}
-        onClose={() => setIsVerifiedLaunchModalOpen(false)}
-        user={user}
-        allProducts={products}
-        allSubmissions={submissions}
-        soundEnabled={soundEnabled}
-        onOpenSubmit={() => {
-          setIsVerifiedLaunchModalOpen(false);
-          handleOpenSubmit();
-        }}
-      />
+      {isVerifiedLaunchModalOpen && (
+        <React.Suspense fallback={null}>
+          <VerifiedLaunchModal
+            isOpen={isVerifiedLaunchModalOpen}
+            onClose={() => setIsVerifiedLaunchModalOpen(false)}
+            user={user}
+            allProducts={products}
+            allSubmissions={submissions}
+            soundEnabled={soundEnabled}
+            onOpenSubmit={() => {
+              setIsVerifiedLaunchModalOpen(false);
+              handleOpenSubmit();
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {/* Share Modal */}
-      <ShareModal
-        product={shareProduct}
-        isOpen={!!shareProduct}
-        onClose={() => setShareProduct(null)}
-        soundEnabled={soundEnabled}
-      />
+      {!!shareProduct && (
+        <React.Suspense fallback={null}>
+          <ShareModal
+            product={shareProduct}
+            isOpen={!!shareProduct}
+            onClose={() => setShareProduct(null)}
+            soundEnabled={soundEnabled}
+          />
+        </React.Suspense>
+      )}
 
       {/* How It Works Modal */}
-      <HowItWorksModal
-        isOpen={isHowItWorksOpen}
-        onClose={() => setIsHowItWorksOpen(false)}
-        onOpenSubmit={() => {
-          setIsHowItWorksOpen(false);
-          handleOpenSubmit();
-        }}
-        soundEnabled={soundEnabled}
-      />
+      {isHowItWorksOpen && (
+        <React.Suspense fallback={null}>
+          <HowItWorksModal
+            isOpen={isHowItWorksOpen}
+            onClose={() => setIsHowItWorksOpen(false)}
+            onOpenSubmit={() => {
+              setIsHowItWorksOpen(false);
+              handleOpenSubmit();
+            }}
+            soundEnabled={soundEnabled}
+          />
+        </React.Suspense>
+      )}
 
       {/* Featured Spot Modal */}
-      <FeaturedSpotModal
-        isOpen={isFeaturedSpotModalOpen}
-        onClose={() => setIsFeaturedSpotModalOpen(false)}
-        products={products}
-        user={user}
-        mode={featuredModalMode}
-        featuredProductIds={featuredProductIds}
-        initialTier={featuredInitialTier}
-        soundEnabled={soundEnabled}
-        onActivateSponsor={handleActivateSponsorTrial}
-        onActivateFeatured={handleActivateFeatured}
-        onOpenSignInModal={() => {
-          setIsFeaturedSpotModalOpen(false);
-          setIsSignInModalOpen(true);
-        }}
-        onOpenSubmitModal={() => {
-          setIsFeaturedSpotModalOpen(false);
-          handleOpenSubmit();
-        }}
-      />
+      {isFeaturedSpotModalOpen && (
+        <React.Suspense fallback={null}>
+          <FeaturedSpotModal
+            isOpen={isFeaturedSpotModalOpen}
+            onClose={() => setIsFeaturedSpotModalOpen(false)}
+            products={products}
+            user={user}
+            mode={featuredModalMode}
+            featuredProductIds={featuredProductIds}
+            initialTier={featuredInitialTier}
+            soundEnabled={soundEnabled}
+            onActivateSponsor={handleActivateSponsorTrial}
+            onActivateFeatured={handleActivateFeatured}
+            onOpenSignInModal={() => {
+              setIsFeaturedSpotModalOpen(false);
+              setIsSignInModalOpen(true);
+            }}
+            onOpenSubmitModal={() => {
+              setIsFeaturedSpotModalOpen(false);
+              handleOpenSubmit();
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {/* Dedicated SaaS Ideas Sponsor Modal ($99/mo) */}
-      <SaaSIdeasSponsorModal
-        isOpen={isSaaSIdeasSponsorModalOpen}
-        onClose={() => setIsSaaSIdeasSponsorModalOpen(false)}
-        soundEnabled={soundEnabled}
-        defaultEmail={user?.email || ''}
-        user={user}
-        onRequireSignIn={() => setIsSignInModalOpen(true)}
-      />
+      {isSaaSIdeasSponsorModalOpen && (
+        <React.Suspense fallback={null}>
+          <SaaSIdeasSponsorModal
+            isOpen={isSaaSIdeasSponsorModalOpen}
+            onClose={() => setIsSaaSIdeasSponsorModalOpen(false)}
+            soundEnabled={soundEnabled}
+            defaultEmail={user?.email || ''}
+            user={user}
+            onRequireSignIn={() => setIsSignInModalOpen(true)}
+          />
+        </React.Suspense>
+      )}
 
       {siteReviewWidget}
 

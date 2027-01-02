@@ -17,10 +17,10 @@ import {
   VERIFIED_LAUNCH_PROMO_PRICE_USD,
   VERIFIED_LAUNCH_STANDARD_PRICE_USD,
 } from '../utils/verifiedLaunchPricing';
-import chatgptPng from '../assets/llms/chatgpt.png';
-import claudePng from '../assets/llms/claude.png';
-import geminiPng from '../assets/llms/gemini.png';
-import perplexityPng from '../assets/llms/perplexity.png';
+import chatgptPng from '../assets/llms/chatgpt.webp';
+import claudePng from '../assets/llms/claude.webp';
+import geminiPng from '../assets/llms/gemini.webp';
+import perplexityPng from '../assets/llms/perplexity.webp';
 
 interface PricingPageProps {
   onOpenSubmit: (plan?: 'free' | 'free_relaunch' | 'verified_launch' | 'lifetime' | 'monthly_pro') => void;

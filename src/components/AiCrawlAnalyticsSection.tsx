@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useId, useRef } from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
-import chatgptPng from '../assets/llms/chatgpt.png';
-import googlePng from '../assets/llms/google.png';
-import bingPng from '../assets/llms/bing.png';
-import claudePng from '../assets/llms/claude.png';
-import perplexityPng from '../assets/llms/perplexity.png';
+import chatgptPng from '../assets/llms/chatgpt.webp';
+import googlePng from '../assets/llms/google.webp';
+import bingPng from '../assets/llms/bing.webp';
+import claudePng from '../assets/llms/claude.webp';
+import perplexityPng from '../assets/llms/perplexity.webp';
 import {
   fetchAiCrawlTelemetry,
   DEFAULT_AI_CRAWL_TELEMETRY,
