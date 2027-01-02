@@ -22,6 +22,7 @@ interface WorkerAssetsBinding {
 export interface Env {
   ASSETS: WorkerAssetsBinding;
   OPENAI_API_KEY?: string;
+  AHREFS_API_KEY?: string;
   SUPABASE_URL?: string;
   VITE_SUPABASE_URL?: string;
   NEXT_PUBLIC_SUPABASE_URL?: string;
@@ -40,13 +41,16 @@ const AI_BOT_RE =
   /chatgpt-user|gptbot|claudebot|claude-web|perplexitybot|google-extended|deepseek|bytespider|applebot/i;
 
 const NOINDEX_PATH_RE =
-  /^\/(accept(\/.*)?|profile|payment-success|payment\/success|badge(\/.*)?)$/;
+  /^\/(accept(\/.*)?|profile|payment-success|payment\/success|directory-submission\/(dashboard|checkout(\/success)?)|badge(\/.*)?)$/;
 
 const SPA_REWRITE_PATHS = new Set([
   '/profile',
   '/payment-success',
   '/payment/success',
   '/accept',
+  '/directory-submission/dashboard',
+  '/directory-submission/checkout',
+  '/directory-submission/checkout/success',
 ]);
 
 function getSupabaseConfig(env: Env): {
@@ -79,7 +83,11 @@ function jsonResponse(
   });
 }
 
-function applySecurityAndSeoHeaders(res: Response, pathname: string): Response {
+function applySecurityAndSeoHeaders(
+  res: Response,
+  pathname: string,
+  forceNoIndex = false
+): Response {
   const headers = new Headers(res.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'SAMEORIGIN');
@@ -91,7 +99,7 @@ function applySecurityAndSeoHeaders(res: Response, pathname: string): Response {
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   headers.set('Content-Security-Policy', "frame-ancestors 'self';");
 
-  if (NOINDEX_PATH_RE.test(pathname)) {
+  if (forceNoIndex || NOINDEX_PATH_RE.test(pathname)) {
     headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
   }
 
@@ -106,6 +114,123 @@ function applySecurityAndSeoHeaders(res: Response, pathname: string): Response {
     statusText: res.statusText,
     headers,
   });
+}
+
+async function handleDomainRating(request: Request, env: Env): Promise<Response> {
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405, corsHeaders);
+  }
+
+  const rawTarget = (new URL(request.url).searchParams.get('domain') || '').trim().toLowerCase();
+  const withScheme = /^https?:\/\//i.test(rawTarget) ? rawTarget : `https://${rawTarget}`;
+  let domain = '';
+  try {
+    const host = new URL(withScheme).hostname.replace(/^www\./, '');
+    if (host && host.includes('.')) domain = host;
+  } catch {
+    domain = '';
+  }
+
+  if (!domain) {
+    return jsonResponse({ error: 'A valid domain query parameter is required.' }, 400, corsHeaders);
+  }
+
+  const apiKey = env.AHREFS_API_KEY?.trim();
+  if (!apiKey) {
+    return jsonResponse(
+      {
+        configured: false,
+        domain,
+        dr: null,
+        ahrefsRank: null,
+        source: null,
+        message: 'AHREFS_API_KEY is not configured yet.',
+      },
+      200,
+      { ...corsHeaders, 'Cache-Control': 'no-store' }
+    );
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const ahrefsUrl = `https://api.ahrefs.com/v3/site-explorer/domain-rating?target=${encodeURIComponent(domain)}&date=${today}`;
+
+  try {
+    const response = await fetch(ahrefsUrl, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        Accept: 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      return jsonResponse(
+        {
+          configured: true,
+          domain,
+          dr: null,
+          ahrefsRank: null,
+          source: 'ahrefs',
+          error: `Ahrefs API returned ${response.status}`,
+          details: errorText.slice(0, 300),
+        },
+        response.status,
+        corsHeaders
+      );
+    }
+
+    const payload = (await response.json()) as {
+      domain_rating?: { domain_rating?: number; ahrefs_rank?: number };
+    };
+
+    const dr =
+      typeof payload?.domain_rating?.domain_rating === 'number'
+        ? payload.domain_rating.domain_rating
+        : null;
+    const ahrefsRank =
+      typeof payload?.domain_rating?.ahrefs_rank === 'number'
+        ? payload.domain_rating.ahrefs_rank
+        : null;
+
+    return jsonResponse(
+      {
+        configured: true,
+        domain,
+        dr,
+        ahrefsRank,
+        source: 'ahrefs',
+        checkedAt: new Date().toISOString(),
+      },
+      200,
+      {
+        ...corsHeaders,
+        'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600',
+      }
+    );
+  } catch (err) {
+    return jsonResponse(
+      {
+        configured: true,
+        domain,
+        dr: null,
+        ahrefsRank: null,
+        source: 'ahrefs',
+        error: err instanceof Error ? err.message : 'Failed to reach Ahrefs API',
+      },
+      502,
+      corsHeaders
+    );
+  }
 }
 
 async function handleVerifyBadge(request: Request): Promise<Response> {
@@ -541,6 +666,9 @@ export default {
     if (pathname === '/api/verify-badge') {
       return handleVerifyBadge(request);
     }
+    if (pathname === '/api/domain-rating') {
+      return handleDomainRating(request, env);
+    }
     if (pathname === '/api/autofill-submission') {
       return handleAutofill(request, env);
     }
@@ -566,6 +694,14 @@ export default {
         new Response('Not Found', { status: 404 }),
         pathname
       );
+    }
+
+    // 2.5 Dedicated client portal subdomain (portal.topsaas.space)
+    // Serve the SPA shell for every non-asset/non-API path with strict noindex.
+    if (url.hostname === 'portal.topsaas.space') {
+      const rootReq = new Request(new URL('/', url.origin), request);
+      const assetRes = await env.ASSETS.fetch(rootReq);
+      return applySecurityAndSeoHeaders(assetRes, pathname, true);
     }
 
     // 3. SPA client-only routes rewritten to root index.html (200 OK, noindex)

@@ -48,6 +48,7 @@ const loadLlmsTxtGeneratorPage = () => import('./components/LlmsTxtGeneratorPage
 const loadDirectorySubmissionPage = () => import('./components/DirectorySubmissionPage');
 const loadDirectorySubmissionCheckoutPage = () => import('./components/DirectorySubmissionCheckoutPage');
 const loadDirectorySubmissionSuccessPage = () => import('./components/DirectorySubmissionSuccessPage');
+const loadDirectorySubmissionDashboardPage = () => import('./components/DirectorySubmissionDashboardPage');
 const loadAnalyticsPage = () => import('./components/AnalyticsPage');
 const loadBlogListPage = () => import('./components/BlogListPage');
 const loadBlogDetailPage = () => import('./components/BlogDetailPage');
@@ -75,6 +76,7 @@ const LlmsTxtGeneratorPage = React.lazy(() => loadLlmsTxtGeneratorPage().then((m
 const DirectorySubmissionPage = React.lazy(() => loadDirectorySubmissionPage().then((m) => ({ default: m.DirectorySubmissionPage })));
 const DirectorySubmissionCheckoutPage = React.lazy(() => loadDirectorySubmissionCheckoutPage().then((m) => ({ default: m.DirectorySubmissionCheckoutPage })));
 const DirectorySubmissionSuccessPage = React.lazy(() => loadDirectorySubmissionSuccessPage().then((m) => ({ default: m.DirectorySubmissionSuccessPage })));
+const DirectorySubmissionDashboardPage = React.lazy(() => loadDirectorySubmissionDashboardPage().then((m) => ({ default: m.DirectorySubmissionDashboardPage })));
 const AnalyticsPage = React.lazy(() => loadAnalyticsPage().then((m) => ({ default: m.AnalyticsPage })));
 const BlogListPage = React.lazy(() => loadBlogListPage().then((m) => ({ default: m.BlogListPage })));
 const BlogDetailPage = React.lazy(() => loadBlogDetailPage().then((m) => ({ default: m.BlogDetailPage })));
@@ -276,9 +278,16 @@ function unmarkSubmissionDeleted(idOrUrl: string) {
 }
 
 export default function App() {
+  const isPortalHost =
+    typeof window !== 'undefined' &&
+    window.location.hostname.toLowerCase() === 'portal.topsaas.space';
+
   // Navigation / Route state (/ vs /accept)
   const [currentRoute, setCurrentRoute] = useState<string>(() => {
     if (typeof window !== 'undefined') {
+      if (window.location.hostname.toLowerCase() === 'portal.topsaas.space') {
+        return '/directory-submission/dashboard';
+      }
       const path = window.location.pathname;
       const hash = window.location.hash;
       if (/^\/opensource\//.test(path)) {
@@ -349,6 +358,13 @@ export default function App() {
       }
       if (path === '/llms-txt-generator' || hash === '#llms-txt-generator' || hash === '#/llms-txt-generator') {
         return '/llms-txt-generator';
+      }
+      if (
+        path === '/directory-submission/dashboard' ||
+        hash === '#/directory-submission/dashboard' ||
+        hash === '#directory-submission/dashboard'
+      ) {
+        return '/directory-submission/dashboard';
       }
       if (
         path === '/directory-submission/checkout/success' ||
@@ -695,6 +711,7 @@ export default function App() {
             : currentRoute === '/mrr-calculator'
               ? 'mrr-calculator'
               : currentRoute === '/directory-submission' ||
+                  currentRoute === '/directory-submission/dashboard' ||
                   currentRoute === '/directory-submission/checkout' ||
                   currentRoute === '/directory-submission/checkout/success'
                 ? 'directory-submission'
@@ -1498,13 +1515,56 @@ export default function App() {
     }
   }, [currentRoute, productRouteId, products]);
 
+  // Mark visitors arriving via any /directory-submission* page (or portal.topsaas.space)
+  // so their account & Systeme.io contact get tagged 'directory_submission' separately.
+  useEffect(() => {
+    try {
+      if (isPortalHost || currentRoute.startsWith('/directory-submission')) {
+        localStorage.setItem('topsaas_signup_tag', 'directory_submission');
+      }
+    } catch { }
+  }, [currentRoute, isPortalHost]);
+
   // Auth: listen for session changes, get initial session, and save profile
   useEffect(() => {
+    const restoreAuthReturnRoute = () => {
+      try {
+        const returnTo = localStorage.getItem('topsaas_auth_return_to');
+        if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')) {
+          localStorage.removeItem('topsaas_auth_return_to');
+          const currentPath = window.location.pathname + window.location.search;
+          if (currentPath !== returnTo) {
+            window.history.replaceState(null, '', returnTo);
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }
+        }
+      } catch { }
+    };
+
+    const isDirectorySubmissionFlow = () => {
+      try {
+        return (
+          window.location.hostname.toLowerCase() === 'portal.topsaas.space' ||
+          window.location.pathname.startsWith('/directory-submission') ||
+          localStorage.getItem('topsaas_signup_tag') === 'directory_submission'
+        );
+      } catch {
+        return false;
+      }
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setAuthLoaded(true);
       if (session?.user) {
+        restoreAuthReturnRoute();
         saveUserProfile(session.user);
+        if (isDirectorySubmissionFlow()) {
+          supabase.rpc('tag_directory_submission_user').then(
+            () => {},
+            () => {}
+          );
+        }
         window.revstats?.('signup', {
           user_id: session.user.id,
           email: session.user.email,
@@ -1518,7 +1578,17 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
       if (session?.user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
+        if (event === 'SIGNED_IN') {
+          restoreAuthReturnRoute();
+        }
+        const fromDirSub = isDirectorySubmissionFlow();
         saveUserProfile(session.user);
+        if (fromDirSub) {
+          supabase.rpc('tag_directory_submission_user').then(
+            () => {},
+            () => {}
+          );
+        }
         window.revstats?.('signup', {
           user_id: session.user.id,
           email: session.user.email,
@@ -1526,19 +1596,21 @@ export default function App() {
         });
         if (event === 'SIGNED_IN') {
           window.revstats?.('goal', 'signup_completed');
-          const syncKey = `topsaas_systeme_synced_${session.user.id}`;
+          const syncKey = fromDirSub
+            ? `topsaas_systeme_dirsub_synced_${session.user.id}`
+            : `topsaas_systeme_synced_${session.user.id}`;
           const alreadySynced = typeof window !== 'undefined' && localStorage.getItem(syncKey) === '1';
           const optedIn =
             typeof window === 'undefined' ||
             localStorage.getItem('topsaas_newsletter_opt_in') !== '0';
-          if (!alreadySynced && optedIn && session.user.email) {
+          if (!alreadySynced && (fromDirSub || optedIn) && session.user.email) {
             if (typeof window !== 'undefined') {
               try { localStorage.setItem(syncKey, '1'); } catch { }
             }
             supabase.functions
               .invoke('sync-systeme-contact', {
                 body: {
-                  action: 'signup',
+                  action: fromDirSub ? 'directory_submission' : 'signup',
                   email: session.user.email,
                   fullName:
                     session.user.user_metadata?.full_name ||
@@ -1759,6 +1831,16 @@ export default function App() {
     setIsSignInModalOpen(false);
     try {
       localStorage.setItem('topsaas_newsletter_opt_in', subscribeToUpdates ? '1' : '0');
+      const returnPath = window.location.pathname + window.location.search;
+      if (returnPath && returnPath !== '/') {
+        localStorage.setItem('topsaas_auth_return_to', returnPath);
+      }
+      if (
+        window.location.hostname.toLowerCase() === 'portal.topsaas.space' ||
+        window.location.pathname.startsWith('/directory-submission')
+      ) {
+        localStorage.setItem('topsaas_signup_tag', 'directory_submission');
+      }
     } catch { }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -3894,6 +3976,36 @@ export default function App() {
     </div>
   );
 
+  // Standalone landing page chrome (no left or right side rails)
+  const renderStandaloneChrome = (
+    page: React.ReactNode,
+    fallback?: React.ReactNode
+  ) => (
+    <div className={`min-h-screen bg-surface text-neutral-900 flex flex-col justify-between selection:bg-mint-500/20 selection:text-neutral-900 font-sans pb-0 ${promoRootClass}`}>
+      {christmasPromoBanner}
+      {globalHeader}
+      <div id="main-content" tabIndex={-1} className="w-full flex-1 focus:outline-hidden">
+        <React.Suspense fallback={fallback ?? <SkeletonMrrCalculator />}>
+          {page}
+        </React.Suspense>
+      </div>
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <RichFooter
+          totalProducts={directoryProducts.length}
+          products={directoryProducts}
+          soundEnabled={soundEnabled}
+          onOpenSubmit={handleOpenSubmit}
+          onSelectCategory={setSelectedCategory}
+          onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
+          onOpenPrivacy={() => handleNavigateLegal('privacy')}
+          onOpenTerms={() => handleNavigateLegal('terms')}
+          onOpenPricing={handleOpenPricing}
+        />
+      </div>
+      {globalModals}
+    </div>
+  );
+
   // 0. PAYMENT SUCCESS ROUTE (/payment-success)
   if (currentRoute === '/payment-success') {
     return renderDirectoryRailsChrome(
@@ -4684,8 +4796,35 @@ export default function App() {
   }
 
   // 1.093 DIRECTORY SUBMISSION CHECKOUT SUCCESS ROUTE (/directory-submission/checkout/success)
+  if (isPortalHost || currentRoute === '/directory-submission/dashboard') {
+    return (
+      <>
+        <React.Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-neutral-100/60">
+              <Loader2 className="h-6 w-6 animate-spin text-neutral-400" />
+            </div>
+          }
+        >
+          <DirectorySubmissionDashboardPage
+            soundEnabled={soundEnabled}
+            authLoaded={authLoaded}
+            userEmail={user?.email ?? null}
+            isAdmin={isAdmin}
+            onSignInRequest={() => setIsSignInModalOpen(true)}
+          />
+        </React.Suspense>
+        <SignInModal
+          isOpen={isSignInModalOpen}
+          onClose={() => setIsSignInModalOpen(false)}
+          onSignIn={handleSignIn}
+        />
+      </>
+    );
+  }
+
   if (currentRoute === '/directory-submission/checkout/success') {
-    return renderDirectoryRailsChrome(
+    return renderStandaloneChrome(
       <DirectorySubmissionSuccessPage soundEnabled={soundEnabled} />,
       <SkeletonMrrCalculator />
     );
@@ -4693,15 +4832,19 @@ export default function App() {
 
   // 1.094 DIRECTORY SUBMISSION CHECKOUT ROUTE (/directory-submission/checkout)
   if (currentRoute === '/directory-submission/checkout') {
-    return renderDirectoryRailsChrome(
-      <DirectorySubmissionCheckoutPage soundEnabled={soundEnabled} userEmail={user?.email ?? null} />,
+    return renderStandaloneChrome(
+      <DirectorySubmissionCheckoutPage
+        soundEnabled={soundEnabled}
+        userEmail={user?.email ?? null}
+        onSignInRequest={() => setIsSignInModalOpen(true)}
+      />,
       <SkeletonMrrCalculator />
     );
   }
 
   // 1.095 DIRECTORY SUBMISSION SERVICE ROUTE (/directory-submission)
   if (currentRoute === '/directory-submission') {
-    return renderDirectoryRailsChrome(
+    return renderStandaloneChrome(
       <DirectorySubmissionPage soundEnabled={soundEnabled} />,
       <SkeletonMrrCalculator />
     );

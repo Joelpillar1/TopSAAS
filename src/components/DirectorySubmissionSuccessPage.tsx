@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import {
+  confirmDirectorySubmissionOrderPaid,
   loadDirectorySubmissionOrder,
   updateDirectorySubmissionOrderStatus,
-  type DirectorySubmissionOrder,
 } from '../utils/db';
 import { navigateTo } from '../utils/nav';
 import { playSound } from '../utils/sound';
@@ -12,7 +12,16 @@ interface DirectorySubmissionSuccessPageProps {
   soundEnabled: boolean;
 }
 
-const planLabel = (order: DirectorySubmissionOrder): string => {
+interface ReceiptSummary {
+  id: string;
+  productUrl: string;
+  productName?: string;
+  email: string;
+  directoryCount: number;
+  totalCents: number;
+}
+
+const planLabel = (order: ReceiptSummary): string => {
   if (order.totalCents >= 5900 || order.directoryCount >= 50) return 'Growth · 50 directories';
   if (order.totalCents >= 3900 || order.directoryCount >= 30) return 'Starter · 30 directories';
   return `${order.directoryCount} directories`;
@@ -21,7 +30,7 @@ const planLabel = (order: DirectorySubmissionOrder): string => {
 export const DirectorySubmissionSuccessPage: React.FC<DirectorySubmissionSuccessPageProps> = ({
   soundEnabled,
 }) => {
-  const [order, setOrder] = useState<DirectorySubmissionOrder | null>(null);
+  const [order, setOrder] = useState<ReceiptSummary | null>(null);
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
@@ -38,10 +47,16 @@ export const DirectorySubmissionSuccessPage: React.FC<DirectorySubmissionSuccess
     const orderId = new URLSearchParams(window.location.search).get('order');
     (async () => {
       if (orderId) {
-        // Whop returns here only after a successful payment, so mark the order paid.
-        await updateDirectorySubmissionOrderStatus(orderId, 'paid');
-        const loaded = await loadDirectorySubmissionOrder(orderId);
-        if (alive) setOrder(loaded);
+        // Preferred RLS-safe RPC: marks pending order paid and returns minimal receipt.
+        const receipt = await confirmDirectorySubmissionOrderPaid(orderId);
+        if (receipt) {
+          if (alive) setOrder(receipt);
+        } else {
+          // Fallback before migration 059 is applied.
+          await updateDirectorySubmissionOrderStatus(orderId, 'paid');
+          const loaded = await loadDirectorySubmissionOrder(orderId);
+          if (alive && loaded) setOrder(loaded);
+        }
       }
       if (alive) setChecking(false);
     })();
@@ -98,10 +113,38 @@ export const DirectorySubmissionSuccessPage: React.FC<DirectorySubmissionSuccess
           </div>
         ) : null}
 
+        {order && (() => {
+          const isLocal =
+            typeof window !== 'undefined' &&
+            (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+          const portalHref = isLocal
+            ? `/directory-submission/dashboard?order=${order.id}`
+            : `https://portal.topsaas.space/?order=${order.id}`;
+          return (
+            <a
+              href={portalHref}
+              onClick={(e) => {
+                if (!isLocal) return;
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                playSound('click', soundEnabled);
+                navigateTo(portalHref);
+              }}
+              className="btn-primary btn-cta mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white cursor-pointer"
+            >
+              <span>Open live tracking dashboard</span>
+            </a>
+          );
+        })()}
+
         <a
           href="/directory-submission"
           onClick={goToSubmission}
-          className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-ink-950 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-ink-800 cursor-pointer"
+          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors cursor-pointer ${
+            order
+              ? 'mt-2.5 border border-neutral-200 bg-surface text-neutral-800 hover:bg-neutral-100'
+              : 'mt-5 bg-ink-950 text-white hover:bg-ink-800'
+          }`}
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to directory submission</span>

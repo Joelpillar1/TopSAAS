@@ -115,7 +115,7 @@ const ActiveSponsorCard: React.FC<{
           handleClick();
         }
       }}
-      className="group flex w-full items-center gap-3 rounded-[20px] bg-surface px-3 py-3 text-left shadow-2xs card-tray-hover cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      className="group flex w-full items-center gap-3 rounded-[18px] bg-surface px-3.5 py-3 text-left shadow-2xs card-tray-hover cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <ProductLogo
         src={logoSrc}
@@ -169,7 +169,7 @@ const RailOpenSlotCard: React.FC<{
           handleClick();
         }
       }}
-      className="group flex w-full items-center gap-3 rounded-[20px] px-3 py-3 text-left card-tray-hover cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+      className="group flex w-full items-center gap-3 rounded-[18px] px-3.5 py-3 text-left card-tray-hover cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-surface text-neutral-500 shadow-2xs transition-colors group-hover:text-neutral-950">
         <Plus className="h-5 w-5 stroke-[1.5]" />
@@ -515,11 +515,11 @@ export const HeroSponsorRails: React.FC<HeroSponsorRailsProps> = ({
           aria-label="Launch offer, sponsors and highlights"
           className="hidden xl:flex flex-col w-[280px] min-[1380px]:w-[300px] 2xl:w-[340px] shrink-0 sticky top-[var(--promo-banner-offset,0px)] -mt-2 self-start h-[calc(100vh-var(--promo-banner-offset,0px))] xl:bg-surface"
         >
-          <div className="flex flex-1 min-h-0 flex-col gap-3 overflow-y-auto scrollbar-none py-4 pl-4 pr-4">
+          <div className="flex flex-1 min-h-0 flex-col gap-4 overflow-y-auto scrollbar-none py-5 px-5">
             {isLoading ? (
               <SkeletonAdCard />
             ) : (
-              <div className="flex flex-col gap-1.5 rounded-3xl bg-neutral-100 p-1.5">
+              <div className="flex flex-col gap-2.5 rounded-3xl bg-neutral-100 p-3">
                 {activeSponsors.slice(0, 3).map((sponsor) => (
                   <ActiveSponsorCard
                     key={`rail-sponsor-${sponsor.id}`}

@@ -3005,6 +3005,117 @@ export async function loadDirectorySubmissionOrder(id: string): Promise<Director
   }
 }
 
+export async function loadDirectorySubmissionOrdersByEmail(
+  email: string
+): Promise<DirectorySubmissionOrder[]> {
+  const clean = email.trim().toLowerCase();
+  if (!clean) return [];
+  try {
+    const { data, error } = await supabase
+      .from('directory_submission_orders')
+      .select('*')
+      .ilike('email', clean)
+      .order('created_at', { ascending: false });
+    if (error || !data) return [];
+    return (data as unknown as Record<string, unknown>[]).map(mapDirectorySubmissionOrder);
+  } catch {
+    return [];
+  }
+}
+
+export type DirectorySubmissionItemStatus =
+  | 'queued'
+  | 'submitted'
+  | 'in_review'
+  | 'live'
+  | 'declined';
+
+export interface DirectorySubmissionItem {
+  id?: string;
+  orderId: string;
+  directorySlug: string;
+  status: DirectorySubmissionItemStatus;
+  liveUrl?: string;
+  proofUrl?: string;
+  note?: string;
+  updatedAt: number;
+}
+
+const VALID_ITEM_STATUSES = new Set<DirectorySubmissionItemStatus>([
+  'queued',
+  'submitted',
+  'in_review',
+  'live',
+  'declined',
+]);
+
+const mapDirectorySubmissionItem = (row: Record<string, unknown>): DirectorySubmissionItem => {
+  const rawStatus = String(row.status || 'queued') as DirectorySubmissionItemStatus;
+  return {
+    id: row.id ? String(row.id) : undefined,
+    orderId: String(row.order_id || ''),
+    directorySlug: String(row.directory_slug || ''),
+    status: VALID_ITEM_STATUSES.has(rawStatus) ? rawStatus : 'queued',
+    liveUrl: (row.live_url as string) || undefined,
+    proofUrl: (row.proof_url as string) || undefined,
+    note: (row.note as string) || undefined,
+    updatedAt: row.updated_at ? new Date(String(row.updated_at)).getTime() : Date.now(),
+  };
+};
+
+export async function loadDirectorySubmissionItems(
+  orderId: string
+): Promise<{ items: DirectorySubmissionItem[]; tableReady: boolean }> {
+  try {
+    const { data, error } = await supabase
+      .from('directory_submission_items')
+      .select('*')
+      .eq('order_id', orderId);
+    if (error) {
+      return { items: [], tableReady: false };
+    }
+    const items = ((data || []) as unknown as Record<string, unknown>[]).map(
+      mapDirectorySubmissionItem
+    );
+    return { items, tableReady: true };
+  } catch {
+    return { items: [], tableReady: false };
+  }
+}
+
+export async function upsertDirectorySubmissionItem(item: {
+  orderId: string;
+  directorySlug: string;
+  status: DirectorySubmissionItemStatus;
+  liveUrl?: string;
+  proofUrl?: string;
+  note?: string;
+}): Promise<{ ok: boolean; error?: string; item?: DirectorySubmissionItem }> {
+  try {
+    const payload = {
+      order_id: item.orderId,
+      directory_slug: item.directorySlug,
+      status: item.status,
+      live_url: item.liveUrl?.trim() || null,
+      proof_url: item.proofUrl?.trim() || null,
+      note: item.note?.trim() || null,
+      updated_at: new Date().toISOString(),
+    };
+    const { data, error } = await supabase
+      .from('directory_submission_items')
+      .upsert(payload, { onConflict: 'order_id,directory_slug' })
+      .select('*')
+      .single();
+    if (error) return { ok: false, error: error.message };
+    return {
+      ok: true,
+      item: data ? mapDirectorySubmissionItem(data as unknown as Record<string, unknown>) : undefined,
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Unknown error' };
+  }
+}
+
 export async function updateDirectorySubmissionOrderStatus(
   orderId: string,
   status: DirectorySubmissionOrderStatus
@@ -3021,6 +3132,40 @@ export async function updateDirectorySubmissionOrderStatus(
   }
 }
 
+export async function confirmDirectorySubmissionOrderPaid(
+  orderId: string
+): Promise<{
+  id: string;
+  productUrl: string;
+  productName?: string;
+  email: string;
+  directoryCount: number;
+  totalCents: number;
+  status: DirectorySubmissionOrderStatus;
+} | null> {
+  invalidateCache('directory_submission_orders');
+  try {
+    const { data, error } = await supabase.rpc('confirm_directory_submission_order_paid', {
+      p_order_id: orderId,
+    });
+    if (!error && Array.isArray(data) && data[0]) {
+      const row = data[0] as Record<string, unknown>;
+      return {
+        id: String(row.id),
+        productUrl: String(row.product_url || ''),
+        productName: (row.product_name as string) || undefined,
+        email: String(row.email || ''),
+        directoryCount: Number(row.directory_count) || 0,
+        totalCents: Number(row.total_cents) || 0,
+        status: row.status === 'paid' ? 'paid' : 'pending_payment',
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function createDirectorySubmissionOrder(order: {
   productUrl: string;
   productName?: string;
@@ -3034,6 +3179,26 @@ export async function createDirectorySubmissionOrder(order: {
   totalCents: number;
 }): Promise<{ ok: boolean; orderId?: string; error?: string }> {
   try {
+    // Preferred path (works under strict RLS even for guest checkout).
+    const rpcRes = await supabase.rpc('create_directory_submission_order', {
+      p_product_url: order.productUrl,
+      p_product_name: order.productName || null,
+      p_contact_name: order.contactName || null,
+      p_email: order.email,
+      p_tagline: order.tagline || null,
+      p_description: order.description || null,
+      p_website_permission: Boolean(order.websitePermission),
+      p_directory_slugs: order.directorySlugs,
+      p_unit_price_cents: order.unitPriceCents,
+      p_total_cents: order.totalCents,
+    });
+
+    if (!rpcRes.error && rpcRes.data) {
+      invalidateCache('directory_submission_orders');
+      return { ok: true, orderId: String(rpcRes.data) };
+    }
+
+    // Fallback before migration 059 is applied.
     const { data, error } = await supabase
       .from('directory_submission_orders')
       .insert({

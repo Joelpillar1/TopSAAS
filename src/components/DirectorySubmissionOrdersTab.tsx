@@ -2,22 +2,212 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Copy,
   ExternalLink,
   Globe,
+  Link2,
+  ListChecks,
+  Loader2,
   Mail,
   RefreshCw,
+  Save,
   Search,
   User,
 } from 'lucide-react';
 import {
+  loadDirectorySubmissionItems,
   loadDirectorySubmissionOrders,
   updateDirectorySubmissionOrderStatus,
+  upsertDirectorySubmissionItem,
+  type DirectorySubmissionItem,
+  type DirectorySubmissionItemStatus,
   type DirectorySubmissionOrder,
   type DirectorySubmissionOrderStatus,
 } from '../utils/db';
+import { DIRECTORIES } from '../data/directories';
 import { playSound } from '../utils/sound';
+
+const DIRECTORY_NAMES = new Map(DIRECTORIES.map((d) => [d.slug, d.name]));
+
+const TRACKER_STATUS_OPTIONS: { value: DirectorySubmissionItemStatus; label: string }[] = [
+  { value: 'queued', label: 'Queued' },
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'in_review', label: 'In review' },
+  { value: 'live', label: 'Live' },
+  { value: 'declined', label: 'Declined' },
+];
+
+interface DraftItemState {
+  status: DirectorySubmissionItemStatus;
+  liveUrl: string;
+  proofUrl: string;
+  note: string;
+}
+
+const OrderTrackerEditor: React.FC<{
+  order: DirectorySubmissionOrder;
+  soundEnabled: boolean;
+}> = ({ order, soundEnabled }) => {
+  const [loading, setLoading] = useState(true);
+  const [drafts, setDrafts] = useState<Record<string, DraftItemState>>({});
+  const [savingSlug, setSavingSlug] = useState<string | null>(null);
+  const [savedSlug, setSavedSlug] = useState<string | null>(null);
+  const [editorError, setEditorError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setLoading(true);
+      const res = await loadDirectorySubmissionItems(order.id);
+      if (!alive) return;
+      const bySlug = new Map<string, DirectorySubmissionItem>(
+        res.items.map((i) => [i.directorySlug, i])
+      );
+      const initial: Record<string, DraftItemState> = {};
+      for (const slug of order.directorySlugs) {
+        const existing = bySlug.get(slug);
+        initial[slug] = {
+          status: existing?.status ?? 'queued',
+          liveUrl: existing?.liveUrl ?? '',
+          proofUrl: existing?.proofUrl ?? '',
+          note: existing?.note ?? '',
+        };
+      }
+      setDrafts(initial);
+      setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [order.id, order.directorySlugs]);
+
+  const updateField = (slug: string, patch: Partial<DraftItemState>) => {
+    setDrafts((prev) => ({
+      ...prev,
+      [slug]: {
+        ...(prev[slug] ?? { status: 'queued', liveUrl: '', proofUrl: '', note: '' }),
+        ...patch,
+      },
+    }));
+  };
+
+  const handleSave = async (slug: string) => {
+    const draft = drafts[slug];
+    if (!draft) return;
+    setSavingSlug(slug);
+    setEditorError(null);
+    playSound('click', soundEnabled);
+    const res = await upsertDirectorySubmissionItem({
+      orderId: order.id,
+      directorySlug: slug,
+      status: draft.status,
+      liveUrl: draft.liveUrl,
+      proofUrl: draft.proofUrl,
+      note: draft.note,
+    });
+    setSavingSlug(null);
+    if (!res.ok) {
+      setEditorError(res.error || 'Could not save update. Please check your connection and try again.');
+      return;
+    }
+    setSavedSlug(slug);
+    window.setTimeout(() => setSavedSlug((s) => (s === slug ? null : s)), 1600);
+    playSound('success', soundEnabled);
+  };
+
+  if (loading) {
+    return (
+      <div className="mt-3 flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-4 text-xs text-neutral-500">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        <span>Loading tracker items...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-3 space-y-2.5 rounded-xl border border-neutral-200 bg-neutral-100/50 p-3">
+      {editorError && (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
+          {editorError}
+        </p>
+      )}
+      {order.directorySlugs.length === 0 ? (
+        <p className="text-xs text-neutral-500">No directories attached to this order.</p>
+      ) : (
+        <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+          {order.directorySlugs.map((slug) => {
+            const draft = drafts[slug] ?? { status: 'queued', liveUrl: '', proofUrl: '', note: '' };
+            const isSaving = savingSlug === slug;
+            const isSaved = savedSlug === slug;
+            return (
+              <div
+                key={slug}
+                className="grid gap-2 rounded-lg border border-neutral-200 bg-surface p-2.5 sm:grid-cols-12 sm:items-center"
+              >
+                <div className="min-w-0 sm:col-span-2">
+                  <p className="truncate text-xs font-bold text-neutral-950">
+                    {DIRECTORY_NAMES.get(slug) || slug}
+                  </p>
+                </div>
+                <select
+                  value={draft.status}
+                  onChange={(e) =>
+                    updateField(slug, { status: e.target.value as DirectorySubmissionItemStatus })
+                  }
+                  className="h-8 rounded-lg border border-neutral-200 bg-surface px-2 text-[11px] font-semibold text-neutral-800 sm:col-span-2"
+                >
+                  {TRACKER_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="url"
+                  value={draft.liveUrl}
+                  onChange={(e) => updateField(slug, { liveUrl: e.target.value })}
+                  placeholder="Live listing URL"
+                  className="h-8 rounded-lg border border-neutral-200 bg-surface px-2 text-[11px] text-neutral-900 placeholder:text-neutral-400 sm:col-span-3"
+                />
+                <input
+                  type="url"
+                  value={draft.proofUrl}
+                  onChange={(e) => updateField(slug, { proofUrl: e.target.value })}
+                  placeholder="Screenshot proof URL"
+                  className="h-8 rounded-lg border border-neutral-200 bg-surface px-2 text-[11px] text-neutral-900 placeholder:text-neutral-400 sm:col-span-2"
+                />
+                <input
+                  type="text"
+                  value={draft.note}
+                  onChange={(e) => updateField(slug, { note: e.target.value })}
+                  placeholder="Note for buyer"
+                  className="h-8 rounded-lg border border-neutral-200 bg-surface px-2 text-[11px] text-neutral-900 placeholder:text-neutral-400 sm:col-span-2"
+                />
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => handleSave(slug)}
+                  className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-ink-950 px-2.5 text-[11px] font-bold text-white transition-colors hover:bg-ink-800 cursor-pointer disabled:opacity-50 sm:col-span-1"
+                >
+                  {isSaving ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : isSaved ? (
+                    <Check className="h-3 w-3 text-emerald-400" />
+                  ) : (
+                    <Save className="h-3 w-3" />
+                  )}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface DirectorySubmissionOrdersTabProps {
   soundEnabled: boolean;
@@ -58,6 +248,8 @@ export const DirectorySubmissionOrdersTab: React.FC<DirectorySubmissionOrdersTab
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | DirectorySubmissionOrderStatus>('all');
   const [query, setQuery] = useState('');
@@ -121,6 +313,22 @@ export const DirectorySubmissionOrdersTab: React.FC<DirectorySubmissionOrdersTab
       playSound('click', soundEnabled);
     } catch {
       setError('Could not copy the details to your clipboard.');
+    }
+  };
+
+  const handleCopyClientLink = async (order: DirectorySubmissionOrder) => {
+    const isLocal =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const link = isLocal
+      ? `${window.location.origin}/directory-submission/dashboard?order=${order.id}`
+      : `https://portal.topsaas.space/?order=${order.id}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedLinkId(order.id);
+      window.setTimeout(() => setCopiedLinkId((id) => (id === order.id ? null : id)), 1600);
+      playSound('click', soundEnabled);
+    } catch {
+      setError('Could not copy the tracking link.');
     }
   };
 
@@ -227,6 +435,34 @@ export const DirectorySubmissionOrdersTab: React.FC<DirectorySubmissionOrdersTab
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <button
                       type="button"
+                      onClick={() => handleCopyClientLink(order)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 cursor-pointer"
+                    >
+                      {copiedLinkId === order.id ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Link2 className="h-3.5 w-3.5" />
+                      )}
+                      <span>{copiedLinkId === order.id ? 'Link copied' : 'Client link'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSound('click', soundEnabled);
+                        setExpandedOrderId((prev) => (prev === order.id ? null : order.id));
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 cursor-pointer"
+                    >
+                      <ListChecks className="h-3.5 w-3.5" />
+                      <span>Manage tracker</span>
+                      {expandedOrderId === order.id ? (
+                        <ChevronUp className="h-3 w-3" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleCopy(order)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 cursor-pointer"
                     >
@@ -313,6 +549,9 @@ export const DirectorySubmissionOrdersTab: React.FC<DirectorySubmissionOrdersTab
                     </dd>
                   </div>
                 </dl>
+                {expandedOrderId === order.id && (
+                  <OrderTrackerEditor order={order} soundEnabled={soundEnabled} />
+                )}
               </article>
             );
           })}

@@ -6,6 +6,7 @@ import { defineConfig, Plugin } from 'vite';
 import { generateBadgeSvg, BadgeStyle, BadgeTheme } from './src/utils/badgeSvg';
 import autofillHandler from './api/autofill-submission';
 import verifyBadgeHandler from './api/verify-badge';
+import domainRatingHandler from './api/domain-rating';
 import { handleMcpRequest } from './api/mcp';
 import { handleOAuthRequest } from './api/oauth';
 import { repoPrerenderPlugin } from './scripts/prerenderRepos';
@@ -28,6 +29,7 @@ function apiDevServerPlugin(): Plugin {
 
         const isAutofill = req.url && req.url.startsWith('/api/autofill-submission');
         const isVerifyBadge = req.url && req.url.startsWith('/api/verify-badge');
+        const isDomainRating = req.url && req.url.startsWith('/api/domain-rating');
         const isMcp = req.url && req.url.startsWith('/api/mcp');
         const isOAuth =
           req.url && (req.url.startsWith('/api/oauth') || req.url.startsWith('/.well-known/oauth-'));
@@ -67,7 +69,7 @@ function apiDevServerPlugin(): Plugin {
           return;
         }
 
-        if (isAutofill || isVerifyBadge) {
+        if (isAutofill || isVerifyBadge || isDomainRating) {
           let rawBody = '';
           req.on('data', (chunk) => {
             rawBody += chunk;
@@ -87,6 +89,10 @@ function apiDevServerPlugin(): Plugin {
 
             const wrappedRes = {
               statusCode: 200,
+              status(code: number) {
+                this.statusCode = code;
+                return this;
+              },
               setHeader(name: string, value: string) {
                 res.setHeader(name, value);
               },
@@ -104,6 +110,8 @@ function apiDevServerPlugin(): Plugin {
             try {
               if (isAutofill) {
                 await autofillHandler(req, wrappedRes);
+              } else if (isDomainRating) {
+                await domainRatingHandler(req, wrappedRes);
               } else {
                 await verifyBadgeHandler(req, wrappedRes);
               }

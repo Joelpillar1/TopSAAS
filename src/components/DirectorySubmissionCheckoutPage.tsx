@@ -33,6 +33,7 @@ import { playSound } from '../utils/sound';
 interface DirectorySubmissionCheckoutPageProps {
   soundEnabled: boolean;
   userEmail?: string | null;
+  onSignInRequest?: () => void;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -95,12 +96,20 @@ const plainInputClass =
 export const DirectorySubmissionCheckoutPage: React.FC<DirectorySubmissionCheckoutPageProps> = ({
   soundEnabled,
   userEmail = null,
+  onSignInRequest,
 }) => {
   const [planId, setPlanId] = useState<DirectorySubmissionPlanId>(() => readPlanFromUrl().id);
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState(userEmail || '');
   const [productName, setProductName] = useState('');
-  const [productUrl, setProductUrl] = useState('');
+  const [productUrl, setProductUrl] = useState(() => {
+    try {
+      const raw = new URLSearchParams(window.location.search).get('url');
+      return raw ? normalizeUrl(raw) : '';
+    } catch {
+      return '';
+    }
+  });
   const [tagline, setTagline] = useState('');
   const [description, setDescription] = useState('');
   const [websitePermission, setWebsitePermission] = useState(false);
@@ -391,6 +400,28 @@ export const DirectorySubmissionCheckoutPage: React.FC<DirectorySubmissionChecko
                     className={inputClass}
                   />
                 </div>
+                <span className="mt-1.5 block text-[11px] font-medium normal-case tracking-normal text-neutral-500">
+                  {userEmail ? (
+                    <>Use this same Google email to track progress in your dashboard.</>
+                  ) : (
+                    <>
+                      Use your Google email to track progress at{' '}
+                      <span className="font-semibold text-neutral-700">portal.topsaas.space</span>
+                      {onSignInRequest && (
+                        <>
+                          {' '}·{' '}
+                          <button
+                            type="button"
+                            onClick={onSignInRequest}
+                            className="font-bold text-blue-gradient hover:underline cursor-pointer"
+                          >
+                            Sign in with Google
+                          </button>
+                        </>
+                      )}
+                    </>
+                  )}
+                </span>
               </label>
             </div>
 

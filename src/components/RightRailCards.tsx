@@ -33,9 +33,9 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
   const topThree = products.slice(0, 3);
 
   return (
-    <div className="w-full shrink-0 rounded-3xl bg-neutral-100 p-1.5 text-left select-none">
+    <div className="w-full shrink-0 rounded-3xl bg-neutral-100 p-3 text-left select-none">
       {/* ── Top Header Bar ── */}
-      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
+      <div className="flex items-center justify-between px-1.5 pt-0.5 pb-2.5">
         <div className="flex items-center gap-1.5 min-w-0">
           <div className="flex h-5 w-5 xl:h-5.5 xl:w-5.5 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500 shrink-0">
             <Trophy className="h-3 w-3 xl:h-3.5 xl:w-3.5 stroke-[2.4]" />
@@ -52,11 +52,11 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
       </div>
 
       {/* ── Products List ── */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2.5">
         {isLoading ? (
           // Skeleton loading state
           Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-2.5 rounded-[20px] bg-surface px-2.5 py-2.5 shadow-2xs animate-pulse">
+            <div key={i} className="flex items-center gap-2.5 rounded-[18px] bg-surface px-3 py-2.5 shadow-2xs animate-pulse">
               <div className="h-6 w-6 rounded-full bg-neutral-200 shrink-0" />
               <div className="h-8 w-8 rounded-xl bg-neutral-200 shrink-0" />
               <div className="flex-1 space-y-1 min-w-0">
@@ -66,7 +66,7 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
             </div>
           ))
         ) : topThree.length === 0 ? (
-          <div className="rounded-[20px] bg-surface px-3 py-4 text-center shadow-2xs">
+          <div className="rounded-[18px] bg-surface px-3 py-4 text-center shadow-2xs">
             <p className="text-xs text-neutral-400 font-medium">
               No launches recorded last week.
             </p>
@@ -97,7 +97,7 @@ export const LastWeekTopThreeCard: React.FC<LastWeekTopThreeCardProps> = ({
                     onOpenProduct?.(product);
                   }
                 }}
-                className={`group flex items-center gap-2 rounded-[20px] px-2.5 py-2.5 shadow-2xs card-podium-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${rankGradient}`}
+                className={`group flex items-center gap-2 rounded-[18px] px-3 py-2.5 shadow-2xs card-podium-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${rankGradient}`}
               >
                 {/* Standard Ranking Coin Medal */}
                 <RankMedal
