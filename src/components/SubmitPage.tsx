@@ -5,7 +5,7 @@ import { Category, PricingModel, Product, ProductSocial, SUBMISSION_CATEGORIES, 
 import { getWebsiteFavicon } from '../utils/logo';
 import { playSound } from '../utils/sound';
 import { prepareRichText } from '../utils/richText';
-import { uploadScreenshotToStorage } from '../utils/storage';
+import { uploadScreenshotToStorage, ensureUploadedToR2 } from '../utils/storage';
 import { RichTextEditor } from './RichTextEditor';
 import { LaunchWeekSelector } from './LaunchWeekSelector';
 import { getWeekByNumber, getWeekInfo, getWeekNumber, getWeeklyLaunchCap, isProductInLaunchRound } from '../utils/weeks';
@@ -215,44 +215,6 @@ const duplicateListingMessage = (name?: string) =>
   name
     ? `"${name}" is already submitted or listed on TopSAAS. You cannot submit the same product twice unless you relaunch it.`
     : 'This website is already submitted or listed on TopSAAS. You cannot submit the same product twice unless you relaunch it.';
-
-/**
- * Read an image file and return a compressed data URL.
- * Logos are small PNGs; screenshots are downscaled JPEGs so a 10-image gallery stays light.
- */
-function processImageFile(
-  file: File,
-  opts: { maxSide: number; format: 'image/png' | 'image/jpeg'; quality?: number }
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith('image/')) {
-      reject(new Error('Choose an image file — PNG, JPG, SVG or WebP'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Could not read that file'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('That file could not be decoded as an image'));
-      img.onload = () => {
-        const scale = Math.min(1, opts.maxSide / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas is not supported in this browser'));
-          return;
-        }
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL(opts.format, opts.quality));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 interface SubmitPageProps {
   isSignedIn: boolean;
@@ -869,18 +831,24 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
   // ── Logo ──
   const applyLogoFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setBanner('Choose an image file — PNG, JPG, SVG or WebP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setBanner('Logo must be smaller than 5 MB.');
+      return;
+    }
     try {
-      // 1. Instantly process and set base64 preview for instant UI feedback
-      const dataUrl = await processImageFile(file, { maxSide: 256, format: 'image/png' });
-      set('logoDataUrl', dataUrl);
-      playSound('click', soundEnabled);
-
-      // 2. Upload to Supabase Storage CDN for permanent persistence and small payload
       const cleanPrefix = (form.name || 'product').toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 24) || 'product';
       const cdnUrl = await uploadScreenshotToStorage(file, `${cleanPrefix}-logo`);
-      if (cdnUrl) {
-        set('logoDataUrl', cdnUrl);
+      if (!cdnUrl) {
+        setBanner('Could not upload logo to Cloudflare R2. Please sign in and try again.');
+        playSound('error', soundEnabled);
+        return;
       }
+      set('logoDataUrl', cdnUrl);
+      playSound('click', soundEnabled);
     } catch (err) {
       setBanner(err instanceof Error ? err.message : 'Could not process that image.');
     }
@@ -897,14 +865,22 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
     const added: string[] = [];
     try {
       for (const file of Array.from(files).slice(0, remaining)) {
+        if (!file.type.startsWith('image/')) {
+          setBanner('Choose an image file — PNG, JPG, SVG or WebP.');
+          break;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+          setBanner('Each screenshot must be smaller than 8 MB.');
+          break;
+        }
         try {
-          // Attempt direct upload to Supabase storage to save egress & database size
           const storageUrl = await uploadScreenshotToStorage(file, form.name || 'product');
-          if (storageUrl) {
-            added.push(storageUrl);
-          } else {
-            added.push(await processImageFile(file, { maxSide: 1024, format: 'image/jpeg', quality: 0.72 }));
+          if (!storageUrl) {
+            setBanner('Could not upload screenshot to Cloudflare R2. Please sign in and try again.');
+            playSound('error', soundEnabled);
+            break;
           }
+          added.push(storageUrl);
         } catch (err) {
           setBanner(err instanceof Error ? err.message : 'Could not process that screenshot.');
           break;
@@ -940,12 +916,22 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
 
   // ── Founder Photo ──
   const applyFounderPhoto = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setBanner('Choose an image file — PNG, JPG, SVG or WebP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setBanner('Founder photo must be smaller than 5 MB.');
+      return;
+    }
     try {
-      const dataUrl = await processImageFile(file, { maxSide: 256, format: 'image/png' });
-      // Upload a public copy so the same photo can be reused on the founder's
-      // profile without bloating auth metadata with a base64 data URL.
       const cdnUrl = await uploadScreenshotToStorage(file, `founder-avatar-${userId || 'user'}`);
-      set('creatorAvatar', cdnUrl || dataUrl);
+      if (!cdnUrl) {
+        setBanner('Could not upload photo to Cloudflare R2. Please sign in and try again.');
+        playSound('error', soundEnabled);
+        return;
+      }
+      set('creatorAvatar', cdnUrl);
       playSound('click', soundEnabled);
     } catch (err) {
       setBanner(err instanceof Error ? err.message : 'Could not process photo.');
@@ -1280,14 +1266,47 @@ export const SubmitPage: React.FC<SubmitPageProps> = ({
         }
       }
 
+      // Ensure any legacy base64 drafts are uploaded to Cloudflare R2 before persisting.
+      const cleanPrefix = (form.name || 'product').toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 24) || 'product';
+      const resolvedLogoUrl = await ensureUploadedToR2(form.logoDataUrl, `${cleanPrefix}-logo`);
+      if (resolvedLogoUrl === null) {
+        setBanner('Could not upload your logo to Cloudflare R2. Please re-upload it and try again.');
+        playSound('error', soundEnabled);
+        setIsSubmitting(false);
+        return undefined;
+      }
+
+      const resolvedCreatorAvatar = await ensureUploadedToR2(
+        form.creatorAvatar,
+        `founder-avatar-${userId || 'user'}`
+      );
+      if (resolvedCreatorAvatar === null) {
+        setBanner('Could not upload your founder photo to Cloudflare R2. Please re-upload it and try again.');
+        playSound('error', soundEnabled);
+        setIsSubmitting(false);
+        return undefined;
+      }
+
+      const resolvedScreenshots: string[] = [];
+      for (const shot of form.screenshots.slice(0, 4)) {
+        const uploadedShot = await ensureUploadedToR2(shot, cleanPrefix);
+        if (uploadedShot === null) {
+          setBanner('Could not upload one of your screenshots to Cloudflare R2. Please re-upload it and try again.');
+          playSound('error', soundEnabled);
+          setIsSubmitting(false);
+          return undefined;
+        }
+        if (uploadedShot) resolvedScreenshots.push(uploadedShot);
+      }
+
       const newId = await onSubmit({
         name: form.name.trim(),
         tagline: form.tagline.trim(),
         url: check.value,
         category: finalCategory,
         description: prepareRichText(form.description) || undefined,
-        logoUrl: form.logoDataUrl || undefined,
-        screenshots: form.screenshots.length > 0 ? form.screenshots.slice(0, 4) : undefined,
+        logoUrl: resolvedLogoUrl,
+        screenshots: resolvedScreenshots.length > 0 ? resolvedScreenshots : undefined,
         demoVideoUrl: form.demoVideoUrl ? autoFormatUrl(form.demoVideoUrl) : undefined,
         twitterHandle: normalizeTwitterHandle(form.twitter) || undefined,
         socials: socials.length > 0 ? socials : undefined,

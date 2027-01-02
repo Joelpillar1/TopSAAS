@@ -2260,14 +2260,18 @@ export default function App() {
     const nextName = (creatorName || '').trim() || currentName || user.email?.split('@')[0] || '';
     let nextAvatar = creatorAvatar || currentAvatar;
 
-    // Drafts created before the storage upload change may still hold a base64
-    // data URL. Move it to public storage so auth metadata stays small.
+    // Drafts created before the R2 upload change may still hold a base64 data
+    // URL. Upload it to Cloudflare R2 and never store raw base64 in auth metadata
+    // or the profiles table.
     if (nextAvatar.startsWith('data:')) {
       try {
         const blob = await (await fetch(nextAvatar)).blob();
         const file = new File([blob], 'founder-avatar.png', { type: blob.type || 'image/png' });
-        nextAvatar = (await uploadScreenshotToStorage(file, `avatar-${user.id}`)) || nextAvatar;
-      } catch { }
+        const uploadedUrl = await uploadScreenshotToStorage(file, `avatar-${user.id}`);
+        nextAvatar = uploadedUrl || (currentAvatar && !currentAvatar.startsWith('data:') ? currentAvatar : '');
+      } catch {
+        nextAvatar = currentAvatar && !currentAvatar.startsWith('data:') ? currentAvatar : '';
+      }
     }
 
     const nameChanged = Boolean(nextName && nextName !== currentName);

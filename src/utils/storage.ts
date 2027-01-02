@@ -1,6 +1,16 @@
 import { supabase } from './supabase';
 
 const R2_UPLOAD_ENDPOINT = 'https://topsaas-r2-media.trackkit.workers.dev/upload';
+const R2_PUBLIC_ORIGIN = 'https://media.topsaas.space/';
+const MAX_UPLOAD_ATTEMPTS = 2;
+
+export function isDataImageUrl(value?: string | null): value is string {
+  return typeof value === 'string' && value.trim().toLowerCase().startsWith('data:');
+}
+
+export function isR2MediaUrl(value?: string | null): value is string {
+  return typeof value === 'string' && value.startsWith(R2_PUBLIC_ORIGIN);
+}
 
 async function compressToWebP(fileOrBlob: File | Blob): Promise<Blob> {
   const mime = (fileOrBlob.type || '').toLowerCase();
@@ -51,10 +61,9 @@ async function compressToWebP(fileOrBlob: File | Blob): Promise<Blob> {
 }
 
 /**
- * Compress an image to WebP in-browser and upload it directly to Cloudflare R2
+ * Compress an image to WebP in-browser and upload it exclusively to Cloudflare R2
  * (`https://media.topsaas.space/screenshots/...`) via the authenticated upload Worker.
- * If the user is not signed in or upload fails, returns null so the app
- * gracefully falls back to the compressed local data URL.
+ * Never falls back to Supabase Storage or inline base64 data URLs.
  */
 export async function uploadScreenshotToStorage(
   fileOrBlob: File | Blob,
@@ -71,22 +80,66 @@ export async function uploadScreenshotToStorage(
 
     const payload = await compressToWebP(fileOrBlob);
     const cleanPrefix = filenamePrefix.replace(/[^a-z0-9_-]/gi, '').slice(0, 32) || 'shot';
+    const uploadUrl = `${R2_UPLOAD_ENDPOINT}?prefix=${encodeURIComponent(cleanPrefix)}`;
 
-    const res = await fetch(`${R2_UPLOAD_ENDPOINT}?prefix=${encodeURIComponent(cleanPrefix)}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': payload.type || 'image/webp',
-      },
-      body: payload,
-    });
+    for (let attempt = 1; attempt <= MAX_UPLOAD_ATTEMPTS; attempt++) {
+      try {
+        const res = await fetch(uploadUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': payload.type || 'image/webp',
+          },
+          body: payload,
+        });
 
-    if (!res.ok) {
-      return null;
+        if (res.ok) {
+          const data = (await res.json()) as { ok?: boolean; url?: string };
+          if (data?.url && isR2MediaUrl(data.url)) {
+            return data.url;
+          }
+          return null;
+        }
+
+        // Only retry transient server/rate-limit errors
+        if (attempt < MAX_UPLOAD_ATTEMPTS && (res.status >= 500 || res.status === 429)) {
+          await new Promise((r) => setTimeout(r, 350));
+          continue;
+        }
+        return null;
+      } catch {
+        if (attempt < MAX_UPLOAD_ATTEMPTS) {
+          await new Promise((r) => setTimeout(r, 350));
+          continue;
+        }
+        return null;
+      }
     }
 
-    const data = (await res.json()) as { ok?: boolean; url?: string };
-    return data?.url || null;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Guarantee an image value is a hosted URL rather than an inline base64 data URL.
+ * - Empty strings return `undefined`.
+ * - Non-data URLs (R2 / external https) are returned unchanged.
+ * - `data:` URLs are uploaded to Cloudflare R2; returns `null` if upload fails.
+ */
+export async function ensureUploadedToR2(
+  value: string | undefined | null,
+  filenamePrefix: string
+): Promise<string | null | undefined> {
+  const trimmed = (value || '').trim();
+  if (!trimmed) return undefined;
+  if (!isDataImageUrl(trimmed)) return trimmed;
+
+  try {
+    const blob = await (await fetch(trimmed)).blob();
+    if (!blob || blob.size === 0) return null;
+    return await uploadScreenshotToStorage(blob, filenamePrefix);
   } catch {
     return null;
   }

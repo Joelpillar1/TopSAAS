@@ -5056,7 +5056,11 @@ export const AdminAcceptPage: React.FC<AdminAcceptPageProps> = ({
           setIsUploadingEditAsset(true);
           try {
             const url = await uploadScreenshotToStorage(file, `admin-edit-${sub.id}`);
-            if (url) onDone(url);
+            if (url) {
+              onDone(url);
+            } else {
+              window.alert('Could not upload image to Cloudflare R2. Please make sure you are signed in and try again.');
+            }
           } finally {
             setIsUploadingEditAsset(false);
           }

@@ -108,7 +108,7 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     featured: true,
     coverGradient: 'from-blue-700 via-indigo-700 to-slate-900',
-    coverImage: '/blog/chartup-featured.jpg',
+    coverImage: '/blog/chartup-featured.webp',
     coverImageAlt:
       'ChartUp featured editorial illustration showing Telegram bots for private Solana and EVM token testing, order flow telemetry, and TopSAAS Verified Launch badge',
     keyTakeaways: [
@@ -281,7 +281,7 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     featured: true,
     coverGradient: 'from-blue-600 via-indigo-600 to-slate-900',
-    coverImage: '/blog/launch-startups-producthunt-alternatives.jpg',
+    coverImage: '/blog/launch-startups-producthunt-alternatives.webp',
     coverImageAlt:
       'Editorial SaaS illustration showing how to launch startups across Product Hunt alternatives with TopSAAS leaderboard rankings, dofollow SEO backlinks, and AI search indexing',
     keyTakeaways: [
@@ -460,7 +460,7 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
     featured: true,
     coverGradient: 'from-emerald-600 via-teal-600 to-slate-900',
-    coverImage: '/blog/one-lancer-featured.jpg',
+    coverImage: '/blog/one-lancer-featured.webp',
     coverImageAlt:
       'One Lancer freelance business app featured illustration showing monthly earnings, Today’s Priorities, income forecast chart, billable timer, and Quiet Hours wellbeing status on TopSAAS',
     keyTakeaways: [
@@ -959,7 +959,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '7 min read',
     featured: true,
     coverGradient: 'from-ink-900 via-slate-800 to-emerald-800',
-    coverImage: '/blog/interval-daily-planner-tasks-notes.jpg',
+    coverImage: '/blog/interval-daily-planner-tasks-notes.webp',
     tags: [
       'Daily Planner',
       'Interval',
@@ -1125,7 +1125,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '8 min read',
     featured: true,
     coverGradient: 'from-ink-900 via-slate-800 to-emerald-800',
-    coverImage: '/blog/nixm-ai-video-generator-with-sound.jpg',
+    coverImage: '/blog/nixm-ai-video-generator-with-sound.webp',
     tags: [
       'AI Video Generator',
       'nixm',
@@ -1337,7 +1337,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '16 min read',
     featured: true,
     coverGradient: 'from-blue-600 via-emerald-600 to-slate-900',
-    coverImage: '/blog/startup-ideas-guide.jpg',
+    coverImage: '/blog/startup-ideas-guide.webp',
     tags: [
       'Startup Ideas',
       'Ideas to Start a Startup',
@@ -1602,7 +1602,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '14 min read',
     featured: true,
     coverGradient: 'from-blue-700 via-indigo-700 to-slate-900',
-    coverImage: '/blog/biggest-saas-companies.jpg',
+    coverImage: '/blog/biggest-saas-companies.webp',
     tags: ['Biggest SaaS Companies', 'Largest SaaS Companies', 'Major SaaS Providers', 'SaaS Market', 'Enterprise SaaS'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -1721,7 +1721,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '13 min read',
     featured: true,
     coverGradient: 'from-cyan-600 via-blue-600 to-indigo-800',
-    coverImage: '/blog/top-leading-saas-companies.jpg',
+    coverImage: '/blog/top-leading-saas-companies.webp',
     tags: ['Top SaaS Companies', 'Leading SaaS Companies', 'Popular SaaS Companies', 'PLG', 'SaaS Growth'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -1828,7 +1828,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '16 min read',
     featured: true,
     coverGradient: 'from-indigo-600 via-blue-600 to-sky-600',
-    coverImage: '/blog/best-saas-websites.jpg',
+    coverImage: '/blog/best-saas-websites.webp',
     tags: ['Best SaaS Websites', 'Best SaaS Sites', 'SaaS Alternatives', 'SaaS Landing Page', 'Conversion Optimization'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -1951,7 +1951,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '14 min read',
     featured: true,
     coverGradient: 'from-blue-600 via-indigo-600 to-cyan-700',
-    coverImage: '/blog/open-source-crm-guide.jpg',
+    coverImage: '/blog/open-source-crm-guide.webp',
     tags: ['Open Source CRM', 'Self-Hosted CRM', 'Client Management', 'HubSpot Alternative', 'SaaS'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2076,7 +2076,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '14 min read',
     featured: true,
     coverGradient: 'from-blue-700 via-teal-600 to-emerald-600',
-    coverImage: '/blog/open-source-project-management.jpg',
+    coverImage: '/blog/open-source-project-management.webp',
     tags: ['Project Management', 'Notion Alternative', 'Teams Alternative', 'Task Tracker', 'Open Source'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2176,7 +2176,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '13 min read',
     featured: false,
     coverGradient: 'from-indigo-600 via-blue-600 to-emerald-600',
-    coverImage: '/blog/open-source-nocode-automation.jpg',
+    coverImage: '/blog/open-source-nocode-automation.webp',
     tags: ['No Code', 'Low Code', 'Workflow Automation', 'AI Agents', 'n8n', 'Open Source'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2275,7 +2275,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '14 min read',
     featured: false,
     coverGradient: 'from-emerald-600 via-blue-600 to-indigo-700',
-    coverImage: '/blog/open-source-analytics-compliance.jpg',
+    coverImage: '/blog/open-source-analytics-compliance.webp',
     tags: ['Open Source Analytics', 'Auth0 Alternative', 'SOC 2', 'ISO 27001', 'Power BI Alternative'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2381,7 +2381,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '12 min read',
     featured: true,
     coverGradient: 'from-blue-600 via-indigo-600 to-violet-700',
-    coverImage: '/blog/saas-launch-checklist.jpg',
+    coverImage: '/blog/saas-launch-checklist.webp',
     tags: ['Launch', 'Traction', 'Bootstrapping', 'Growth', 'MRR'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2527,7 +2527,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '11 min read',
     featured: false,
     coverGradient: 'from-emerald-600 via-teal-600 to-cyan-700',
-    coverImage: '/blog/high-dr-directories-backlinks.png',
+    coverImage: '/blog/high-dr-directories-backlinks.webp',
     tags: ['SEO', 'Backlinks', 'Directories', 'Domain Rating', 'Distribution'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2628,7 +2628,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '12 min read',
     featured: false,
     coverGradient: 'from-amber-500 via-orange-600 to-rose-600',
-    coverImage: '/blog/open-source-weekend-stacks.png',
+    coverImage: '/blog/open-source-weekend-stacks.webp',
     tags: ['Open Source', 'Boilerplate', 'React', 'TypeScript', 'Indie Hacking', 'Supabase'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2765,7 +2765,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '12 min read',
     featured: false,
     coverGradient: 'from-purple-600 via-fuchsia-600 to-pink-600',
-    coverImage: '/blog/bootstrapped-mrr-growth.png',
+    coverImage: '/blog/bootstrapped-mrr-growth.webp',
     tags: ['MRR', 'SaaS Metrics', 'Pricing', 'Economics', 'Bootstrapping', 'Growth'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2877,7 +2877,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '10 min read',
     featured: false,
     coverGradient: 'from-rose-600 via-pink-600 to-amber-600',
-    coverImage: '/blog/win-upvote-leaderboards.png',
+    coverImage: '/blog/win-upvote-leaderboards.webp',
     tags: ['Leaderboards', 'Upvotes', 'Launch Tactics', 'Community', 'Growth'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [
@@ -2968,7 +2968,7 @@ export const BLOG_POSTS: BlogPost[] = [
     readTime: '11 min read',
     featured: true,
     coverGradient: 'from-blue-600 via-cyan-600 to-teal-700',
-    coverImage: '/blog/builttowinweb-review-2026.png',
+    coverImage: '/blog/builttowinweb-review-2026.webp',
     tags: ['Web Development', 'PHP', 'AI Indexing', 'Product Review', 'Core Web Vitals', 'SaaS Pricing'],
     author: TOPSAAS_AUTHOR,
     keyTakeaways: [

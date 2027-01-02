@@ -60,7 +60,7 @@ import { redirectToCheckout } from '../utils/whop';
 import { useVerifiedLaunchPriceLabel } from '../utils/verifiedLaunchPricing';
 import { RichTextEditor } from './RichTextEditor';
 import { prepareRichText } from '../utils/richText';
-import { uploadScreenshotToStorage } from '../utils/storage';
+import { uploadScreenshotToStorage, ensureUploadedToR2 } from '../utils/storage';
 import {
   getUserDrafts,
   fetchUserDraftsFromDb,
@@ -106,41 +106,6 @@ const withProtocol = (url: string) => {
   if (!trimmed) return '';
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 };
-
-// Helper to process and compress images for logos and screenshots
-function processImageFile(
-  file: File,
-  opts: { maxSide: number; format: 'image/png' | 'image/jpeg'; quality?: number }
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith('image/')) {
-      reject(new Error('Choose an image file — PNG, JPG, SVG or WebP'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Could not read that file'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('That file could not be decoded as an image'));
-      img.onload = () => {
-        const scale = Math.min(1, opts.maxSide / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Canvas is not supported in this browser'));
-          return;
-        }
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL(opts.format, opts.quality));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({
   user,
@@ -367,13 +332,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       return;
     }
     try {
-      const dataUrl = await processImageFile(file, { maxSide: 1600, format: 'image/jpeg', quality: 0.8 });
-      setCoverUrl(dataUrl);
-      await supabase.auth.updateUser({ data: { cover_url: dataUrl } }).catch(() => {});
+      const cdnUrl = await uploadScreenshotToStorage(file, `cover-${user.id}`);
+      if (!cdnUrl) {
+        alert('Could not upload cover image to Cloudflare R2. Please try again.');
+        return;
+      }
+      setCoverUrl(cdnUrl);
+      await supabase.auth.updateUser({ data: { cover_url: cdnUrl } }).catch(() => {});
       try {
         const raw = localStorage.getItem(`topsaas_profile_${user.id}`);
         const parsed = raw ? JSON.parse(raw) : {};
-        parsed.coverUrl = dataUrl;
+        parsed.coverUrl = cdnUrl;
         localStorage.setItem(`topsaas_profile_${user.id}`, JSON.stringify(parsed));
       } catch {}
     } catch (err) {
@@ -397,25 +366,23 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
     setIsUploadingAvatar(true);
     try {
-      const dataUrl = await processImageFile(file, {
-        maxSide: 256,
-        format: 'image/jpeg',
-        quality: 0.85,
-      });
-
       const cdnUrl = await uploadScreenshotToStorage(file, `avatar-${user.id}`);
-      const finalAvatar = cdnUrl || dataUrl;
+      if (!cdnUrl) {
+        alert('Could not upload avatar to Cloudflare R2. Please try again.');
+        playSound('error', soundEnabled);
+        return;
+      }
 
-      setAvatarUrl(finalAvatar);
+      setAvatarUrl(cdnUrl);
 
       // Persist to Supabase auth user_metadata & profiles table immediately
       await Promise.all([
         supabase.auth.updateUser({
-          data: { avatar_url: finalAvatar },
+          data: { avatar_url: cdnUrl },
         }),
         supabase.from('profiles').upsert({
           id: user.id,
-          avatar_url: finalAvatar,
+          avatar_url: cdnUrl,
           updated_at: new Date().toISOString(),
         }, { onConflict: 'id' }),
       ]).catch(() => { });
@@ -424,7 +391,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       try {
         const raw = localStorage.getItem(`topsaas_profile_${user.id}`);
         const parsed = raw ? JSON.parse(raw) : {};
-        parsed.avatarUrl = finalAvatar;
+        parsed.avatarUrl = cdnUrl;
         localStorage.setItem(`topsaas_profile_${user.id}`, JSON.stringify(parsed));
       } catch { }
 
@@ -1112,6 +1079,31 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
     const finalCategory = (editForm.categories[0] || editForm.category) as Category;
 
+    // Guarantee no inline base64 images are saved to Postgres.
+    const cleanPrefix = (editForm.name || 'product').toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 24) || 'product';
+    const resolvedLogoUrl = await ensureUploadedToR2(editForm.logoUrl, `${cleanPrefix}-logo`);
+    if (resolvedLogoUrl === null) {
+      setEditError('Could not upload logo to Cloudflare R2. Please re-upload it and try again.');
+      setIsSaving(false);
+      return;
+    }
+    const resolvedCreatorAvatar = await ensureUploadedToR2(editForm.creatorAvatar, `founder-avatar-${user.id}`);
+    if (resolvedCreatorAvatar === null) {
+      setEditError('Could not upload founder photo to Cloudflare R2. Please re-upload it and try again.');
+      setIsSaving(false);
+      return;
+    }
+    const resolvedScreenshots: string[] = [];
+    for (const shot of editForm.screenshots || []) {
+      const uploadedShot = await ensureUploadedToR2(shot, cleanPrefix);
+      if (uploadedShot === null) {
+        setEditError('Could not upload one of your screenshots to Cloudflare R2. Please re-upload it and try again.');
+        setIsSaving(false);
+        return;
+      }
+      if (uploadedShot) resolvedScreenshots.push(uploadedShot);
+    }
+
     const updated: Product = {
       ...editingProduct,
       name: editForm.name.trim(),
@@ -1124,13 +1116,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       uniqueSellingPoint: prepareRichText(editForm.uniqueSellingPoint) || undefined,
       pricingModel: editForm.pricingModel || undefined,
       targetAudience: editForm.targetAudience.trim() || undefined,
-      logoUrl: editForm.logoUrl.trim() || undefined,
-      screenshots: editForm.screenshots && editForm.screenshots.length > 0 ? editForm.screenshots : undefined,
+      logoUrl: resolvedLogoUrl,
+      screenshots: resolvedScreenshots.length > 0 ? resolvedScreenshots : undefined,
       demoVideoUrl: editForm.demoVideoUrl.trim() || undefined,
       creatorName: editForm.creatorName.trim() || undefined,
       creatorXHandle: editForm.creatorXHandle.trim().replace(/^@/, '') || undefined,
       creatorRole: editForm.creatorRole.trim() || undefined,
-      creatorAvatar: editForm.creatorAvatar.trim() || undefined,
+      creatorAvatar: resolvedCreatorAvatar,
       twitterHandle: editForm.twitter.trim().replace(/^@/, '') || undefined,
       socials: socials.length > 0 ? socials : undefined,
       offerDiscount: editForm.offerDiscount.trim() || undefined,
@@ -1175,34 +1167,55 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setEditError('Choose an image file — PNG, JPG, SVG or WebP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setEditError('Logo must be smaller than 5 MB.');
+      return;
+    }
     try {
-      const dataUrl = await processImageFile(file, { maxSide: 256, format: 'image/png' });
-      setEditForm((prev) => ({ ...prev, logoUrl: dataUrl }));
-      playSound('click', soundEnabled);
-
       const cleanPrefix = (editForm.name || 'product').toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 24) || 'product';
       const cdnUrl = await uploadScreenshotToStorage(file, `${cleanPrefix}-logo`);
-      if (cdnUrl) {
-        setEditForm((prev) => ({ ...prev, logoUrl: cdnUrl }));
+      if (!cdnUrl) {
+        setEditError('Could not upload logo to Cloudflare R2. Please try again.');
+        return;
       }
+      setEditForm((prev) => ({ ...prev, logoUrl: cdnUrl }));
+      setEditError(null);
+      playSound('click', soundEnabled);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : 'Could not process logo');
     }
-    e.target.value = '';
   };
 
   const handleFounderPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setEditError('Choose an image file — PNG, JPG, SVG or WebP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setEditError('Founder photo must be smaller than 5 MB.');
+      return;
+    }
     try {
-      const dataUrl = await processImageFile(file, { maxSide: 256, format: 'image/jpeg', quality: 0.85 });
-      setEditForm((prev) => ({ ...prev, creatorAvatar: dataUrl }));
+      const cdnUrl = await uploadScreenshotToStorage(file, `founder-avatar-${user.id}`);
+      if (!cdnUrl) {
+        setEditError('Could not upload founder photo to Cloudflare R2. Please try again.');
+        return;
+      }
+      setEditForm((prev) => ({ ...prev, creatorAvatar: cdnUrl }));
+      setEditError(null);
       playSound('click', soundEnabled);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : 'Could not process photo');
     }
-    e.target.value = '';
   };
 
   const applyScreenshotFiles = async (files: FileList | File[]) => {
@@ -1217,13 +1230,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     const added: string[] = [];
     try {
       for (const file of Array.from(files).slice(0, remaining)) {
+        if (!file.type.startsWith('image/')) {
+          setEditError('Choose an image file — PNG, JPG, SVG or WebP.');
+          break;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+          setEditError('Each screenshot must be smaller than 8 MB.');
+          break;
+        }
         try {
           const storageUrl = await uploadScreenshotToStorage(file, editForm.name || 'product');
-          if (storageUrl) {
-            added.push(storageUrl);
-          } else {
-            added.push(await processImageFile(file, { maxSide: 1280, format: 'image/jpeg', quality: 0.75 }));
+          if (!storageUrl) {
+            setEditError('Could not upload screenshot to Cloudflare R2. Please try again.');
+            break;
           }
+          added.push(storageUrl);
         } catch (err) {
           setEditError(err instanceof Error ? err.message : 'Could not process that screenshot.');
           break;
